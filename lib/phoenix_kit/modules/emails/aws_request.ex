@@ -81,9 +81,9 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
     end
   end
 
-  # Judged by core's own predicate. Without it (or without a region named in
-  # `aws_config`) nothing is called malformed and the error is not ours to turn
-  # into a tuple.
+  # Judged by core's own predicate. Without it (or without any region, from
+  # `aws_config` or the app's config) nothing is called malformed and the error
+  # is not ours to turn into a tuple.
   defp malformed_region?(region) when is_binary(region) do
     core_region = Module.concat(@core_region_parts)
     available?({:region, core_region}, :valid?, 1) and not core_region.valid?(region)
