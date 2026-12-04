@@ -105,6 +105,7 @@ defmodule PhoenixKit.Modules.Emails do
   alias PhoenixKit.Modules.Emails.{
     Archiver,
     AwsIntegrations,
+    AwsRequest,
     Event,
     Log,
     Paths,
@@ -638,7 +639,7 @@ defmodule PhoenixKit.Modules.Emails do
           visibility_timeout: visibility_timeout,
           wait_time_seconds: 2
         )
-        |> ExAws.request(aws_config)
+        |> AwsRequest.request(aws_config)
         |> case do
           {:ok, %{"Messages" => messages}} when is_list(messages) ->
             messages
@@ -749,7 +750,7 @@ defmodule PhoenixKit.Modules.Emails do
 
       if receipt_handle do
         case ExAws.SQS.delete_message(queue_url, receipt_handle)
-             |> ExAws.request(aws_config) do
+             |> AwsRequest.request(aws_config) do
           {:ok, _} ->
             :ok
 
@@ -785,7 +786,7 @@ defmodule PhoenixKit.Modules.Emails do
           visibility_timeout: visibility_timeout,
           wait_time_seconds: 2
         )
-        |> ExAws.request(aws_config)
+        |> AwsRequest.request(aws_config)
         |> case do
           {:ok, %{"Messages" => messages}} when is_list(messages) ->
             messages
