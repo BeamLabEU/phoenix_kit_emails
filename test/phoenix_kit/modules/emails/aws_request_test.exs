@@ -10,6 +10,7 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
 
   alias PhoenixKit.Modules.Emails.AwsRequest
   alias PhoenixKit.Modules.Emails.Test.OldShapeCore
+  alias PhoenixKit.Modules.Emails.Test.RaisingConfigCore
   alias PhoenixKit.Modules.Emails.Test.RequestOnlyCore
   alias PhoenixKitEmails.Test.AwsHttpRecorder
 
@@ -191,6 +192,73 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
 
       {url, _authorization} = recorded()
       assert String.starts_with?(url, "https://sqs.eu-central-1.amazonaws.com")
+    end
+  end
+
+  describe "the detection of a core's config/2" do
+    @describetag skip: @skip_without_core
+
+    # The answer is remembered per core module: a stub never decides for the
+    # real core, nor the real core for a stub, whichever is asked first.
+    test "is kept per module, in either order" do
+      AwsHttpRecorder.install()
+      op = operation("ap-southeast-5")
+      cfg = keys("ap-southeast-5")
+
+      # A core that has no config/2 first: the real core still builds the config.
+      assert {:ok, _} =
+               AwsRequest.request(
+                 operation("eu-central-1"),
+                 keys("eu-central-1"),
+                 RequestOnlyCore
+               )
+
+      assert {:ok, _} = AwsRequest.request(op, cfg)
+      {url, _} = recorded()
+      assert String.starts_with?(url, "https://sqs.eu-central-1.amazonaws.com")
+      {url, _} = recorded()
+      assert String.starts_with?(url, "https://sqs.ap-southeast-5.amazonaws.com")
+
+      # The real core first (above), then a stub: it is still judged on its own.
+      assert {:ok, _} =
+               AwsRequest.request(
+                 operation("eu-central-1"),
+                 keys("eu-central-1"),
+                 RequestOnlyCore
+               )
+
+      assert {:ok, _} = AwsRequest.request(op, cfg)
+
+      assert {:ok, _} =
+               AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), OldShapeCore)
+
+      assert {:ok, _} = AwsRequest.request(op, cfg)
+    end
+
+    test "a region ExAws lacks, named by the app and with no keys in the config, reaches its endpoint" do
+      Application.put_env(:ex_aws, :region, "ap-southeast-5")
+      Application.put_env(:ex_aws, :access_key_id, @access_key)
+      Application.put_env(:ex_aws, :secret_access_key, @secret)
+      AwsHttpRecorder.install()
+
+      assert {:ok, _} = AwsRequest.request(operation("ap-southeast-5"), [])
+
+      {url, authorization} = recorded()
+      assert String.starts_with?(url, "https://sqs.ap-southeast-5.amazonaws.com")
+      assert authorization =~ "Credential=#{@access_key}/"
+      assert authorization =~ "/ap-southeast-5/sqs/aws4_request"
+    end
+  end
+
+  describe "a core's config/2 that fails with something else" do
+    test "is raised as it is, with nothing sent" do
+      AwsHttpRecorder.install()
+
+      assert_raise RuntimeError, "config exploded", fn ->
+        AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), RaisingConfigCore)
+      end
+
+      refute_received {:aws_http, _, _, _, _}
     end
   end
 

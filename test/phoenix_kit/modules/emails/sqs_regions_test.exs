@@ -121,6 +121,36 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
     refute log =~ @access_key
   end
 
+  test "the legacy account (no keys in the config) polls a region only the app names" do
+    # The environment-credentials deployment: `resolve_aws_config/2` answers `[]`,
+    # and ExAws is left to find the keys and the region.
+    previous = Application.get_all_env(:ex_aws)
+    Application.put_env(:ex_aws, :region, "ap-southeast-5")
+    Application.put_env(:ex_aws, :access_key_id, @access_key)
+    Application.put_env(:ex_aws, :secret_access_key, @secret)
+
+    on_exit(fn ->
+      for {key, _value} <- Application.get_all_env(:ex_aws),
+          do: Application.delete_env(:ex_aws, key)
+
+      for {key, value} <- previous, do: Application.put_env(:ex_aws, key, value)
+    end)
+
+    account = %{
+      integration_uuid: nil,
+      queue_url: "https://sqs.ap-southeast-5.amazonaws.com/123456789012/queue"
+    }
+
+    config = Emails.get_sqs_config()
+    assert {:ok, []} = SQSPollingJob.resolve_aws_config(account, config)
+    AwsHttpRecorder.install()
+
+    capture_log(fn -> assert :ok = SQSPollingJob.run_cycle([account], config) end)
+
+    assert [{"sqs.ap-southeast-5.amazonaws.com", "AmazonSQS.ReceiveMessage", "ap-southeast-5"}] =
+             requests()
+  end
+
   describe "the lookups for an account whose queue URL names a malformed region" do
     test "find nothing, send nothing and log no key" do
       bad = account_in("eu-central-1", "foo")

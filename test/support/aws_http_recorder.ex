@@ -33,9 +33,15 @@ defmodule PhoenixKitEmails.Test.AwsHttpRecorder do
 
   @impl ExAws.Request.HttpClient
   def request(method, url, body, headers, _http_opts) do
-    %{pid: pid, responder: responder} = Application.fetch_env!(:phoenix_kit_emails, @env_key)
-    send(pid, {:aws_http, method, url, headers, body})
-    {status, response_body} = responder.({method, url, headers, body})
-    {:ok, %{status_code: status, headers: [], body: response_body}}
+    case Application.get_env(:phoenix_kit_emails, @env_key) do
+      %{pid: pid, responder: responder} ->
+        send(pid, {:aws_http, method, url, headers, body})
+        {status, response_body} = responder.({method, url, headers, body})
+        {:ok, %{status_code: status, headers: [], body: response_body}}
+
+      # A request that outlives its test (after `on_exit` removed the recorder).
+      nil ->
+        {:error, %{reason: :recorder_not_installed}}
+    end
   end
 end
