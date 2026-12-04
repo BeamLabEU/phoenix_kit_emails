@@ -13,6 +13,7 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
   alias PhoenixKit.Email.SendProfiles
   alias PhoenixKit.Integrations
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.SQSPollingJob
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.AwsHttpRecorder
@@ -22,7 +23,7 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
   @target "target-message-id"
 
   @core_has_request Code.ensure_loaded?(PhoenixKit.AWS.Request) and
-                      function_exported?(PhoenixKit.AWS.Request, :request, 2)
+                      function_exported?(PhoenixKit.AWS.Request, :config, 2)
   @moduletag skip: if(@core_has_request, do: false, else: "core has no PhoenixKit.AWS.Request")
 
   setup do
@@ -120,11 +121,41 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
     refute log =~ @access_key
   end
 
+  describe "the lookups for an account whose queue URL names a malformed region" do
+    test "find nothing, send nothing and log no key" do
+      bad = account_in("eu-central-1", "foo")
+      AwsHttpRecorder.install(&answer/1)
+
+      log =
+        capture_log(fn ->
+          assert [] = Emails.fetch_sqs_events_for_message(@target, integration_uuid: bad)
+          assert [] = Emails.fetch_dlq_events_for_message(@target, integration_uuid: bad)
+        end)
+
+      assert requests() == []
+      assert log =~ "SQS poll error"
+      assert log =~ "DLQ poll error"
+      refute log =~ @secret
+      refute log =~ @access_key
+    end
+  end
+
   for region <- ~w(ap-southeast-5 eu-central-1) do
     describe "an account whose queue is in #{region}" do
       test "the polling cycle receives and deletes through the regional endpoint" do
         region = unquote(region)
         uuid = account_in(region)
+        # The event is for a message the system sent, so the cycle processes it and
+        # then deletes it from the queue.
+        {:ok, _log} =
+          Log.create_log(%{
+            message_id: @target,
+            to: "recipient@example.com",
+            from: "sender@example.com",
+            provider: "aws_ses",
+            status: "sent"
+          })
+
         AwsHttpRecorder.install(&answer/1)
 
         assert [account] =
@@ -135,10 +166,14 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
             assert :ok = SQSPollingJob.run_cycle([account], Emails.get_sqs_config())
           end)
 
-        assert [{host, "AmazonSQS.ReceiveMessage", signed_for} | _] = requests()
+        assert [
+                 {host, "AmazonSQS.ReceiveMessage", ^region},
+                 {host, "AmazonSQS.DeleteMessage", ^region}
+               ] = requests()
+
         assert host == "sqs.#{region}.amazonaws.com"
-        assert signed_for == region
         refute log =~ @secret
+        refute log =~ @access_key
       end
 
       test "the lookup of one message reads and deletes through the regional endpoint" do

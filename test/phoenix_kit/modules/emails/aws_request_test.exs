@@ -1,15 +1,16 @@
 defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
   @moduledoc """
-  `AwsRequest` sends an operation through core's `PhoenixKit.AWS.Request` when core
-  has it, and through `ExAws.request/2` when it does not. The second is the
-  behaviour of every core before `PhoenixKit.AWS.Request`, and it is reached
-  here through the helper's `core_request` argument, not by removing a module.
+  `AwsRequest` builds the config with core's `PhoenixKit.AWS.Request.config/2`
+  when core has it, and goes through `ExAws.request/2` when it does not. The
+  second is the behaviour of every core before `PhoenixKit.AWS.Request`, and it is
+  reached here through the helper's `core_request` argument (and two stub cores in
+  test/support), not by removing a module.
   """
   use ExUnit.Case, async: false
 
-  import ExUnit.CaptureLog
-
   alias PhoenixKit.Modules.Emails.AwsRequest
+  alias PhoenixKit.Modules.Emails.Test.OldShapeCore
+  alias PhoenixKit.Modules.Emails.Test.RequestOnlyCore
   alias PhoenixKitEmails.Test.AwsHttpRecorder
 
   @access_key "AKIAFAKEFAKEFAKEFAKE"
@@ -19,7 +20,7 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
   @no_core_request PhoenixKit.Modules.Emails.AwsRequestTest.NoSuchCoreRequest
 
   @core_has_request Code.ensure_loaded?(PhoenixKit.AWS.Request) and
-                      function_exported?(PhoenixKit.AWS.Request, :request, 2)
+                      function_exported?(PhoenixKit.AWS.Request, :config, 2)
   @skip_without_core if @core_has_request, do: false, else: "core has no PhoenixKit.AWS.Request"
 
   setup do
@@ -130,36 +131,81 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
       refute_received {:aws_http, _, _, _, _}
     end
 
-    test "carries no key in the result or the log" do
+    test "is raised as it is when no region is named in the config (the legacy path)" do
+      # `[]` leaves the region to ExAws; a map host that core refuses makes core
+      # raise, and there is no region to blame.
+      Application.put_env(:ex_aws, :region, "ap-southeast-5")
+      Application.put_env(:ex_aws, :sqs, host: %{"us-east-1" => "sqs.example.test"})
       AwsHttpRecorder.install()
 
-      log =
-        capture_log(fn ->
-          result = AwsRequest.request(operation("foo"), keys("foo"))
-          refute inspect(result) =~ @secret
-          refute inspect(result) =~ @access_key
-        end)
-
-      refute log =~ @secret
+      assert_raise ArgumentError, ~r/map host/, fn ->
+        AwsRequest.request(operation("ap-southeast-5"), [])
+      end
     end
   end
 
-  describe "secrets" do
-    test "a refused request puts no key in the result or the log" do
+  describe "an ArgumentError that is not about the region" do
+    @describetag skip: @skip_without_core
+
+    test "from core's config with a well-formed region is raised, not turned into invalid_region" do
+      Application.put_env(:ex_aws, :sqs, host: %{"us-east-1" => "sqs.example.test"})
+      AwsHttpRecorder.install()
+
+      assert_raise ArgumentError, ~r/map host/, fn ->
+        AwsRequest.request(operation("ap-southeast-5"), keys("ap-southeast-5"))
+      end
+
+      refute_received {:aws_http, _, _, _, _}
+    end
+  end
+
+  describe "a core's shape" do
+    test "request/2 of the old (operation, service, opts) shape is never called: config/2 is" do
+      AwsHttpRecorder.install()
+
+      assert {:ok, _} =
+               AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), OldShapeCore)
+
+      {url, authorization} = recorded()
+      assert String.starts_with?(url, "https://sqs.eu-central-1.amazonaws.com")
+      assert authorization =~ "/eu-central-1/sqs/aws4_request"
+    end
+
+    test "an ArgumentError of the HTTP client, after the config is built, is raised as it is" do
+      AwsHttpRecorder.install(fn _request -> raise ArgumentError, "client failure" end)
+
+      assert_raise ArgumentError, ~r/client failure/, fn ->
+        AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), OldShapeCore)
+      end
+    end
+
+    test "a core with request/2 and no config/2 takes the fallback" do
+      AwsHttpRecorder.install()
+
+      assert {:ok, _} =
+               AwsRequest.request(
+                 operation("eu-central-1"),
+                 keys("eu-central-1"),
+                 RequestOnlyCore
+               )
+
+      {url, _authorization} = recorded()
+      assert String.starts_with?(url, "https://sqs.eu-central-1.amazonaws.com")
+    end
+  end
+
+  describe "an error answer" do
+    test "carries no key, whichever way the request went" do
       AwsHttpRecorder.install(fn _request ->
         {403, ~s({"__type":"AccessDeniedException","message":"no"})}
       end)
 
-      for core <- [PhoenixKit.AWS.Request, @no_core_request] do
-        log =
-          capture_log(fn ->
-            result = AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), core)
-            assert {:error, _} = result
-            refute inspect(result) =~ @secret
-            refute inspect(result) =~ @access_key
-          end)
+      for core <- [PhoenixKit.AWS.Request, @no_core_request, OldShapeCore] do
+        result = AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), core)
 
-        refute log =~ @secret
+        assert {:error, {"AccessDeniedException", _}} = result
+        refute inspect(result) =~ @secret
+        refute inspect(result) =~ @access_key
       end
     end
   end
