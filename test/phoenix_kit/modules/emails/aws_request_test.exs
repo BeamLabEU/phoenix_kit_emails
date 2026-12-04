@@ -198,8 +198,9 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
   describe "the detection of a core's config/2" do
     @describetag skip: @skip_without_core
 
-    # The answer is remembered per core module: a stub never decides for the
-    # real core, nor the real core for a stub, whichever is asked first.
+    # The answer is remembered per core module. The test cannot control which of
+    # them is asked first in a run, so it asks in both orders itself; it still
+    # fails if the cache key drops the module.
     test "is kept per module, in either order" do
       AwsHttpRecorder.install()
       op = operation("ap-southeast-5")
@@ -233,6 +234,14 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
                AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), OldShapeCore)
 
       assert {:ok, _} = AwsRequest.request(op, cfg)
+    end
+
+    test "a malformed region named only by the app is an error tuple, with nothing sent" do
+      Application.put_env(:ex_aws, :region, "bogus")
+      AwsHttpRecorder.install()
+
+      assert {:error, {:invalid_region, "bogus"}} = AwsRequest.request(operation("bogus"), [])
+      refute_received {:aws_http, _, _, _, _}
     end
 
     test "a region ExAws lacks, named by the app and with no keys in the config, reaches its endpoint" do

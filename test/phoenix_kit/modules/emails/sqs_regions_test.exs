@@ -8,6 +8,7 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
 
   use PhoenixKitEmails.DataCase, async: false
 
+  import Ecto.Query
   import ExUnit.CaptureLog
 
   alias PhoenixKit.Email.SendProfiles
@@ -17,6 +18,7 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
   alias PhoenixKit.Modules.Emails.SQSPollingJob
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.AwsHttpRecorder
+  alias PhoenixKitEmails.Test.Repo
 
   @access_key "AKIAFAKEFAKEFAKEFAKE"
   @secret "fake-secret-must-not-leak-0123456789"
@@ -149,6 +151,56 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
 
     assert [{"sqs.ap-southeast-5.amazonaws.com", "AmazonSQS.ReceiveMessage", "ap-southeast-5"}] =
              requests()
+  end
+
+  test "a malformed region named only by the app does not end the polling chain" do
+    start_supervised!({Oban, repo: Repo, testing: :manual, queues: [], plugins: false})
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sqs_polling(true)
+
+    # A legacy account: a connection with no keys, so `resolve_aws_config/2` answers
+    # `[]` and the region is left to `config :ex_aws`, which here is malformed.
+    {:ok, %{uuid: uuid}} =
+      Integrations.add_connection("aws_ses", "SES #{System.unique_integer([:positive])}")
+
+    {:ok, _} =
+      SendProfiles.create_send_profile(%{
+        name: "SES profile #{System.unique_integer([:positive])}",
+        integration_uuid: uuid,
+        provider_kind: "aws_ses",
+        from_email: "sender@example.com",
+        enabled: true
+      })
+
+    queue_url = "https://sqs.eu-central-1.amazonaws.com/123456789012/queue"
+    {:ok, _} = Emails.set_aws_tracking(uuid, %{"queue_url" => queue_url})
+    {:ok, _} = Emails.set_sqs_queue_url(queue_url)
+
+    previous = Application.get_all_env(:ex_aws)
+    Application.put_env(:ex_aws, :region, "bogus")
+    Application.put_env(:ex_aws, :access_key_id, @access_key)
+    Application.put_env(:ex_aws, :secret_access_key, @secret)
+
+    on_exit(fn ->
+      for {key, _value} <- Application.get_all_env(:ex_aws),
+          do: Application.delete_env(:ex_aws, key)
+
+      for {key, value} <- previous, do: Application.put_env(:ex_aws, key, value)
+    end)
+
+    AwsHttpRecorder.install()
+
+    log = capture_log(fn -> assert :ok = SQSPollingJob.perform(%Oban.Job{args: %{}}) end)
+
+    assert log =~ "SQS Polling Job: ExAws request failed"
+    assert requests() == []
+    refute log =~ @secret
+    refute log =~ @access_key
+
+    worker = SQSPollingJob.worker_name()
+
+    assert [_next] =
+             Repo.all(from(j in Oban.Job, where: j.worker == ^worker and j.state == "scheduled"))
   end
 
   describe "the lookups for an account whose queue URL names a malformed region" do

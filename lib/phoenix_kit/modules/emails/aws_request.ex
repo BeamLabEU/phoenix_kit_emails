@@ -33,11 +33,12 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
   keys and region, or `[]` to let ExAws resolve credentials itself).
 
   Core raises `ArgumentError` for a region that is not shaped like an AWS one (a
-  queue URL can name anything). When `aws_config` names such a region the answer
-  is `{:error, {:invalid_region, region}}`, so one malformed queue is logged and
-  skipped like any AWS error and does not take the polling cycle down. The
-  tuple, like the log, never carries the config. Any other `ArgumentError`
-  is raised as it is.
+  queue URL can name anything, and so can `config :ex_aws`). When the region in
+  use is such a one, whether `aws_config` names it or the app's config does, the
+  answer is `{:error, {:invalid_region, region}}`, so one malformed queue is
+  logged and skipped like any AWS error and does not take the polling cycle
+  down. The tuple, like the log, never carries the config. Any other
+  `ArgumentError` is raised as it is.
   """
   @spec request(ExAws.Operation.t(), keyword()) :: {:ok, term()} | {:error, term()}
   def request(operation, aws_config), do: request(operation, aws_config, @core_request)
@@ -60,13 +61,24 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
     {:ok, core_request.config(Map.get(operation, :service), aws_config)}
   rescue
     error in ArgumentError ->
-      region = Keyword.get(aws_config, :region)
+      region = effective_region(core_request, Map.get(operation, :service), aws_config)
 
       if malformed_region?(region) do
         {:error, {:invalid_region, region}}
       else
         reraise error, __STACKTRACE__
       end
+  end
+
+  # The region core used: the one `aws_config` names, or else the app's
+  # (`config :ex_aws`), which only core knows how to read. Core's own reader
+  # when it has one; otherwise what `aws_config` names.
+  defp effective_region(core_request, service, aws_config) do
+    if available?({:configured_region, core_request}, :configured_region, 2) do
+      core_request.configured_region(service, aws_config)
+    else
+      Keyword.get(aws_config, :region)
+    end
   end
 
   # Judged by core's own predicate. Without it (or without a region named in
