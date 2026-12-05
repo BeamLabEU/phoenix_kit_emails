@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.10.2 - 2026-12-05
+
+No migration. Works on PhoenixKit 3.5.0 as before; tested against 3.10.0 (Hex) and against core `main` with `PhoenixKit.AWS.Request`.
 
 ### Fixed
 
+- **SQS polling can work in every SES region.** ExAws 2.8.3 builds the SQS endpoint from its own region table and raises for regions it lacks (`ap-southeast-5`, `eu-south-2`, …), so the poller, the manual "Sync Status" lookup and the DLQ read could not run there. All five SQS requests now go through the new `PhoenixKit.Modules.Emails.AwsRequest.request/2`, which builds the request config with core's `PhoenixKit.AWS.Request.config/2` when core has it (a core release newer than 3.10.0), and calls `ExAws.request/2` exactly as before when it does not: on core 3.10.0 and older nothing changes. On the core path:
+  - a malformed region (a queue URL or `config :ex_aws` can name anything) comes back as `{:error, {:invalid_region, region}}`, logged and skipped like any AWS error, instead of raising out of the polling cycle. The tuple and the log carry the region only, never keys.
+  - a request signed with an Integrations connection's own long-term key no longer also picks up the instance role's session token from `config :ex_aws`, a pair AWS refuses.
+  - the archiver's S3 upload still uses `ExAws.request/2`: core's helper covers SES, SQS, SNS, STS and IAM only.
 - **The admin pages work under a nonce-based `Content-Security-Policy`** (`script-src 'self' 'nonce-…'`, no `'unsafe-inline'`; see core's `guides/content-security-policy.md`). The module rendered seven inline event handlers, which no nonce can cover:
   - the filter dropdowns of the Emails list (status, category, module) and the Blocklist (reason, status) closed after a choice with `onclick="document.activeElement.blur()"`; they now carry core's `data-pk-blur`, handled by `phoenix_kit.js`. On a core that has no such listener yet (3.9.0 and older) the filter still applies, but the dropdown stays open until a click elsewhere.
   - the checkbox and the Retry button of a failed e-mail on the Queue page sat in a wrapper with `onclick="event.stopPropagation()"`. The wrapper now has an empty `phx-click` JS command instead. LiveView runs only the closest `phx-click`, so a click there still does not open the row's details; the old handler also stopped the click before LiveView's own listener saw it.
