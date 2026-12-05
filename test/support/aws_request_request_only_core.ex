@@ -1,4 +1,4 @@
-defmodule PhoenixKit.Modules.Emails.Test.RequestOnlyCore do
+defmodule PhoenixKitEmails.Test.RequestOnlyCore do
   @moduledoc """
   Stands in for a core with a `request/2` and no `config/2`: it must not be used.
   """

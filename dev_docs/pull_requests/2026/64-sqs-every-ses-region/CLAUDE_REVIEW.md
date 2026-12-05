@@ -28,7 +28,7 @@ core PR it is written against is still open.
 
 ## Issues Found
 
-### 1. [OBSERVATION] The new path cannot run against any released core yet
+### 1. [OBSERVATION] The new path cannot run against any released core yet — FIXED (order followed)
 
 **File:** `test/phoenix_kit/modules/emails/sqs_regions_test.exs`, `aws_request_test.exs`
 
@@ -49,9 +49,16 @@ service became `request/2`.
 against the merged core commit (`PHOENIX_KIT_PATH`), then merge this. Once a
 core release with the module is in `mix.lock`, the 19 tests run without help.
 
+**Resolution:** core #1088 merged into core `main` on 2026-12-05 (follow-up
+fixes in 396e130c4); no Hex release has the module yet, so this PR still
+carries the fallback. The two new test files were re-run against the core
+checkout (`PHOENIX_KIT_PATH=/workspace/phoenix_kit`): 25 tests, 0 failures, none
+skipped (26 before, minus the cache test removed by fix 3). Full suite against
+the same core: 12 doctests, 953 tests, 0 failures.
+
 **Confidence:** 90/100
 
-### 2. [NITPICK] Two feature checks guard a core that never shipped
+### 2. [NITPICK] Two feature checks guard a core that never shipped — FIXED
 
 **File:** `lib/phoenix_kit/modules/emails/aws_request.ex` lines 73-92 (`effective_region/3`, `malformed_region?/1`)
 
@@ -68,9 +75,17 @@ That removes two branches, two cache keys and the `Module.concat/1`
 indirection. The author's own review raised this as M2 and left it; I agree
 with it and would do it before the merge, not after.
 
+**Resolution:** done. `core_config/3`'s rescue now calls
+`core_request.configured_region/2` and `PhoenixKit.AWS.Region.valid?/1`
+directly once `config/2` is detected (both arrived in core with `config/2`),
+and the `available?/3` feature checks around them are gone. The
+`Module.concat/1` stays only to call `Region.valid?/1` on a variable module,
+so the compiler and dialyzer stay quiet against a released core without the
+module.
+
 **Confidence:** 80/100
 
-### 3. [NITPICK] The `persistent_term` cache buys nothing measurable
+### 3. [NITPICK] The `persistent_term` cache buys nothing measurable — FIXED
 
 **File:** `lib/phoenix_kit/modules/emails/aws_request.ex` lines 94-110 (`available?/3`)
 
@@ -81,9 +96,13 @@ key, a helper, and the "kept per module, in either order" test that exists
 only to protect that key. Calling the two functions directly would be shorter
 and would need no test. Optional.
 
+**Resolution:** done. `core_config?/1` is now
+`Code.ensure_loaded?(core_request) and function_exported?(core_request, :config, 2)`
+and the cache, its helper and the cache-only test are removed.
+
 **Confidence:** 70/100
 
-### 4. [NITPICK] Test hygiene
+### 4. [NITPICK] Test hygiene — FIXED
 
 - `@access_key "AKIAFAKEFAKEFAKEFAKE"` (both new files) and
   `"AKIAAPPAPPAPPAPPAPPP"` have the exact shape of a real AWS key ID (`AKIA`
@@ -98,12 +117,21 @@ and would need no test. Optional.
 
 The first three are N2 to N4 of the author's review.
 
+**Resolution:** all four done. The fake keys are now `AKIATEST` / `AKIAAPP`
+(the short placeholders the rest of the suite uses); the stub cores are
+`PhoenixKitEmails.Test.*` like the other support modules; the snapshot-and-
+restore of `:ex_aws` is one `PhoenixKitEmails.Test.ExAwsEnv.preserve/0` used
+in all three places; the two app-level-region tests moved out of "the
+detection of a core's config/2" into "a region named only by the app's config".
+
 **Confidence:** 90/100
 
-### 5. [NITPICK] `AGENTS.md` does not list `aws_request.ex`
+### 5. [NITPICK] `AGENTS.md` does not list `aws_request.ex` — FIXED
 
 The File Layout block already misses other files (`aws_integrations.ex`, the
-Brevo modules), so this is one more line in an existing gap.
+Brevo modules), so this is one more line in an existing gap. Fixed for
+`aws_request.ex` and the adjacent `aws_integrations.ex`; the Brevo modules stay
+unlisted.
 
 ## Checked
 
@@ -180,3 +208,11 @@ Brevo modules), so this is one more line in an existing gap.
 Approved. No bug found; the five nitpicks are optional, and finding 1 is
 about order: merge core #1088 first, re-run the two new test files against
 it, then merge this. Nothing was changed on `main` by this review.
+
+**Follow-up (2026-12-05):** core #1088 merged first, as advised. All five
+nitpicks are applied on the PR branch (findings 2-5 above, finding 1 by the
+re-run recorded there). Gate on the branch against Hex core 3.10.0:
+`mix precommit` passes; full suite 12 doctests, 953 tests, 0 failures,
+18 skipped. Against the core checkout with #1088 (`PHOENIX_KIT_PATH`): the
+two new files 25 tests, 0 failures, none skipped; full suite 12 doctests,
+953 tests, 0 failures. Ready to merge.

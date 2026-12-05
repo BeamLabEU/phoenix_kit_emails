@@ -1,4 +1,4 @@
-defmodule PhoenixKit.Modules.Emails.Test.OldShapeCore do
+defmodule PhoenixKitEmails.Test.OldShapeCore do
   @moduledoc """
   Stands in for a core whose `request` is `request(operation, service, opts \\\\ [])`:
   it exports `request/2` too, but with another meaning (the keyword list would

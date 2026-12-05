@@ -12,9 +12,10 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
   in a variable: no compile warning and no dialyzer unknown-function warning
   against a core without it.
 
-  Only `config/2` is relied on: it has the same meaning in every core that has
-  the module, while `request` has changed shape (`request/2`, and `request/3`
-  with a service). Building the config is the only step that can
+  `config/2`, `configured_region/2` and `PhoenixKit.AWS.Region.valid?/1` are
+  relied on; all three arrived in core together, so a core that has `config/2`
+  has the others. `request` is not used: it has changed shape (`request/2`, and
+  `request/3` with a service). Building the config is the only step that can
   refuse a region, so it is the only one guarded; signing, the HTTP client and
   parsing run outside any rescue, and their errors are not touched.
 
@@ -61,7 +62,9 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
     {:ok, core_request.config(Map.get(operation, :service), aws_config)}
   rescue
     error in ArgumentError ->
-      region = effective_region(core_request, Map.get(operation, :service), aws_config)
+      # The region core used: the one `aws_config` names, or else the app's
+      # (`config :ex_aws`), which only core knows how to read.
+      region = core_request.configured_region(Map.get(operation, :service), aws_config)
 
       if malformed_region?(region) do
         {:error, {:invalid_region, region}}
@@ -70,42 +73,14 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
       end
   end
 
-  # The region core used: the one `aws_config` names, or else the app's
-  # (`config :ex_aws`), which only core knows how to read. Core's own reader
-  # when it has one; otherwise what `aws_config` names.
-  defp effective_region(core_request, service, aws_config) do
-    if available?({:configured_region, core_request}, :configured_region, 2) do
-      core_request.configured_region(service, aws_config)
-    else
-      Keyword.get(aws_config, :region)
-    end
-  end
-
-  # Judged by core's own predicate. Without it (or without any region, from
-  # `aws_config` or the app's config) nothing is called malformed and the error
-  # is not ours to turn into a tuple.
+  # Judged by core's own predicate, which every core with `config/2` has.
   defp malformed_region?(region) when is_binary(region) do
     core_region = Module.concat(@core_region_parts)
-    available?({:region, core_region}, :valid?, 1) and not core_region.valid?(region)
+    not core_region.valid?(region)
   end
 
   defp malformed_region?(_region), do: false
 
-  defp core_config?(core_request), do: available?({:config, core_request}, :config, 2)
-
-  # Whether `module` has `function/arity`, asked once per node: the answer does
-  # not change while the node runs.
-  defp available?({_kind, module} = key, function, arity) do
-    key = {__MODULE__, key}
-
-    case :persistent_term.get(key, :unknown) do
-      :unknown ->
-        answer = Code.ensure_loaded?(module) and function_exported?(module, function, arity)
-        :persistent_term.put(key, answer)
-        answer
-
-      answer ->
-        answer
-    end
-  end
+  defp core_config?(core_request),
+    do: Code.ensure_loaded?(core_request) and function_exported?(core_request, :config, 2)
 end

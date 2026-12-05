@@ -18,9 +18,10 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
   alias PhoenixKit.Modules.Emails.SQSPollingJob
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.AwsHttpRecorder
+  alias PhoenixKitEmails.Test.ExAwsEnv
   alias PhoenixKitEmails.Test.Repo
 
-  @access_key "AKIAFAKEFAKEFAKEFAKE"
+  @access_key "AKIATEST"
   @secret "fake-secret-must-not-leak-0123456789"
   @target "target-message-id"
 
@@ -126,17 +127,10 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
   test "the legacy account (no keys in the config) polls a region only the app names" do
     # The environment-credentials deployment: `resolve_aws_config/2` answers `[]`,
     # and ExAws is left to find the keys and the region.
-    previous = Application.get_all_env(:ex_aws)
+    ExAwsEnv.preserve()
     Application.put_env(:ex_aws, :region, "ap-southeast-5")
     Application.put_env(:ex_aws, :access_key_id, @access_key)
     Application.put_env(:ex_aws, :secret_access_key, @secret)
-
-    on_exit(fn ->
-      for {key, _value} <- Application.get_all_env(:ex_aws),
-          do: Application.delete_env(:ex_aws, key)
-
-      for {key, value} <- previous, do: Application.put_env(:ex_aws, key, value)
-    end)
 
     account = %{
       integration_uuid: nil,
@@ -176,17 +170,10 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
     {:ok, _} = Emails.set_aws_tracking(uuid, %{"queue_url" => queue_url})
     {:ok, _} = Emails.set_sqs_queue_url(queue_url)
 
-    previous = Application.get_all_env(:ex_aws)
+    ExAwsEnv.preserve()
     Application.put_env(:ex_aws, :region, "bogus")
     Application.put_env(:ex_aws, :access_key_id, @access_key)
     Application.put_env(:ex_aws, :secret_access_key, @secret)
-
-    on_exit(fn ->
-      for {key, _value} <- Application.get_all_env(:ex_aws),
-          do: Application.delete_env(:ex_aws, key)
-
-      for {key, value} <- previous, do: Application.put_env(:ex_aws, key, value)
-    end)
 
     AwsHttpRecorder.install()
 

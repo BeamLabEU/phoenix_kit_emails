@@ -9,12 +9,13 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
   use ExUnit.Case, async: false
 
   alias PhoenixKit.Modules.Emails.AwsRequest
-  alias PhoenixKit.Modules.Emails.Test.OldShapeCore
-  alias PhoenixKit.Modules.Emails.Test.RaisingConfigCore
-  alias PhoenixKit.Modules.Emails.Test.RequestOnlyCore
   alias PhoenixKitEmails.Test.AwsHttpRecorder
+  alias PhoenixKitEmails.Test.ExAwsEnv
+  alias PhoenixKitEmails.Test.OldShapeCore
+  alias PhoenixKitEmails.Test.RaisingConfigCore
+  alias PhoenixKitEmails.Test.RequestOnlyCore
 
-  @access_key "AKIAFAKEFAKEFAKEFAKE"
+  @access_key "AKIATEST"
   @secret "fake-secret-must-not-leak-0123456789"
 
   # A core that does not have `PhoenixKit.AWS.Request`.
@@ -25,14 +26,7 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
   @skip_without_core if @core_has_request, do: false, else: "core has no PhoenixKit.AWS.Request"
 
   setup do
-    settings = Application.get_all_env(:ex_aws)
-
-    on_exit(fn ->
-      for {key, _value} <- Application.get_all_env(:ex_aws),
-          do: Application.delete_env(:ex_aws, key)
-
-      for {key, value} <- settings, do: Application.put_env(:ex_aws, key, value)
-    end)
+    ExAwsEnv.preserve()
   end
 
   defp operation(region) do
@@ -75,7 +69,7 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
     end
 
     test "with no keys named, ExAws resolves them itself, as before" do
-      Application.put_env(:ex_aws, :access_key_id, "AKIAAPPAPPAPPAPPAPPP")
+      Application.put_env(:ex_aws, :access_key_id, "AKIAAPP")
       Application.put_env(:ex_aws, :secret_access_key, "app-level-secret-must-not-leak")
       AwsHttpRecorder.install()
 
@@ -85,7 +79,7 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
       assert {:ok, _} = AwsRequest.request(operation("eu-central-1"), [], @no_core_request)
       {fallback_url, fallback_authorization} = recorded()
 
-      assert authorization =~ "Credential=AKIAAPPAPPAPPAPPAPPP/"
+      assert authorization =~ "Credential=AKIAAPP/"
       assert url == fallback_url
       assert credential_scope(authorization) == credential_scope(fallback_authorization)
     end
@@ -195,48 +189,10 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
     end
   end
 
-  describe "the detection of a core's config/2" do
+  describe "a region named only by the app's config" do
     @describetag skip: @skip_without_core
 
-    # The answer is remembered per core module. The test cannot control which of
-    # them is asked first in a run, so it asks in both orders itself; it still
-    # fails if the cache key drops the module.
-    test "is kept per module, in either order" do
-      AwsHttpRecorder.install()
-      op = operation("ap-southeast-5")
-      cfg = keys("ap-southeast-5")
-
-      # A core that has no config/2 first: the real core still builds the config.
-      assert {:ok, _} =
-               AwsRequest.request(
-                 operation("eu-central-1"),
-                 keys("eu-central-1"),
-                 RequestOnlyCore
-               )
-
-      assert {:ok, _} = AwsRequest.request(op, cfg)
-      {url, _} = recorded()
-      assert String.starts_with?(url, "https://sqs.eu-central-1.amazonaws.com")
-      {url, _} = recorded()
-      assert String.starts_with?(url, "https://sqs.ap-southeast-5.amazonaws.com")
-
-      # The real core first (above), then a stub: it is still judged on its own.
-      assert {:ok, _} =
-               AwsRequest.request(
-                 operation("eu-central-1"),
-                 keys("eu-central-1"),
-                 RequestOnlyCore
-               )
-
-      assert {:ok, _} = AwsRequest.request(op, cfg)
-
-      assert {:ok, _} =
-               AwsRequest.request(operation("eu-central-1"), keys("eu-central-1"), OldShapeCore)
-
-      assert {:ok, _} = AwsRequest.request(op, cfg)
-    end
-
-    test "a malformed region named only by the app is an error tuple, with nothing sent" do
+    test "that is malformed is an error tuple, with nothing sent" do
       Application.put_env(:ex_aws, :region, "bogus")
       AwsHttpRecorder.install()
 
@@ -244,7 +200,7 @@ defmodule PhoenixKit.Modules.Emails.AwsRequestTest do
       refute_received {:aws_http, _, _, _, _}
     end
 
-    test "a region ExAws lacks, named by the app and with no keys in the config, reaches its endpoint" do
+    test "that ExAws lacks, with no keys in the config, reaches its endpoint" do
       Application.put_env(:ex_aws, :region, "ap-southeast-5")
       Application.put_env(:ex_aws, :access_key_id, @access_key)
       Application.put_env(:ex_aws, :secret_access_key, @secret)
