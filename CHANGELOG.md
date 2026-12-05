@@ -2,7 +2,7 @@
 
 ## 0.10.2 - 2026-12-05
 
-No migration. Works on PhoenixKit 3.5.0 as before; tested against 3.10.0 (Hex) and against core `main` with `PhoenixKit.AWS.Request`.
+No migration. **Requires PhoenixKit 3.10.0 or later** (was 3.5.0); tested against 3.10.0 (Hex) and against core `main` with `PhoenixKit.AWS.Request`.
 
 ### Fixed
 
@@ -11,14 +11,15 @@ No migration. Works on PhoenixKit 3.5.0 as before; tested against 3.10.0 (Hex) a
   - a request signed with an Integrations connection's own long-term key no longer also picks up the instance role's session token from `config :ex_aws`, a pair AWS refuses.
   - the archiver's S3 upload still uses `ExAws.request/2`: core's helper covers SES, SQS, SNS, STS and IAM only.
 - **The admin pages work under a nonce-based `Content-Security-Policy`** (`script-src 'self' 'nonce-…'`, no `'unsafe-inline'`; see core's `guides/content-security-policy.md`). The module rendered seven inline event handlers, which no nonce can cover:
-  - the filter dropdowns of the Emails list (status, category, module) and the Blocklist (reason, status) closed after a choice with `onclick="document.activeElement.blur()"`; they now carry core's `data-pk-blur`, handled by `phoenix_kit.js`. On a core that has no such listener yet (3.9.0 and older) the filter still applies, but the dropdown stays open until a click elsewhere.
+  - the filter dropdowns of the Emails list (status, category, module) and the Blocklist (reason, status) closed after a choice with `onclick="document.activeElement.blur()"`; they now carry core's `data-pk-blur`, handled by `phoenix_kit.js` since core 3.10.0.
   - the checkbox and the Retry button of a failed e-mail on the Queue page sat in a wrapper with `onclick="event.stopPropagation()"`. The wrapper now has an empty `phx-click` JS command instead. LiveView runs only the closest `phx-click`, so a click there still does not open the row's details; the old handler also stopped the click before LiveView's own listener saw it.
 - The `<style>` blocks of the e-mail bodies are unchanged: a message is not a page, and a mail client does not apply the host's policy.
 - New `test/csp_inline_tags_test.exs` fails on an inline handler, or an inline `<script>`/`<style>` without a nonce, in `lib/`.
 
 ### Changed
 
-- Dependencies updated: `mix.lock` now resolves PhoenixKit **3.10.0** (was 3.7.0 at 0.10.1; the core pin stays `>= 3.5.0 and < 4.0.0`) along with `ecto` 3.15.0, `ecto_sql` 3.15.0, `ex_aws` 2.8.3, `ex_aws_s3` 2.6.1, `phoenix_kit_templates` 0.2.6, and the usual transitive bumps (eqrcode, etcher, fresco, h2, hackney, leaf, wax_, webtransport, …).
+- **The PhoenixKit requirement is now `>= 3.10.0 and < 4.0.0`** (was `>= 3.5.0`). 3.10.0 is the first core with the `data-pk-blur` listener the filter dropdowns now close through, and with `PhoenixKitWeb.CSP`; on an older core the dropdowns stayed open after a choice. A host on core 3.5–3.9 must upgrade core to take this release.
+- Dependencies updated: `mix.lock` now resolves PhoenixKit **3.10.0** (was 3.7.0 at 0.10.1) along with `ecto` 3.15.0, `ecto_sql` 3.15.0, `ex_aws` 2.8.3, `ex_aws_s3` 2.6.1, `phoenix_kit_templates` 0.2.6, and the usual transitive bumps (eqrcode, etcher, fresco, h2, hackney, leaf, wax_, webtransport, …).
 
 ### Security
 

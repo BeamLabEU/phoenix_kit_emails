@@ -510,10 +510,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
       []
   end
 
-  # Falls back to the raw key when core doesn't recognize it — this package's
-  # own hex-pinned core floor predates `object_storage`, so `Providers.get/1`
-  # returns nil there even though the provider key itself works fine end to
-  # end (see the `object_storage_config/1` duplication note in archiver.ex).
+  # Falls back to the raw key when core doesn't recognize it (a connection
+  # saved under a provider key a later core no longer lists), so the picker
+  # never shows an empty label.
   defp provider_display_name(key) do
     case Providers.get(key) do
       %{name: name} -> name

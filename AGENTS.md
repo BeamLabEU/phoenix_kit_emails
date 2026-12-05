@@ -166,8 +166,8 @@ lib/
 
 The admin pages must work under a host policy that allows inline code by nonce only (core: `guides/content-security-policy.md`). `test/csp_inline_tags_test.exs` enforces it.
 
-- **No inline event handlers** (`onclick=` …): no nonce covers an attribute. Use a `phx-` binding or a `Phoenix.LiveView.JS` command. A daisyUI dropdown that closes after a choice takes core's `data-pk-blur` on its `<ul>` (a listener in `phoenix_kit.js`; absent from core 3.9.0 and older, where the dropdown just stays open). A wrapper that keeps a click away from a clickable row takes `phx-click={%Phoenix.LiveView.JS{}}`: never `event.stopPropagation()`, which also hides the click from LiveView.
-- **An inline `<script>` / `<style>` on a page needs the nonce**, feature-detected because the core floor has no `PhoenixKitWeb.CSP`: `Code.ensure_loaded?(PhoenixKitWeb.CSP) and function_exported?(PhoenixKitWeb.CSP, :nonce, 1)`, then `apply/3`. There is none today, and the module ships no JavaScript.
+- **No inline event handlers** (`onclick=` …): no nonce covers an attribute. Use a `phx-` binding or a `Phoenix.LiveView.JS` command. A daisyUI dropdown that closes after a choice takes core's `data-pk-blur` on its `<ul>` (a listener in `phoenix_kit.js` since core 3.10.0, this package's floor). A wrapper that keeps a click away from a clickable row takes `phx-click={%Phoenix.LiveView.JS{}}`: never `event.stopPropagation()`, which also hides the click from LiveView.
+- **An inline `<script>` / `<style>` on a page needs the nonce** from `PhoenixKitWeb.CSP.nonce/1` (in core since 3.10.0, this package's floor). There is none today, and the module ships no JavaScript.
 - **E-mail bodies are exempt** (`templates.ex`): a message is not a page. Never put a nonce into one.
 
 ## Tailwind CSS Scanning
@@ -273,7 +273,7 @@ Additional files per PR directory:
 
 ## External Dependencies
 
-- **PhoenixKit** (`>= 3.5.0 and < 4.0.0`) — Module behaviour, Settings API, shared components, RepoHelper, Utils (Date, UUID, Routes), Users.Auth.User, Users.Roles
+- **PhoenixKit** (`>= 3.10.0 and < 4.0.0`) — Module behaviour, Settings API, shared components, RepoHelper, Utils (Date, UUID, Routes), Users.Auth.User, Users.Roles
 - **Phoenix LiveView** (`~> 1.1`) — Admin LiveViews
 - **Oban** (`~> 2.20`) — Background job processing (SQS polling)
 - **ExAws** (`~> 2.4`) + SQS/SNS/STS/S3 — AWS integration

@@ -69,12 +69,13 @@ defmodule PhoenixKitEmails.MixProject do
     [
       # Core
       {:hackney, "~> 4.0"},
-      # PhoenixKit core. Floor 3.5.0, the ecosystem-wide minimum; core 3.x no
+      # PhoenixKit core. Floor 3.10.0: the admin dropdowns close through its
+      # `data-pk-blur` listener, and it has `PhoenixKitWeb.CSP`. Core 3.x no
       # longer calls this module's template provider callbacks (the database
       # layer for email templates was retired in 3.0), so no 2.x core can run
       # it. Patch-precise floor in the compound form, so the ceiling stays open
       # through every core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.5.0 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.10.0 and < 4.0.0"),
       {:gettext, "~> 1.0"},
       {:phoenix_live_view, "~> 1.1"},
       {:oban, "~> 2.20"},
