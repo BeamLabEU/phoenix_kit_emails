@@ -111,6 +111,8 @@ lib/
 └── phoenix_kit/modules/emails/
     ├── emails.ex                    # Main module (PhoenixKit.Module behaviour)
     ├── application_integration.ex   # Provider registration on startup
+    ├── aws_integrations.ex          # Shared active-AWS-account resolution
+    ├── aws_request.ex               # SQS requests via core's AWS.Request when core has it
     ├── provider.ex                  # PhoenixKit.Email.Provider implementation
     ├── log.ex                       # Log Ecto schema
     ├── event.ex                     # Event Ecto schema

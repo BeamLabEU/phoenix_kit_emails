@@ -182,6 +182,7 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   alias PhoenixKit.Integrations
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.AwsIntegrations
+  alias PhoenixKit.Modules.Emails.AwsRequest
   alias PhoenixKit.Modules.Emails.SQSProcessor
 
   @default_long_poll_timeout 20
@@ -761,7 +762,7 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
         attribute_names: [:all]
       )
 
-    case ExAws.request(request, aws_config) do
+    case AwsRequest.request(request, aws_config) do
       {:ok, %{"Messages" => messages}} when is_list(messages) ->
         {:ok, messages}
 
@@ -877,7 +878,7 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
 
   defp delete_message(queue_url, receipt_handle, aws_config) do
     ExAws.SQS.delete_message(queue_url, receipt_handle)
-    |> ExAws.request(aws_config)
+    |> AwsRequest.request(aws_config)
     |> case do
       {:ok, _} ->
         :ok
