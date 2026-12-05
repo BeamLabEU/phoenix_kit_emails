@@ -16,6 +16,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
 
   import Phoenix.LiveViewTest
 
+  alias PhoenixKit.AWS.InfrastructureSetup
   alias PhoenixKit.Email.SendProfiles
   alias PhoenixKit.Integrations
   alias PhoenixKit.Modules.Emails
@@ -373,59 +374,32 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
       refute Emails.aws_tracking_opens_and_clicks?(Emails.get_aws_tracking(uuid))
     end
 
-    test "the setup is told the choice only by a core that knows the option" do
+    test "the setup is always told the choice" do
       creds = %{region: "eu-north-1", access_key: "AKIATEST", secret_key: "secret"}
 
-      if SesSection.open_click_choice_supported?() do
-        assert SesSection.setup_opts(creds, true)[:track_opens_and_clicks] == true
-        # `false` is a choice too: the setup then switches an existing
-        # destination off, which leaving the option out would not.
-        assert SesSection.setup_opts(creds, false)[:track_opens_and_clicks] == false
-      else
-        refute Keyword.has_key?(SesSection.setup_opts(creds, true), :track_opens_and_clicks)
-      end
-
+      assert SesSection.setup_opts(creds, true)[:track_opens_and_clicks] == true
+      # `false` is a choice too: the setup then switches an existing
+      # destination off, which leaving the option out would not.
+      assert SesSection.setup_opts(creds, false)[:track_opens_and_clicks] == false
+      assert SesSection.setup_opts(creds, nil)[:track_opens_and_clicks] == false
       assert SesSection.setup_opts(creds, false)[:region] == "eu-north-1"
+
+      assert SesSection.setup_opts(creds, false)[:project_name] ==
+               InfrastructureSetup.project_name()
     end
 
-    # On a core without `InfrastructureSetup.project_name/1` the resources are
-    # named by this package's copy: it must name them as core does.
-    test "the fallback project name never leaves an empty prefix" do
-      assert SesSection.fallback_project_name("My App!") == "my-app"
-      assert SesSection.fallback_project_name("Фотки") == "myapp"
-      assert SesSection.fallback_project_name("---") == "myapp"
-      assert SesSection.fallback_project_name(nil) == "myapp"
-
-      setup = PhoenixKit.AWS.InfrastructureSetup
-
-      if function_exported?(setup, :project_name, 1) do
-        for title <- ["My App!", "Фотки", "a_b.c", "", "--x--"] do
-          # credo:disable-for-next-line Credo.Check.Refactor.Apply
-          assert SesSection.fallback_project_name(title) == apply(setup, :project_name, [title])
-        end
-      end
-    end
-
-    test "the account row shows the box and the policies, on a core that has them", %{uuid: uuid} do
+    test "the account row shows the box and the policies", %{uuid: uuid} do
       {:ok, _} = Emails.set_aws_tracking(uuid, %{})
       html = render_section()
 
-      if SesSection.open_click_choice_supported?() do
-        assert html =~ ~s(name="tracking[track_opens_and_clicks]")
-        assert html =~ "Track opens and clicks"
-      else
-        refute html =~ "track_opens_and_clicks"
-      end
+      assert html =~ ~s(name="tracking[track_opens_and_clicks]")
+      assert html =~ "Track opens and clicks"
 
-      if SesSection.iam_policies_supported?() do
-        assert html =~ "IAM policies for this account"
-        assert html =~ "SetupInfrastructure"
-        # Not set up yet: the region is the connection's.
-        assert html =~ "arn:aws:sqs:eu-north-1:*:"
-        refute html =~ "&lt;region&gt;"
-      else
-        refute html =~ "IAM policies for this account"
-      end
+      assert html =~ "IAM policies for this account"
+      assert html =~ "SetupInfrastructure"
+      # Not set up yet: the region is the connection's.
+      assert html =~ "arn:aws:sqs:eu-north-1:*:"
+      refute html =~ "&lt;region&gt;"
     end
 
     test "after a setup the policies carry the saved names, not the title's", %{uuid: uuid} do
@@ -441,20 +415,16 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
 
       html = render_section()
 
-      if SesSection.iam_policies_supported?() do
-        assert html =~ "arn:aws:sqs:eu-west-1:*:old-email-queue"
-        assert html =~ "arn:aws:sqs:eu-west-1:*:old-email-dlq"
-        assert html =~ "configuration-set/old-emailing"
-      end
+      assert html =~ "arn:aws:sqs:eu-west-1:*:old-email-queue"
+      assert html =~ "arn:aws:sqs:eu-west-1:*:old-email-dlq"
+      assert html =~ "configuration-set/old-emailing"
     end
 
     test "the box is ticked for an account that chose tracking", %{uuid: uuid} do
       {:ok, _} = Emails.set_aws_tracking(uuid, %{"track_opens_and_clicks" => "true"})
       html = render_section()
 
-      if SesSection.open_click_choice_supported?() do
-        assert html =~ ~r/name="tracking\[track_opens_and_clicks\]"[^>]*value="true"[^>]*checked/
-      end
+      assert html =~ ~r/name="tracking\[track_opens_and_clicks\]"[^>]*value="true"[^>]*checked/
     end
   end
 

@@ -19,6 +19,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
   use PhoenixKitWeb, :live_component
   use Gettext, backend: PhoenixKit.Modules.Emails.Gettext
 
+  alias PhoenixKit.AWS.IamPolicy
   alias PhoenixKit.AWS.InfrastructureSetup
   alias PhoenixKit.Integrations
   alias PhoenixKit.Modules.Emails
@@ -530,49 +531,22 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
 
   @doc false
   # Public for the tests: what the setup is asked for. The open/click choice
-  # is passed only to a core that knows the option. Given, the setup brings an
-  # existing event destination in line with it; an older core ignores unknown
-  # options and creates the destination its own way.
+  # is always passed, `false` included: the setup then brings an existing
+  # event destination in line with it, which leaving the option out would not.
   def setup_opts(creds, track?) do
-    opts = [
-      project_name: project_name(),
+    [
+      project_name: InfrastructureSetup.project_name(),
       region: creds.region,
       access_key_id: creds.access_key,
-      secret_access_key: creds.secret_key
+      secret_access_key: creds.secret_key,
+      track_opens_and_clicks: track? == true
     ]
-
-    if open_click_choice_supported?(),
-      do: Keyword.put(opts, :track_opens_and_clicks, track? == true),
-      else: opts
   end
 
   defp setup_done_message do
-    if iam_policies_supported?() do
-      gettext(
-        "AWS infrastructure created for this account. You can now replace the setup policy on the key with the running policy shown with the account."
-      )
-    else
-      gettext("AWS infrastructure created for this account")
-    end
-  end
-
-  # --- what the core this runs on can do -----------------------------------
-  #
-  # The policy text, the shared resource names and the open/click option
-  # arrived in core after this package's floor (3.5.0). On an older core the
-  # panel shows what it always did.
-
-  @doc false
-  def iam_policies_supported? do
-    Code.ensure_loaded?(PhoenixKit.AWS.IamPolicy) and
-      Code.ensure_loaded?(PhoenixKitWeb.Components.Core.IntegrationsUI) and
-      function_exported?(PhoenixKitWeb.Components.Core.IntegrationsUI, :aws_ses_policies, 1)
-  end
-
-  @doc false
-  def open_click_choice_supported? do
-    Code.ensure_loaded?(PhoenixKit.AWS.SESv2) and
-      function_exported?(PhoenixKit.AWS.SESv2, :event_types, 1)
+    gettext(
+      "AWS infrastructure created for this account. You can now replace the setup policy on the key with the running policy shown with the account."
+    )
   end
 
   # The two policies of one account, drawn by core's component. Before the
@@ -583,26 +557,10 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
   attr(:id, :string, required: true)
 
   defp account_policies(assigns) do
-    if iam_policies_supported?() do
-      render_account_policies(assigns)
-    else
-      # An older core has neither the component nor the module behind it.
-      ~H""
-    end
-  end
-
-  defp render_account_policies(assigns) do
     assigns =
       assigns
-      |> assign(:component, PhoenixKitWeb.Components.Core.IntegrationsUI)
-      |> assign(:component_assigns, %{
-        # A function component called outside HEEx needs the key HEEx adds.
-        __changed__: nil,
-        policies: [:setup, :running],
-        region: Map.get(assigns.account, :region),
-        names: saved_names(Map.get(assigns.account, :tracking)),
-        id: assigns.id
-      })
+      |> assign(:region, Map.get(assigns.account, :region))
+      |> assign(:names, saved_names(Map.get(assigns.account, :tracking)))
 
     ~H"""
     <details
@@ -618,17 +576,17 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
           "Attach the setup policy before Setup Infrastructure. Once it has succeeded, replace it with the running policy. The key needs nothing else."
         )}
       </p>
-      {@component.aws_ses_policies(@component_assigns)}
+      <PhoenixKitWeb.Components.Core.IntegrationsUI.aws_ses_policies
+        policies={[:setup, :running]}
+        region={@region}
+        names={@names}
+        id={@id}
+      />
     </details>
     """
   end
 
-  defp saved_names(tracking) when is_map(tracking) do
-    # `apply/3`: the module is not there on an older core, and a literal call
-    # would warn when this package compiles against one.
-    # credo:disable-for-next-line Credo.Check.Refactor.Apply
-    apply(PhoenixKit.AWS.IamPolicy, :names_from_tracking, [tracking])
-  end
+  defp saved_names(tracking) when is_map(tracking), do: IamPolicy.names_from_tracking(tracking)
 
   defp saved_names(_tracking), do: nil
 
@@ -648,36 +606,6 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
       _ -> false
     end
   end
-
-  # Core's own derivation when it has one (the same function names the
-  # resources and the policy), this package's copy of it on an older core.
-  defp project_name do
-    if Code.ensure_loaded?(InfrastructureSetup) and
-         function_exported?(InfrastructureSetup, :project_name, 0) do
-      # `apply/3`, for the same reason as in `saved_names/1`.
-      # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      apply(InfrastructureSetup, :project_name, [])
-    else
-      fallback_project_name(Settings.get_setting("project_title", "myapp"))
-    end
-  end
-
-  @doc false
-  # Public for the tests. Core 3.6's `InfrastructureSetup.project_name/1`,
-  # for a core without it: a title that leaves nothing (no ASCII letter or
-  # digit, e.g. "Фотки") is "myapp", never "" — which would name the
-  # resources `-email-queue`, `-emailing`.
-  def fallback_project_name(title) when is_binary(title) do
-    name =
-      title
-      |> String.downcase()
-      |> String.replace(~r/[^a-z0-9-]/, "-")
-      |> String.trim("-")
-
-    if name == "", do: "myapp", else: name
-  end
-
-  def fallback_project_name(_title), do: "myapp"
 
   defp mailer_config_snippet(%{config_app: app, config_module: mod}) do
     """

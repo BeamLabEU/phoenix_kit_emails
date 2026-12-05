@@ -2,13 +2,12 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
   @moduledoc """
   S3 archival, up to the network boundary.
 
-  The package has no HTTP stub, so nothing here calls `ExAws.request/2`. That
-  is not a gap in coverage so much as a statement about where the bugs were:
-  every one of them lived on this side of the wire. The archive that contained
-  no events, the body labelled `application/gzip`, the request signed with no
-  credentials, the blank bucket that read as a bucket, and the run that
-  re-uploaded the same rows forever — all of them are decided before a single
-  byte is sent, and all of them are asserted below.
+  Most of what is asserted here is decided before a single byte is sent: the
+  archive that contained no events, the body labelled `application/gzip`, the
+  request signed with no credentials, the blank bucket that read as a bucket,
+  and the run that re-uploaded the same rows forever. Where the request
+  itself matters (which host it goes to), `PhoenixKitEmails.Test.AwsHttpRecorder`
+  stands in for the network.
   """
 
   use PhoenixKitEmails.DataCase, async: false
@@ -29,17 +28,13 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
     :ok
   end
 
-  # This package's own test env pins core below the `object_storage`
-  # provider (see mix.lock), so `Integrations.add_connection("object_storage", ...)`
-  # would fail with `:scope_not_allowed` here regardless of what's under
-  # test. Birthed as `aws_ses` (a registered provider, with a throwaway
-  # "aws_region" so `has_credentials?/1`'s required-fields check against
-  # THAT provider passes and the row lands "configured" rather than
-  # "disconnected") through the real API, then flipped to the provider
-  # string a row would actually carry in an install running a core new
-  # enough to have registered it — the row shape after the flip, including
-  # `attrs`, is exactly what `save_setup/3` produces for a real
-  # `object_storage` connection.
+  # Birthed as `aws_ses` through the real API (with a throwaway "aws_region"
+  # so `has_credentials?/1`'s required-fields check passes and the row lands
+  # "configured"), then flipped to `object_storage` with `attrs` written
+  # straight into the stored row. The row shape after the flip is what
+  # `save_setup/3` produces for a real `object_storage` connection, but going
+  # around core's form lets a test store any endpoint, including one that
+  # form would refuse, which is what an older row or a hand edit can hold.
   defp seed_object_storage_stand_in(attrs) do
     {:ok, %{uuid: uuid}} =
       Integrations.add_connection(
@@ -342,8 +337,46 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
       assert config[:host] == "abc123.r2.cloudflarestorage.com",
              "must sign against the connection's own endpoint, not default to AWS"
 
+      assert config[:scheme] == "https://"
+      assert config[:port] == 443
+
       assert config[:access_key_id] == "R2KEY"
       assert config[:secret_access_key] == "r2-secret"
+    end
+
+    test "an endpoint with a port and plain http keeps both (a MinIO on the network)" do
+      uuid =
+        seed_object_storage_stand_in(%{
+          "region" => "us-east-1",
+          "endpoint" => "http://minio.local:9000"
+        })
+
+      Emails.invalidate_aws_credentials_cache()
+      {:ok, _} = Emails.set_s3_integration(uuid)
+
+      config = Archiver.s3_request_config()
+
+      assert config[:host] == "minio.local",
+             "the port used to stay glued to the host, which no request can reach"
+
+      assert config[:port] == 9000
+      assert config[:scheme] == "http://"
+    end
+
+    test "an unusable endpoint is refused, never replaced by AWS S3" do
+      uuid =
+        seed_object_storage_stand_in(%{
+          "region" => "auto",
+          # A path would be dropped silently: the upload would go elsewhere.
+          "endpoint" => "https://user:pw@storage.example.com/a-gateway-prefix"
+        })
+
+      Emails.invalidate_aws_credentials_cache()
+      {:ok, _} = Emails.set_s3_integration(uuid)
+
+      error = assert_raise ArgumentError, fn -> Archiver.s3_request_config() end
+      refute Exception.message(error) =~ "storage.example.com"
+      refute Exception.message(error) =~ "pw"
     end
 
     test "an object_storage credential does not leak through the SEND path's aws_ses-only guard" do
@@ -393,6 +426,57 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
       {:ok, _} = Emails.set_s3_integration(uuid)
 
       assert Archiver.s3_request_config() == []
+    end
+  end
+
+  describe "the upload" do
+    alias PhoenixKitEmails.Test.AwsHttpRecorder
+
+    setup do
+      {:ok, _} = Emails.set_s3_archival(true)
+      :ok
+    end
+
+    test "reaches Backblaze B2, whose region looks like AWS's but is not one" do
+      uuid =
+        seed_object_storage_stand_in(%{
+          "access_key" => "B2KEY",
+          "region" => "us-west-002",
+          "endpoint" => "s3.us-west-002.backblazeb2.com"
+        })
+
+      Emails.invalidate_aws_credentials_cache()
+      {:ok, _} = Emails.set_s3_integration(uuid)
+      AwsHttpRecorder.install()
+      old_log(100)
+
+      # `ExAws.request/2` raised "s3 not supported in region us-west-002 for
+      # partition aws" here, the explicit host notwithstanding.
+      assert {:ok, 1} = Archiver.archive_to_s3(90, bucket: "archive")
+
+      assert_received {:aws_http, :put, url, headers, _body}
+      assert %URI{host: "s3.us-west-002.backblazeb2.com"} = URI.parse(url)
+
+      {_, authorization} = List.keyfind(headers, "Authorization", 0)
+      assert authorization =~ "/us-west-002/s3/aws4_request"
+    end
+
+    test "an unusable endpoint fails the run without sending anything" do
+      uuid = seed_object_storage_stand_in(%{"endpoint" => "ftp://storage.example.com"})
+
+      Emails.invalidate_aws_credentials_cache()
+      {:ok, _} = Emails.set_s3_integration(uuid)
+      AwsHttpRecorder.install()
+      old_log(100)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:error, _reason} = Archiver.archive_to_s3(90, bucket: "archive")
+        end)
+
+      refute_received {:aws_http, _, _, _, _}
+      assert log =~ "not a usable URL"
+      refute log =~ "storage.example.com"
     end
   end
 

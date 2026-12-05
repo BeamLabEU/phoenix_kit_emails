@@ -74,6 +74,8 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   require Logger
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.{Event, Log}
+  alias PhoenixKit.Modules.Storage.Endpoint
+  alias PhoenixKit.Modules.Storage.Providers.S3Request
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.Date, as: UtilsDate
   import Ecto.Query
@@ -623,6 +625,11 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
     # decoding — then tried to gunzip text and failed, which would have turned
     # the archive into an unreadable blob at exactly the moment someone needed
     # to read it. The body is not compressed, so the headers now say so.
+    #
+    # `S3Request.request/2`, not `ExAws.request/2`: ExAws looks a host up from
+    # the region before it applies the connection's `:host`, and raises for a
+    # region that looks like AWS's but is not (Backblaze B2's `us-west-002`),
+    # so every archive to B2 failed. With no `:host` it is `ExAws.request/2`.
     case ExAws.S3.put_object(bucket, key, data,
            content_type: content_type(format),
            metadata: %{
@@ -630,7 +637,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
              "archived-at" => DateTime.to_iso8601(UtilsDate.utc_now())
            }
          )
-         |> ExAws.request(s3_request_config()) do
+         |> S3Request.request(s3_request_config()) do
       {:ok, _result} ->
         Logger.info("Successfully uploaded archive to S3: s3://#{bucket}/#{key}")
         {:ok, "Successfully archived to S3: #{key}"}
@@ -730,65 +737,45 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   defp maybe_put_region(config, ""), do: config
   defp maybe_put_region(config, region), do: Keyword.put(config, :region, region)
 
-  # Deliberately duplicates `PhoenixKit.Integrations.Validators.object_storage_config/1`
-  # in core (`/app` at the time of writing) rather than calling it: this
-  # package's own `mix.exs` pins core to a HEX release, and no hex release of
-  # core has shipped `object_storage_config/1` yet — `object_storage` itself
-  # is still an unreleased core PR as of this fix. Depending on it now would
-  # mean this package's own `mix compile` fails for anyone building against
-  # published core, this package's own test env included (see
-  # `test/support/` — it locks a hex core version). Once core publishes a hex
-  # release containing `object_storage_config/1` and this package's own core
-  # requirement can be bumped past it, this should become a straight
-  # delegation to that function instead of tracking it by hand — the trailing
-  # slash / scheme-stripping / nil-host-for-newer-regions / China-partition
-  # traps it dodges are exactly the traps this copy has to dodge too.
+  # The endpoint is read by core's `Storage.Endpoint.parse/1`, the reader a
+  # storage bucket and core's own connection check use, so the host archival
+  # talks to is the host that was validated: a pasted scheme
+  # (`https://<account>.r2.cloudflarestorage.com/`, as R2's dashboard hands
+  # it out), a trailing slash, a port (`http://minio.local:9000`) all read the
+  # same way. It is not core's `Validators.object_storage_config/1`: that one
+  # is internal and tuned for the connection test (two attempts, 5-second
+  # timeouts), which an archive upload must not inherit.
+  #
+  # A set but unusable endpoint raises instead of falling back to AWS: the
+  # credentials belong to another service, and sending them to AWS S3 is
+  # wrong whatever happens next. `upload_to_s3/4` reports it as a failed
+  # upload. The message never carries the endpoint, which can hold userinfo.
   defp object_storage_config(creds, access_key, secret_key) do
     region = object_storage_region(creds)
+    base = [access_key_id: access_key, secret_access_key: secret_key, region: region]
 
-    host =
-      case object_storage_endpoint(creds) do
-        nil -> object_storage_default_host(region)
-        endpoint -> endpoint
-      end
+    case Endpoint.parse(creds["endpoint"]) do
+      nil ->
+        base ++ [host: object_storage_default_host(region), scheme: "https://"]
 
-    [
-      access_key_id: access_key,
-      secret_access_key: secret_key,
-      region: region,
-      host: host,
-      scheme: "https://"
-    ]
+      %{scheme: scheme, host: host, port: port} ->
+        base ++ [host: host, scheme: scheme <> "://", port: port]
+
+      {:error, :invalid_endpoint} ->
+        raise ArgumentError, "the endpoint of the S3 archival connection is not a usable URL"
+    end
   end
 
   # Blank stays "us-east-1" rather than nil because `host` above is derived
-  # from this region — ExAws' own host builder needs *some* region even when
-  # no endpoint is given. This is the one place archival guesses, unlike the
-  # `aws_ses` branch above which deliberately leaves a blank region blank: a
-  # custom `endpoint` (R2/B2/Tigris) makes the guess moot since region there
-  # is only a signing formality, and a bare AWS S3 connection is expected to
-  # have `region` set at setup time.
+  # from this region when no endpoint is given. This is the one place archival
+  # guesses, unlike the `aws_ses` branch above which deliberately leaves a
+  # blank region blank: a custom `endpoint` (R2/B2/Tigris) makes the guess
+  # moot since region there is only a signing formality, and a bare AWS S3
+  # connection is expected to have `region` set at setup time.
   defp object_storage_region(creds) do
     case present_string(creds["region"]) do
       nil -> "us-east-1"
       region -> region
-    end
-  end
-
-  # Operators paste this straight from a provider's dashboard — Cloudflare R2
-  # hands out `https://<account_id>.r2.cloudflarestorage.com`, scheme
-  # included, and sometimes with a trailing slash — but ExAws's `host:`
-  # config wants a bare hostname. A scheme prefix makes `URI` read the host
-  # as an IPv6 literal and ExAws raises a `MatchError` building the request.
-  defp object_storage_endpoint(creds) do
-    case present_string(creds["endpoint"]) do
-      nil ->
-        nil
-
-      endpoint ->
-        endpoint
-        |> String.replace(~r{\Ahttps?://}i, "")
-        |> String.trim_trailing("/")
     end
   end
 
