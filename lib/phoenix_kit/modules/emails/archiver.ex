@@ -476,10 +476,10 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   end
 
   # Same reason `archive_batch_to_s3/6` carries one: dialyzer resolves
-  # `ExAws.request/2` to its error branch only (the module is outside the PLT),
-  # so it concludes a batch can never report a non-zero count and calls the
-  # success clause here unreachable. It is reachable in every run that uploads
-  # anything.
+  # `S3Request.request/2` (via `ExAws.Operation.perform/2`) to its error branch
+  # only, so it concludes a batch can never report a non-zero count and calls
+  # the success clause here unreachable. It is reachable in every run that
+  # uploads anything.
   @dialyzer {:nowarn_function, archive_loop: 8}
   defp archive_loop(
          cutoff,
@@ -562,7 +562,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   # was 500 round trips per batch.
   @doc false
   # Public only so the encoding can be asserted without a network. Everything
-  # from here to `ExAws.request/2` is pure, and it is where the two silent
+  # from here to `S3Request.request/2` is pure, and it is where the two silent
   # data bugs lived (events dropped by the encoder, a body mislabelled as
   # gzip) -- exactly the part a test can pin.
   def prepare_archive_data(logs, format, include_events)

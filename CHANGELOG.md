@@ -27,7 +27,7 @@ No migration. **Requires PhoenixKit 3.10.0 or later** (was 3.5.0); tested agains
 
 ### Security
 
-- Dependency updates for security advisories: `db_connection` 2.10.3 (EEF-CVE-2026-133555), `mdex` 0.15.0 with `mdex_native` 0.3.5.
+- Dependency updates for security advisories: `db_connection` 2.10.3 (EEF-CVE-2026-133555), `mdex` 0.15.1 with `mdex_native` 0.3.6.
 
 ## 0.10.1 - 2026-11-23
 
