@@ -49,8 +49,8 @@ defmodule PhoenixKit.Modules.Emails.QueueTest do
     test "the serialised form is JSON-safe (Oban stores args as jsonb)" do
       serialised = Queue.serialize(email())
 
-      assert {:ok, json} = Jason.encode(serialised)
-      assert {:ok, decoded} = Jason.decode(json)
+      json = JSON.encode!(serialised)
+      assert {:ok, decoded} = JSON.decode(json)
       # Survives the encode/decode Oban puts it through.
       assert Queue.deserialize(decoded).to == [
                {"Ann", "ann@example.com"},

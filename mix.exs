@@ -106,10 +106,10 @@ defmodule PhoenixKitEmails.MixProject do
 
       # Utils
       # Our own code uses the built-in JSON module (Elixir 1.18+) directly —
-      # kept as a direct dep because ex_aws hardcodes Jason as its default
+      # optional here, named because ex_aws hardcodes Jason as its default
       # :json_codec (ex_aws/lib/ex_aws/config/defaults.ex), so every S3/SQS
       # request still goes through it under the hood.
-      {:jason, "~> 1.4"},
+      {:jason, "~> 1.4", optional: true},
       {:hammer, "~> 7.1"},
       {:nimble_csv, "~> 1.2"},
 

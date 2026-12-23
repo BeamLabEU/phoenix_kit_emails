@@ -279,7 +279,7 @@ Additional files per PR directory:
 - **ExAws** (`~> 2.4`) + SQS/SNS/STS/S3 — AWS integration
 - **Hammer** (`~> 7.1`) — Rate limiting (uses host app's `RateLimiter.Backend`)
 - **NimbleCSV** (`~> 1.2`) — CSV export
-- **Jason** (`~> 1.4`) — JSON encoding/decoding
+- **Jason** (`~> 1.4`, optional) — ExAws' default JSON codec; our own code uses the built-in `JSON`
 - **Saxy** (`~> 1.5`) + **SweetXml** (`~> 0.7`) — XML parsing for AWS responses
 - **ex_doc** (`~> 0.39`, dev only) — Documentation generation
 - **credo** (`~> 1.7`, dev/test) — Static analysis
