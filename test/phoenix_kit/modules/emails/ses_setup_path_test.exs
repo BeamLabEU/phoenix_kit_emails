@@ -1,0 +1,92 @@
+defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
+  @moduledoc """
+  The path the AWS email guide describes — an Amazon SES connection chosen as
+  core's Default Integration, no SendProfile at all — and the poller details
+  found while following it:
+
+  - core's default send connection counts as an active SES account, or such a
+    site polls nothing and never collects a bounce;
+  - the legacy single queue signs for the region its URL names;
+  - SNS's own notices and unknown event types are deleted instead of cycling
+    into the dead-letter queue, while an event whose log is not found yet is
+    kept (the SES message id is stored after the send returns).
+  """
+  use PhoenixKitEmails.DataCase, async: false
+
+  alias PhoenixKit.Integrations
+  alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.AwsIntegrations
+  alias PhoenixKit.Modules.Emails.SQSPollingJob
+  alias PhoenixKit.Settings
+
+  setup do
+    Emails.invalidate_aws_credentials_cache()
+    on_exit(fn -> Emails.invalidate_aws_credentials_cache() end)
+    :ok
+  end
+
+  defp connection(provider, opts \\ []) do
+    {:ok, %{uuid: uuid}} =
+      Integrations.add_connection(provider, "c #{System.unique_integer([:positive])}", nil, opts)
+
+    uuid
+  end
+
+  describe "core's default send connection" do
+    test "an Amazon SES one is an active account, polled once its queue is set" do
+      uuid = connection("aws_ses")
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      assert AwsIntegrations.active_integration_uuids() == [uuid]
+
+      queue_url = "https://sqs.eu-north-1.amazonaws.com/123456789012/site-events"
+      {:ok, _} = Emails.set_aws_tracking(uuid, %{"queue_url" => queue_url})
+
+      assert [%{integration_uuid: ^uuid, queue_url: ^queue_url}] =
+               SQSPollingJob.configured_accounts()
+    end
+
+    test "another provider is not" do
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", connection("smtp"))
+      assert AwsIntegrations.active_integration_uuids() == []
+    end
+
+    test "a personal connection is not" do
+      # The owner is recorded in the connection row, so any uuid will do.
+      uuid = connection("aws_ses", owner: {:user, Ecto.UUID.generate()})
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      assert AwsIntegrations.active_integration_uuids() == []
+    end
+  end
+
+  test "the legacy queue signs for the region in its URL, not the global setting" do
+    account = %{
+      integration_uuid: nil,
+      queue_url: "https://sqs.eu-north-1.amazonaws.com/123456789012/queue"
+    }
+
+    config = %{
+      aws_access_key_id: "AKIATEST",
+      aws_secret_access_key: "secret",
+      aws_region: "eu-central-1"
+    }
+
+    assert {:ok, aws_config} = SQSPollingJob.resolve_aws_config(account, config)
+    assert aws_config[:region] == "eu-north-1"
+  end
+
+  test "a China-partition queue URL names its region" do
+    assert SQSPollingJob.region_from_queue_url(
+             "https://sqs.cn-north-1.amazonaws.com.cn/123456789012/queue"
+           ) == "cn-north-1"
+  end
+
+  test "which failures are dropped and which are kept for another try" do
+    assert SQSPollingJob.never_processable?(:subscription_confirmation)
+    assert SQSPollingJob.never_processable?(:unsubscribe_confirmation)
+    assert SQSPollingJob.never_processable?({:unknown_event_type, "Something"})
+    refute SQSPollingJob.never_processable?(:email_log_not_found)
+    refute SQSPollingJob.never_processable?(:system_disabled)
+  end
+end

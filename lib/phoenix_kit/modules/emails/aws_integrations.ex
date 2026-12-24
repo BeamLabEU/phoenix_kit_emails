@@ -7,7 +7,7 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
   Tracking" panel's per-account opt-out list.
 
   "Active" means an *enabled* `PhoenixKit.Email.SendProfile` pointed at an
-  `"aws_ses"` integration — the same sender-aware definition
+  `"aws_ses"` integration, or core's default send connection when it is one — the same sender-aware definition
   `BrevoIntegrations` uses for Brevo, and the multi-account counterpart of
   the single `emails_aws_integration_uuid` setting the legacy path still
   reads (see `PhoenixKit.Modules.Emails.get_aws_access_key/0`).
@@ -23,6 +23,7 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
   alias PhoenixKit.Email.SendProfiles
   alias PhoenixKit.Integrations
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Settings
 
   @doc """
   Every distinct `integration_uuid` referenced by an enabled `aws_ses`
@@ -39,7 +40,28 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
     SendProfiles.list_send_profiles()
     |> Enum.filter(&active_ses_profile?/1)
     |> Enum.map(& &1.integration_uuid)
+    |> Kernel.++(List.wrap(default_send_integration_uuid()))
     |> Enum.uniq()
+  end
+
+  @doc """
+  Core's default send connection (Settings → Emails Transactional → Default
+  Integration), when it is a site-owned `aws_ses` connection, else `nil`.
+
+  It sends every core email (`PhoenixKit.Mailer.deliver_email/2`) whether or
+  not a SendProfile points at it, so it is an active SES account: the setup
+  guide's path — a connection chosen there, no SendProfile at all — would
+  otherwise poll nothing and collect no bounces.
+  """
+  @spec default_send_integration_uuid() :: String.t() | nil
+  def default_send_integration_uuid do
+    with uuid when is_binary(uuid) and uuid != "" <-
+           Settings.get_setting("default_email_integration_uuid"),
+         {:ok, %{provider: "aws_ses"}} <- Integrations.get_integration_by_uuid(uuid, :system) do
+      uuid
+    else
+      _ -> nil
+    end
   end
 
   defp active_ses_profile?(%SendProfile{

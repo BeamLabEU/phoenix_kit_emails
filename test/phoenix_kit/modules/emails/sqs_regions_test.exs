@@ -125,8 +125,8 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
   end
 
   test "the legacy account (no keys in the config) polls a region only the app names" do
-    # The environment-credentials deployment: `resolve_aws_config/2` answers `[]`,
-    # and ExAws is left to find the keys and the region.
+    # The environment-credentials deployment: `resolve_aws_config/2` names only
+    # the region of the queue URL, and ExAws is left to find the keys.
     ExAwsEnv.preserve()
     Application.put_env(:ex_aws, :region, "ap-southeast-5")
     Application.put_env(:ex_aws, :access_key_id, @access_key)
@@ -138,7 +138,7 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
     }
 
     config = Emails.get_sqs_config()
-    assert {:ok, []} = SQSPollingJob.resolve_aws_config(account, config)
+    assert {:ok, [region: "ap-southeast-5"]} = SQSPollingJob.resolve_aws_config(account, config)
     AwsHttpRecorder.install()
 
     capture_log(fn -> assert :ok = SQSPollingJob.run_cycle([account], config) end)

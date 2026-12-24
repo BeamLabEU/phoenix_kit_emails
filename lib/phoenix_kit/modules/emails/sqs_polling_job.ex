@@ -567,8 +567,25 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   # credential fallback can be asserted without a network round trip.
   def resolve_aws_config(account, config \\ nil)
 
-  def resolve_aws_config(%{integration_uuid: nil}, config),
-    do: {:ok, build_aws_config(config || Emails.get_sqs_config())}
+  def resolve_aws_config(%{integration_uuid: nil} = account, config) do
+    config = config || Emails.get_sqs_config()
+
+    # The queue URL names the region the queue lives in (see the per-account
+    # clause below); a global `aws_region` for another region signs every
+    # receive for the wrong endpoint.
+    case region_from_queue_url(account[:queue_url]) do
+      nil ->
+        {:ok, build_aws_config(config)}
+
+      region ->
+        # Without stored keys the list is empty (ExAws' own credential chain);
+        # the region still comes from the queue URL.
+        case build_aws_config(Map.put(config, :aws_region, region)) do
+          [] -> {:ok, [region: region]}
+          aws_config -> {:ok, aws_config}
+        end
+    end
+  end
 
   # Per-account: this connection's own keys and ONE region.
   #
@@ -858,13 +875,58 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
       true
     else
       {:error, reason} ->
-        Logger.error("SQS Polling Job: Failed to process message", %{
-          message_id: message_id,
-          reason: inspect(reason)
-        })
+        if never_processable?(reason) do
+          drop_message(queue_url, receipt_handle, aws_config, message_id, reason)
+        else
+          Logger.error("SQS Polling Job: Failed to process message", %{
+            message_id: message_id,
+            reason: inspect(reason)
+          })
 
-        false
+          false
+        end
     end
+  rescue
+    # This runs in a task LINKED to the job: a raise here (a payload of an
+    # unexpected shape) used to take the whole poll job down with it, before it
+    # scheduled the next poll. The message stays on the queue and is received
+    # again (and reaches the DLQ after its receive limit); the cycle goes on.
+    error ->
+      Logger.error("SQS Polling Job: processing raised", %{
+        message_id: message["MessageId"] || message[:message_id],
+        exception: inspect(error.__struct__)
+      })
+
+      false
+  catch
+    :exit, _reason ->
+      Logger.error("SQS Polling Job: processing exited", %{
+        message_id: message["MessageId"] || message[:message_id]
+      })
+
+      false
+  end
+
+  # Messages that no number of retries will process: SNS's own subscription
+  # notices (the topic delivers them to the queue too) and an event type this
+  # module does not know. Left on the queue they cycle until the receive limit
+  # and then sit in the dead-letter queue, where nobody reads them. An event
+  # whose email log is not found is NOT one of these: the SES message id is
+  # written to the log after the send returns, so an early event can miss it
+  # and succeed on its next delivery.
+  @doc false
+  def never_processable?(:subscription_confirmation), do: true
+  def never_processable?(:unsubscribe_confirmation), do: true
+  def never_processable?({:unknown_event_type, _type}), do: true
+  def never_processable?(_reason), do: false
+
+  defp drop_message(queue_url, receipt_handle, aws_config, message_id, reason) do
+    Logger.info("SQS Polling Job: deleting a message that cannot be processed", %{
+      message_id: message_id,
+      reason: inspect(reason)
+    })
+
+    delete_message(queue_url, receipt_handle, aws_config) == :ok
   end
 
   # Delete processed message from queue. Returns the failure (instead of
@@ -946,7 +1008,8 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   # Public: the settings UI shows the same derived region it polls with, so the
   # operator and the poller can never disagree about where a queue lives.
   def region_from_queue_url(url) when is_binary(url) do
-    case Regex.run(~r{^https://sqs\.([a-z0-9-]+)\.amazonaws\.com/}, url) do
+    # `.amazonaws.com.cn` for the China partition, which the setup guide covers.
+    case Regex.run(~r{^https://sqs\.([a-z0-9-]+)\.amazonaws\.com(?:\.cn)?/}, url) do
       [_, region] -> region
       _ -> nil
     end
