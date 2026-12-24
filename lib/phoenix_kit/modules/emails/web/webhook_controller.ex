@@ -293,8 +293,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   # notifications processed: a forged complaint from a foreign topic would
   # otherwise blocklist any address. With no topic configured anywhere nothing
   # is accepted, and the log says which setting is missing.
-  defp verify_topic(%{"Type" => type} = message)
-       when type in ["SubscriptionConfirmation", "Notification"] do
+  # Every message type: an UnsubscribeConfirmation (or any type this
+  # controller does not know) from a foreign topic is refused as well.
+  defp verify_topic(message) do
     topic = message["TopicArn"]
     allowed = Emails.configured_sns_topic_arns()
 
@@ -319,8 +320,6 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         {:error, :unknown_topic}
     end
   end
-
-  defp verify_topic(_message), do: :ok
 
   # Verify request timestamp is recent
   defp verify_request_age(params) do

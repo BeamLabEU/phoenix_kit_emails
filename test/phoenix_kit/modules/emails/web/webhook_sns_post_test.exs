@@ -97,6 +97,22 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     assert post_like_sns(JSON.encode!(notification(key, @foreign_topic))).status == 403
   end
 
+  test "an UnsubscribeConfirmation from another topic is refused too", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    # Its string-to-sign has other fields; with the check off, the topic is
+    # the only thing that can refuse it.
+    Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+
+    message =
+      notification(key, @foreign_topic)
+      |> Map.put("Type", "UnsubscribeConfirmation")
+
+    conn = post_like_sns(JSON.encode!(message))
+    assert conn.status == 403
+    refute conn.resp_body == "Invalid Signature"
+  end
+
   test "with no topic configured anywhere nothing is accepted", %{key: key} do
     assert post_like_sns(JSON.encode!(notification(key, @topic))).status == 403
   end

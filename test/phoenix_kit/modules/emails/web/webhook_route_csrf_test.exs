@@ -59,6 +59,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookRouteCSRFTest do
     Settings.update_boolean_setting("webhook_verify_sns_signature", false)
     Settings.update_boolean_setting("webhook_check_aws_ip", false)
     Settings.update_boolean_setting("webhook_rate_limit_enabled", false)
+    # Only a topic configured on the site is accepted.
+    {:ok, _} =
+      PhoenixKit.Modules.Emails.set_sns_topic_arn("arn:aws:sns:us-east-1:123456789012:test-topic")
+
     :ok
   end
 
