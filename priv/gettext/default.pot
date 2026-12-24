@@ -673,7 +673,7 @@ msgstr ""
 msgid "Enter compression days"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:374
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:401
 #, elixir-autogen, elixir-format
 msgid "Enter max messages"
 msgstr ""
@@ -683,7 +683,7 @@ msgstr ""
 msgid "Enter sampling rate"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:400
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:427
 #, elixir-autogen, elixir-format
 msgid "Enter timeout"
 msgstr ""
@@ -833,7 +833,7 @@ msgstr ""
 msgid "Hide Headers"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:414
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:441
 #, elixir-autogen, elixir-format
 msgid "How long messages remain invisible after being received (30-43200 seconds)"
 msgstr ""
@@ -935,13 +935,13 @@ msgstr ""
 msgid "Marketing"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:367
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:376
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:394
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:403
 #, elixir-autogen, elixir-format
 msgid "Max Messages Per Poll"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:388
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:415
 #, elixir-autogen, elixir-format
 msgid "Maximum number of messages to process in each polling cycle (1-10)"
 msgstr ""
@@ -1183,32 +1183,32 @@ msgstr ""
 msgid "Running..."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:272
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:278
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:299
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:305
 #, elixir-autogen, elixir-format
 msgid "SES Configuration Set"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:260
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:265
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:287
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:292
 #, elixir-autogen, elixir-format
 msgid "SNS Topic ARN"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:237
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:243
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:264
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:270
 #, elixir-autogen, elixir-format
 msgid "SQS Dead Letter Queue URL"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:249
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:254
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:276
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:281
 #, elixir-autogen, elixir-format
 msgid "SQS Queue ARN"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:224
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:230
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:251
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:257
 #, elixir-autogen, elixir-format
 msgid "SQS Queue URL"
 msgstr ""
@@ -1506,8 +1506,8 @@ msgstr ""
 msgid "View related emails"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:394
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:402
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:421
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:429
 #, elixir-autogen, elixir-format
 msgid "Visibility Timeout"
 msgstr ""
@@ -1522,12 +1522,12 @@ msgstr ""
 msgid "delivery time"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:384
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:411
 #, elixir-autogen, elixir-format
 msgid "messages"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:410
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:437
 #, elixir-autogen, elixir-format
 msgid "seconds"
 msgstr ""
@@ -1693,12 +1693,12 @@ msgstr ""
 msgid "Failed to update AWS SES events tracking"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:89
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:90
 #, elixir-autogen, elixir-format
 msgid "Failed to update SQS max messages"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:119
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:120
 #, elixir-autogen, elixir-format
 msgid "Failed to update SQS visibility timeout"
 msgstr ""
@@ -1752,7 +1752,7 @@ msgstr ""
 msgid "Please enter a valid number between 0 and 100"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:95
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:96
 #, elixir-autogen, elixir-format
 msgid "Please enter a valid number between 1 and 10"
 msgstr ""
@@ -1763,7 +1763,7 @@ msgstr ""
 msgid "Please enter a valid number between 1 and 365"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:128
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:129
 #, elixir-autogen, elixir-format
 msgid "Please enter a valid number between 30 and 43200 seconds"
 msgstr ""
@@ -1783,12 +1783,12 @@ msgstr ""
 msgid "Retried %{success} of %{total} emails"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:83
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:84
 #, elixir-autogen, elixir-format
 msgid "SQS max messages updated to %{count}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:113
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:114
 #, elixir-autogen, elixir-format
 msgid "SQS visibility timeout updated to %{seconds} seconds"
 msgstr ""
@@ -1846,7 +1846,7 @@ msgstr ""
 msgid "Add columns from the options below"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:34
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "Add this to your config/config.exs to start sending via Amazon SES:"
 msgstr ""
@@ -1882,11 +1882,6 @@ msgstr ""
 msgid "Available Fields"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:64
-#, elixir-autogen, elixir-format
-msgid "Choose which Integrations connection provides SES credentials"
-msgstr ""
-
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:350
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:300
 #, elixir-autogen, elixir-format
@@ -1899,17 +1894,17 @@ msgid "Click to add"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:17
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:18
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:34
 #, elixir-autogen, elixir-format
 msgid "Configured"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:22
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:38
 #, elixir-autogen, elixir-format
 msgid "Configured via"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:43
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:59
 #, elixir-autogen, elixir-format
 msgid "Configured via your application's config — this admin panel manages Amazon SES only. To switch to Amazon SES, update your config to:"
 msgstr ""
@@ -1964,11 +1959,6 @@ msgstr ""
 msgid "Email status updated"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:25
-#, elixir-autogen, elixir-format
-msgid "Enter your AWS Access Key ID / Secret Access Key in AWS Configuration below, or set them via config :phoenix_kit, aws: [access_key_id: ..., secret_access_key: ...]."
-msgstr ""
-
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:143
 #, elixir-autogen, elixir-format
 msgid "Failed to restart %{label}"
@@ -1984,7 +1974,7 @@ msgstr ""
 msgid "Failed to update %{label} tracking"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:271
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:272
 #, elixir-autogen, elixir-format
 msgid "Failed to update SES credentials source"
 msgstr ""
@@ -2047,12 +2037,12 @@ msgid "Last polled: %{time}"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:30
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:40
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "Mailer Adapter: %{adapter}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:16
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:32
 #, elixir-autogen, elixir-format
 msgid "Mailer Adapter: Amazon SES"
 msgstr ""
@@ -2067,7 +2057,7 @@ msgstr ""
 msgid "Never polled yet"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:32
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:48
 #, elixir-autogen, elixir-format
 msgid "No Mailer Adapter Configured Yet"
 msgstr ""
@@ -2119,7 +2109,7 @@ msgid "No new events"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:356
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:18
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:34
 #, elixir-autogen, elixir-format
 msgid "Not Configured"
 msgstr ""
@@ -2176,13 +2166,12 @@ msgstr ""
 msgid "Running normally."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:62
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:80
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:107
 #, elixir-autogen, elixir-format
 msgid "SES credentials source"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:266
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:267
 #, elixir-autogen, elixir-format
 msgid "SES credentials source updated"
 msgstr ""
@@ -2228,7 +2217,7 @@ msgstr ""
 msgid "View in Settings"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:358
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:385
 #, elixir-autogen, elixir-format
 msgid "SQS Worker Tuning"
 msgstr ""
@@ -2243,22 +2232,22 @@ msgstr ""
 msgid "%{logged} logged · %{sent} sent · %{failed} failed · %{queued} queued"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:517
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:518
 #, elixir-autogen, elixir-format
 msgid "AWS setup failed at step %{step}: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:146
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:147
 #, elixir-autogen, elixir-format
 msgid "Account added to event tracking"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:225
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:226
 #, elixir-autogen, elixir-format
 msgid "Account removed from event tracking"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:177
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:178
 #, elixir-autogen, elixir-format
 msgid "Account tracking settings saved"
 msgstr ""
@@ -2274,12 +2263,12 @@ msgstr ""
 msgid "Accounts polled: %{polled} of %{total}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:183
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:210
 #, elixir-autogen, elixir-format
 msgid "Active sender"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:329
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:356
 #, elixir-autogen, elixir-format
 msgid "Add account"
 msgstr ""
@@ -2289,7 +2278,7 @@ msgstr ""
 msgid "App config: %{adapter}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:83
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:110
 #, elixir-autogen, elixir-format
 msgid "Assign"
 msgstr ""
@@ -2319,7 +2308,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:86
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:113
 #, elixir-autogen, elixir-format
 msgid "Credentials, region and verification live in the connection itself —"
 msgstr ""
@@ -2329,7 +2318,7 @@ msgstr ""
 msgid "Default integration"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:108
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:135
 #, elixir-autogen, elixir-format
 msgid "Each Amazon SES account polls its own SQS queue with its own credentials. Add an account here, then run Setup Infrastructure to create its queue, topic and configuration set."
 msgstr ""
@@ -2344,17 +2333,17 @@ msgstr ""
 msgid "Every message"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:149
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:150
 #, elixir-autogen, elixir-format
 msgid "Failed to add account"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:219
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:220
 #, elixir-autogen, elixir-format
 msgid "Failed to remove account"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:180
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:181
 #, elixir-autogen, elixir-format
 msgid "Failed to save account settings"
 msgstr ""
@@ -2374,7 +2363,7 @@ msgstr ""
 msgid "Hand outgoing mail to the :emails Oban queue instead of sending it on the request. Requires `emails: N` in the host application's Oban queues; without it mail is sent immediately."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:490
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:491
 #, elixir-autogen, elixir-format
 msgid "Infrastructure created but the settings could not be saved"
 msgstr ""
@@ -2384,22 +2373,22 @@ msgstr ""
 msgid "Logging"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:282
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:309
 #, elixir-autogen, elixir-format
 msgid "Must exist in THIS AWS account — SES publishes events only through it"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:92
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:119
 #, elixir-autogen, elixir-format
 msgid "No Amazon SES connections yet — create and verify one under Settings → Integrations, then assign it here."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:174
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:201
 #, elixir-autogen, elixir-format
 msgid "No accounts configured for event tracking yet."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:184
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:211
 #, elixir-autogen, elixir-format
 msgid "No enabled send profile"
 msgstr ""
@@ -2444,7 +2433,7 @@ msgstr ""
 msgid "Outgoing emails are now sent immediately"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:105
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:132
 #, elixir-autogen, elixir-format
 msgid "Per-account event tracking"
 msgstr ""
@@ -2469,12 +2458,12 @@ msgstr ""
 msgid "Recording"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:307
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:334
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:136
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:137
 #, elixir-autogen, elixir-format
 msgid "Select an Amazon SES connection to add"
 msgstr ""
@@ -2482,11 +2471,6 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:73
 #, elixir-autogen, elixir-format
 msgid "Sender"
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:348
-#, elixir-autogen, elixir-format
-msgid "Sending currently uses legacy credentials stored in settings. Create a verified Amazon SES connection in Settings → Integrations and assign it above."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:64
@@ -2499,17 +2483,17 @@ msgstr ""
 msgid "Sent immediately, never queued"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:88
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:115
 #, elixir-autogen, elixir-format
 msgid "Settings → Integrations"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:200
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:227
 #, elixir-autogen, elixir-format
 msgid "Setup Infrastructure"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:122
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:149
 #, elixir-autogen, elixir-format
 msgid "Some sending accounts have no event queue of their own"
 msgstr ""
@@ -2534,17 +2518,17 @@ msgstr ""
 msgid "The queue is on, but this application has no :emails Oban queue configured, so nothing can drain it — messages are being sent immediately instead. Add `emails: 10` to the host's Oban queues to use the queue."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:125
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:152
 #, elixir-autogen, elixir-format
 msgid "These accounts send mail but have no SQS queue configured here, so their delivery events are not being collected: %{names}. Add each one below and run Setup Infrastructure. Until then, only the single global queue is polled."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:499
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:500
 #, elixir-autogen, elixir-format
 msgid "This connection has no AWS credentials — add them in Settings → Integrations"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:507
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:508
 #, elixir-autogen, elixir-format
 msgid "This connection has no AWS region — set it in Settings → Integrations before creating infrastructure"
 msgstr ""
@@ -2554,7 +2538,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:209
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:236
 #, elixir-autogen, elixir-format
 msgid "Unassign"
 msgstr ""
@@ -2564,12 +2548,12 @@ msgstr ""
 msgid "What is logged"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:77
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:104
 #, elixir-autogen, elixir-format
 msgid "— not assigned —"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:323
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:350
 #, elixir-autogen, elixir-format
 msgid "— select an Amazon SES connection —"
 msgstr ""
@@ -2601,47 +2585,47 @@ msgstr ""
 msgid "This provider has no settings of its own."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:164
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:191
 #, elixir-autogen, elixir-format
 msgid "Create an Amazon SES connection in Settings → Integrations"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:158
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:185
 #, elixir-autogen, elixir-format
 msgid "Every sender shares this one queue. To give each Amazon SES account a queue of its own, add the account below and run Setup Infrastructure."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:360
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:361
 #, elixir-autogen, elixir-format
 msgid "Polling the legacy global queue: %{url}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:326
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:353
 #, elixir-autogen, elixir-format
 msgid "Add an Amazon SES account to event tracking"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:368
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:369
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured, but SES event tracking is off: %{url}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:390
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:391
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured, but no enabled send profile uses Amazon SES: %{url}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:372
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:373
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured; switch Tracking on in the row above to poll it: %{url}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:364
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:365
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured, but the email system is off: %{url}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:383
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:384
 #, elixir-autogen, elixir-format
 msgid "This queue is no longer configured — reload the page to see the current setup: %{url}"
 msgstr ""
@@ -2773,17 +2757,17 @@ msgstr ""
 msgid "Failed to update SES event processing"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:547
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:548
 #, elixir-autogen, elixir-format
 msgid "AWS infrastructure created for this account. You can now replace the setup policy on the key with the running policy shown with the account."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:575
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:576
 #, elixir-autogen, elixir-format
 msgid "Attach the setup policy before Setup Infrastructure. Once it has succeeded, replace it with the running policy. The key needs nothing else."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:572
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:573
 #, elixir-autogen, elixir-format
 msgid "IAM policies for this account's key"
 msgstr ""
@@ -2793,12 +2777,12 @@ msgstr ""
 msgid "This message was built from a template stored in the database (a layer since retired)."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:296
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:323
 #, elixir-autogen, elixir-format
 msgid "Track opens and clicks"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:299
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:326
 #, elixir-autogen, elixir-format
 msgid "With this on, Amazon SES adds a tracking pixel to every message and rewrites every link through its own redirect address, the links of sign-in and password-reset mail included. Saving records the choice; Setup Infrastructure applies it in AWS, so run it after changing this. An account set up before this option existed tracks opens and clicks until the setup is run again."
 msgstr ""
@@ -2811,4 +2795,34 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/details.ex:125
 #, elixir-autogen, elixir-format
 msgid "No message ID available for this email yet"
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:41
+#, elixir-autogen, elixir-format
+msgid "Assign an Amazon SES connection below, or choose one on the Default Integration tab of Settings → Emails Transactional."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "Chosen in Settings → Emails Transactional → Default Integration; the static mailer is not used."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:87
+#, elixir-autogen, elixir-format
+msgid "SES credentials for the static mailer"
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:375
+#, elixir-autogen, elixir-format
+msgid "Sending currently uses legacy credentials stored in settings. Create a verified Amazon SES connection in Settings → Integrations and choose it on the Default Integration tab of Settings → Emails Transactional."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "Sending through the connection %{name}"
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:89
+#, elixir-autogen, elixir-format
+msgid "Which Integrations connection signs mail sent by the static Amazon SES mailer configured in your app"
 msgstr ""
