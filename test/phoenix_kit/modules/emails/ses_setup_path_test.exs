@@ -58,6 +58,9 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
       # ...and the poller's gate lets it run with no SendProfile and no
       # legacy keys.
       {:ok, _} = Emails.enable_system()
+      # Legacy keys (in settings or the environment) would open the gate by
+      # themselves; this test is about the connection alone.
+      refute Emails.aws_configured?()
       assert SQSPollingJob.pollable_ignoring_toggle?()
     end
 
