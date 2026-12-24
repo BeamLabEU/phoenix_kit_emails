@@ -606,7 +606,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
   defp core_send_connection do
     with uuid when is_binary(uuid) and uuid != "" <-
            Settings.get_setting("default_email_integration_uuid"),
-         {:ok, connection} <- Integrations.get_integration_by_uuid(uuid, :system) do
+         {:ok, connection} <- Integrations.get_integration_by_uuid(uuid, :system),
+         # Without working credentials core falls back to the static mailer.
+         true <- Integrations.connected?(uuid, owner: :system) do
       %{uuid: uuid, name: connection.name, provider: connection.provider}
     else
       _ -> nil

@@ -66,12 +66,28 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
     # credentials picker as the way to send.
     test "names the connection mail goes through and hides the legacy picker" do
       {:ok, %{uuid: uuid}} = Integrations.add_connection("aws_ses", "site-ses")
+
+      {:ok, _} =
+        Integrations.save_setup(uuid, %{
+          "access_key" => "AKIATEST",
+          "secret_key" => "secret",
+          "aws_region" => "eu-north-1"
+        })
+
       {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
 
       html = render_section()
 
+      assert html =~ "Sending through the connection"
       assert html =~ "site-ses"
       refute html =~ "SES credentials for the static mailer"
+    end
+
+    test "one without working credentials is not named: core sends through the static mailer" do
+      {:ok, %{uuid: uuid}} = Integrations.add_connection("aws_ses", "half-set-up")
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      refute render_section() =~ "Sending through the connection"
     end
   end
 

@@ -46,7 +46,8 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
 
   @doc """
   Core's default send connection (Settings → Emails Transactional → Default
-  Integration), when it is a site-owned `aws_ses` connection, else `nil`.
+  Integration), when it is a connected site-owned `aws_ses` connection, else
+  `nil`.
 
   It sends every core email (`PhoenixKit.Mailer.deliver_email/2`) whether or
   not a SendProfile points at it, so it is an active SES account: the setup
@@ -57,7 +58,10 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
   def default_send_integration_uuid do
     with uuid when is_binary(uuid) and uuid != "" <-
            Settings.get_setting("default_email_integration_uuid"),
-         {:ok, %{provider: "aws_ses"}} <- Integrations.get_integration_by_uuid(uuid, :system) do
+         {:ok, %{provider: "aws_ses"}} <- Integrations.get_integration_by_uuid(uuid, :system),
+         # Core skips a default without working credentials and sends through
+         # the static mailer instead; so does this.
+         true <- Integrations.connected?(uuid, owner: :system) do
       uuid
     else
       _ -> nil

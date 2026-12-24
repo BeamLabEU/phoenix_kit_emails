@@ -692,9 +692,12 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   #     below.
   #   - an enabled SendProfile pointed at an `"aws_ses"` integration (the
   #     current, profile-based way to wire up a sender).
+  #   - core's Default Integration, when it is a connected site `aws_ses`
+  #     connection (the AWS email guide's setup, with no SendProfile).
   @spec ses_actively_configured?() :: boolean()
   def ses_actively_configured? do
-    Emails.aws_configured?() or has_enabled_ses_send_profile?()
+    Emails.aws_configured?() or has_enabled_ses_send_profile?() or
+      AwsIntegrations.default_send_integration_uuid() != nil
   end
 
   defp has_enabled_ses_send_profile? do

@@ -29,8 +29,18 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
     {:ok, %{uuid: uuid}} =
       Integrations.add_connection(provider, "c #{System.unique_integer([:positive])}", nil, opts)
 
+    if Keyword.get(opts, :credentials, true) do
+      {:ok, _} = Integrations.save_setup(uuid, credentials(provider), nil, opts)
+    end
+
     uuid
   end
+
+  defp credentials("aws_ses"),
+    do: %{"access_key" => "AKIATEST", "secret_key" => "secret", "aws_region" => "eu-north-1"}
+
+  defp credentials("smtp"),
+    do: %{"host" => "smtp.example.com", "port" => "587", "username" => "u", "password" => "p"}
 
   describe "core's default send connection" do
     test "an Amazon SES one is an active account, polled once its queue is set" do
@@ -44,6 +54,18 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
 
       assert [%{integration_uuid: ^uuid, queue_url: ^queue_url}] =
                SQSPollingJob.configured_accounts()
+
+      # ...and the poller's gate lets it run with no SendProfile and no
+      # legacy keys.
+      {:ok, _} = Emails.enable_system()
+      assert SQSPollingJob.pollable_ignoring_toggle?()
+    end
+
+    test "one without working credentials is not (core does not send through it)" do
+      uuid = connection("aws_ses", credentials: false)
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      assert AwsIntegrations.active_integration_uuids() == []
     end
 
     test "another provider is not" do
