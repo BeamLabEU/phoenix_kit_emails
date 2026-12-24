@@ -2088,6 +2088,24 @@ defmodule PhoenixKit.Modules.Emails do
   end
 
   @doc """
+  Every SNS topic ARN this site is configured with: each SES account's
+  tracking row (`aws_tracking:<uuid>` → `sns_topic_arn`) and the legacy global
+  `aws_sns_topic_arn`. The SNS webhook accepts messages from these topics only.
+  """
+  @spec configured_sns_topic_arns() :: [String.t()]
+  def configured_sns_topic_arns do
+    per_account =
+      @aws_tracking_prefix
+      |> Settings.get_json_settings_by_prefix()
+      |> Enum.map(fn {_key, json} -> is_map(json) && json["sns_topic_arn"] end)
+
+    [get_sns_topic_arn() | per_account]
+    |> Enum.filter(&(is_binary(&1) and String.trim(&1) != ""))
+    |> Enum.map(&String.trim/1)
+    |> Enum.uniq()
+  end
+
+  @doc """
   Deletes one account's stored AWS tracking settings, if any.
 
   ## Examples

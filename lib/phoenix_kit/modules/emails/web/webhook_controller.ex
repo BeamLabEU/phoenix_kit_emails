@@ -122,9 +122,11 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     with :ok <- check_request_size(conn),
          :ok <- check_rate_limit(conn),
          :ok <- verify_aws_ip(conn),
+         {:ok, conn, params} <- sns_params(conn, params),
          :ok <- verify_request_age(params),
          {:ok, sns_message} <- parse_sns_message(params),
          :ok <- verify_sns_signature(sns_message),
+         :ok <- verify_topic(sns_message),
          {:ok, result} <- process_sns_message(sns_message) do
       # Log successful processing
       processing_time = System.monotonic_time(:microsecond) - start_time
@@ -147,6 +149,11 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         conn
         |> put_resp_content_type("text/plain")
         |> send_resp(429, "Too Many Requests")
+
+      {:error, :unknown_topic} ->
+        conn
+        |> put_resp_content_type("text/plain")
+        |> send_resp(403, "Forbidden")
 
       {:error, :request_too_large} ->
         Logger.warning("Webhook rejected: request too large")
@@ -254,6 +261,67 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
+  # SNS posts its JSON with `Content-Type: text/plain; charset=UTF-8`. A stock
+  # Phoenix endpoint's `Plug.Parsers` parses only urlencoded, multipart and
+  # JSON bodies and passes everything else on UNREAD, so `params` holds the
+  # path params alone and every real SNS request used to fail the timestamp
+  # check (400) — the subscription was never confirmed and no notification
+  # was processed. When the parsers did not give us the message, read the body
+  # ourselves (bounded by the same limit `check_request_size/1` applies).
+  defp sns_params(conn, %{"Type" => _} = params), do: {:ok, conn, params}
+
+  defp sns_params(conn, params) do
+    case Plug.Conn.read_body(conn, length: @max_payload_size) do
+      {:ok, body, conn} ->
+        case JSON.decode(body) do
+          {:ok, %{} = message} -> {:ok, conn, Map.merge(params, message)}
+          _ -> {:ok, conn, params}
+        end
+
+      {:more, _partial, _conn} ->
+        {:error, :request_too_large}
+
+      {:error, _reason} ->
+        {:ok, conn, params}
+    end
+  end
+
+  # The signature proves a message came from SNS — from ANY topic in any AWS
+  # account, including one an attacker owns and subscribes this endpoint to.
+  # Only the topics this site configured (each SES account's tracking row, and
+  # the legacy global setting) may confirm a subscription or have their
+  # notifications processed: a forged complaint from a foreign topic would
+  # otherwise blocklist any address. With no topic configured anywhere nothing
+  # is accepted, and the log says which setting is missing.
+  defp verify_topic(%{"Type" => type} = message)
+       when type in ["SubscriptionConfirmation", "Notification"] do
+    topic = message["TopicArn"]
+    allowed = Emails.configured_sns_topic_arns()
+
+    cond do
+      is_binary(topic) and topic in allowed ->
+        :ok
+
+      allowed == [] ->
+        Logger.warning(
+          "Webhook rejected: no SNS topic is configured. Set the topic ARN of the SES account " <>
+            "(Delivery Event Tracking -> Amazon SES) so its messages are accepted",
+          %{topic_arn: topic}
+        )
+
+        {:error, :unknown_topic}
+
+      true ->
+        Logger.warning("Webhook rejected: SNS topic is not one of this site's", %{
+          topic_arn: topic
+        })
+
+        {:error, :unknown_topic}
+    end
+  end
+
+  defp verify_topic(_message), do: :ok
+
   # Verify request timestamp is recent
   defp verify_request_age(params) do
     timestamp = params["Timestamp"] || params["timestamp"]
@@ -340,9 +408,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
   # Automatically confirm SNS subscription by issuing the GET to SubscribeURL.
   # The URL host is validated the same way as the signing cert URL to avoid SSRF.
-  defp confirm_subscription(%{"SubscribeURL" => subscribe_url}) do
+  defp confirm_subscription(%{"SubscribeURL" => subscribe_url} = message) do
+    # Never the URL itself: its query carries the subscription's Token.
     Logger.info("SNS subscription confirmation requested", %{
-      subscribe_url: subscribe_url
+      topic_arn: message["TopicArn"]
     })
 
     with :ok <- validate_aws_sns_url(subscribe_url),
@@ -356,7 +425,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
       end
     else
       :error ->
-        Logger.error("Invalid SNS SubscribeURL", %{subscribe_url: subscribe_url})
+        Logger.error("Invalid SNS SubscribeURL", %{host: URI.parse(subscribe_url).host})
         {:error, :invalid_subscribe_url}
 
       {:error, reason} ->
@@ -683,11 +752,17 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   defp extract_public_key(pem) do
     case :public_key.pem_decode(pem) do
       [{:Certificate, der, _} | _] ->
-        otp_cert = :public_key.pkix_decode_cert(der, :otp)
-        # OTPCertificate -> tbsCertificate -> subjectPublicKeyInfo -> subjectPublicKey
-        tbs = elem(otp_cert, 2)
-        spki = elem(tbs, 8)
-        {:ok, elem(spki, 2)}
+        # {:OTPCertificate, tbsCertificate, signatureAlgorithm, signature};
+        # {:OTPTBSCertificate, version, serialNumber, signature, issuer,
+        #  validity, subject, subjectPublicKeyInfo, ...};
+        # {:OTPSubjectPublicKeyInfo, algorithm, subjectPublicKey}.
+        # The positions used to be 2 and 8 (the signature algorithm, then an
+        # out-of-range index), so every signature check failed.
+        {:OTPCertificate, tbs, _algorithm, _signature} =
+          :public_key.pkix_decode_cert(der, :otp)
+
+        {:OTPSubjectPublicKeyInfo, _key_algorithm, public_key} = elem(tbs, 7)
+        {:ok, public_key}
 
       _ ->
         :error

@@ -1,0 +1,112 @@
+defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
+  @moduledoc """
+  The SNS webhook against a request shaped like the ones SNS really sends: the
+  JSON document as the body with `Content-Type: text/plain; charset=UTF-8`,
+  through a stock Phoenix endpoint's `Plug.Parsers` (which parses only
+  urlencoded, multipart and JSON, and passes everything else on unread), with a
+  real RSA signature over the SNS string-to-sign.
+
+  Before: `params` held no "Type"/"Timestamp", so every request was a 400; with
+  a body that did get through, the certificate's public key was read from the
+  wrong tuple positions, so every signature check failed; and a message from
+  any topic in any AWS account was confirmed and processed.
+  """
+  use PhoenixKitEmails.DataCase, async: false
+
+  alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Web.WebhookController
+  alias PhoenixKit.Settings
+
+  @topic "arn:aws:sns:eu-north-1:123456789012:site-email-events"
+  @foreign_topic "arn:aws:sns:eu-north-1:999999999999:someone-elses-topic"
+  @cert_url "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-test.pem"
+
+  setup do
+    Settings.update_boolean_setting("webhook_check_aws_ip", false)
+    Settings.update_boolean_setting("webhook_rate_limit_enabled", false)
+    Settings.update_boolean_setting("webhook_verify_sns_signature", true)
+
+    # A self-signed certificate stands in for SNS's; the controller caches the
+    # PEM it fetched under this key, so no request leaves the test.
+    %{cert: der, key: key} =
+      :public_key.pkix_test_root_cert(~c"SNS test", [{:key, {:rsa, 2048, 65_537}}])
+
+    pem = :public_key.pem_encode([{:Certificate, der, :not_encrypted}])
+    :persistent_term.put({:sns_cert_cache, @cert_url}, pem)
+    on_exit(fn -> :persistent_term.erase({:sns_cert_cache, @cert_url}) end)
+
+    %{key: key}
+  end
+
+  # The fields and order SNS signs for a Notification (signature version 2).
+  defp notification(key, topic) do
+    message = %{
+      "Type" => "Notification",
+      "MessageId" => Ecto.UUID.generate(),
+      "TopicArn" => topic,
+      "Message" =>
+        JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-msg-1"}}),
+      "Timestamp" => DateTime.utc_now() |> DateTime.to_iso8601(),
+      "SignatureVersion" => "2",
+      "SigningCertURL" => @cert_url
+    }
+
+    signing_string =
+      ["Message", "MessageId", "Timestamp", "TopicArn", "Type"]
+      |> Enum.map_join("", fn field -> "#{field}\n#{message[field]}\n" end)
+
+    signature = :public_key.sign(signing_string, :sha256, key) |> Base.encode64()
+    Map.put(message, "Signature", signature)
+  end
+
+  # What a stock endpoint does before the router: Plug.Parsers with phx.new's
+  # options, then the controller action.
+  defp post_like_sns(body) do
+    parsers =
+      Plug.Parsers.init(
+        parsers: [:urlencoded, :multipart, :json],
+        pass: ["*/*"],
+        json_decoder: Phoenix.json_library()
+      )
+
+    Plug.Test.conn(:post, "/phoenix_kit/webhooks/ses", body)
+    |> Plug.Conn.put_req_header("content-type", "text/plain; charset=UTF-8")
+    |> Plug.Conn.put_req_header("x-amz-sns-message-type", "Notification")
+    |> Plug.Parsers.call(parsers)
+    |> WebhookController.handle(%{})
+  end
+
+  test "a signed notification from the site's topic is accepted", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    conn = post_like_sns(JSON.encode!(notification(key, @topic)))
+
+    assert conn.status == 200
+    assert conn.resp_body == "OK"
+  end
+
+  test "a topic configured on an SES account's tracking row is accepted", %{key: key} do
+    {:ok, _} = Emails.set_aws_tracking(Ecto.UUID.generate(), %{"sns_topic_arn" => @topic})
+
+    assert post_like_sns(JSON.encode!(notification(key, @topic))).status == 200
+  end
+
+  test "a correctly signed message from another topic is refused", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    assert post_like_sns(JSON.encode!(notification(key, @foreign_topic))).status == 403
+  end
+
+  test "with no topic configured anywhere nothing is accepted", %{key: key} do
+    assert post_like_sns(JSON.encode!(notification(key, @topic))).status == 403
+  end
+
+  test "a tampered message fails the signature check", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    tampered = notification(key, @topic) |> Map.put("Message", ~s({"eventType":"Complaint"}))
+
+    conn = post_like_sns(JSON.encode!(tampered))
+    assert conn.status == 403
+    assert conn.resp_body == "Invalid Signature"
+  end
+end
