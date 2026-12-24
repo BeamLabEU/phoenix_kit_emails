@@ -653,8 +653,6 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
     end
   end
 
-  defp notice_of(recorded, _event_type), do: recorded
-
   @doc false
   def same_notice?(recorded, payload) when is_map(recorded) and is_map(payload) do
     # The first key both sides carry decides, either way (`Enum.find_value/3`
