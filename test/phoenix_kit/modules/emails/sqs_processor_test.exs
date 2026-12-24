@@ -243,6 +243,56 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
       refute RateLimiter.is_blocked?("replayed-bounce@example.com")
     end
 
+    test "a hard bounce after a soft bounce of the same message still blocklists" do
+      # One row per (log, type) is stored, so the soft bounce's row is there
+      # when the hard one arrives. Each SES notice has its own feedbackId: the
+      # hard bounce is a new event, not a replay of the soft one.
+      message_id = unique_message_id()
+      create_log_for(message_id, "soft-then-hard@example.com")
+      recipients = [%{"emailAddress" => "soft-then-hard@example.com"}]
+
+      soft =
+        bounce_event("Transient", recipients, message_id)
+        |> put_in(["bounce", "feedbackId"], "feedback-soft")
+
+      assert {:ok, _} = SQSProcessor.process_email_event(soft)
+      refute RateLimiter.is_blocked?("soft-then-hard@example.com")
+
+      hard =
+        bounce_event("Permanent", recipients, message_id)
+        |> put_in(["bounce", "feedbackId"], "feedback-hard")
+        |> put_in(["bounce", "timestamp"], "2026-07-12T11:00:00.000Z")
+
+      SQSProcessor.process_email_event(hard)
+      assert RateLimiter.is_blocked?("soft-then-hard@example.com")
+    end
+
+    test "a redelivered notice with the same feedbackId is still a replay" do
+      message_id = unique_message_id()
+      create_log_for(message_id, "same-feedback@example.com")
+
+      event =
+        bounce_event("Permanent", [%{"emailAddress" => "same-feedback@example.com"}], message_id)
+        |> put_in(["bounce", "feedbackId"], "feedback-1")
+
+      assert {:ok, _} = SQSProcessor.process_email_event(event)
+      RateLimiter.remove_from_blocklist("same-feedback@example.com")
+
+      SQSProcessor.process_email_event(event)
+      refute RateLimiter.is_blocked?("same-feedback@example.com")
+    end
+
+    test "a complaint whose feedback type is not a string does not raise" do
+      message_id = unique_message_id()
+      create_log_for(message_id, "odd-type@example.com")
+
+      event =
+        complaint_event([%{"emailAddress" => "odd-type@example.com"}], message_id)
+        |> put_in(["complaint", "complaintFeedbackType"], %{"unexpected" => true})
+
+      assert {:ok, _} = SQSProcessor.process_email_event(event)
+    end
+
     test "a first complaint still blocks when another event type is already recorded" do
       message_id = unique_message_id()
       create_log_for(message_id, "bounce-then-complaint@example.com")

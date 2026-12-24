@@ -202,7 +202,13 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         process.()
 
       {event_type, block_reason, recipients} ->
-        replay? = event_recorded?(get_in(event_data, ["mail", "messageId"]), event_type)
+        replay? =
+          event_recorded?(
+            get_in(event_data, ["mail", "messageId"]),
+            event_type,
+            event_data[event_type]
+          )
+
         result = process.()
 
         if not replay? do
@@ -598,25 +604,70 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   end
 
   defp blocklist_target("complaint", %{"complaint" => %{} = complaint}) do
-    if String.downcase(complaint["complaintFeedbackType"] || "") != "not-spam",
+    feedback_type =
+      case complaint["complaintFeedbackType"] do
+        type when is_binary(type) -> String.downcase(type)
+        _ -> ""
+      end
+
+    if feedback_type != "not-spam",
       do: {"complaint", "complaint", complaint["complainedRecipients"]}
   end
 
   defp blocklist_target(_type, _event_data), do: nil
 
-  # Whether an event of this type is already recorded for the email, i.e. this
-  # delivery is a replay. Without a matching log there is nothing to compare
-  # against, so the event counts as new.
-  defp event_recorded?(message_id, event_type) when is_binary(message_id) do
+  # Whether THIS event is already recorded for the email, i.e. this delivery is
+  # a replay. Without a matching log there is nothing to compare against, so
+  # the event counts as new.
+  #
+  # "This event", not "an event of this type": one message can bounce twice
+  # (a soft bounce, then the hard one) or be reported per recipient, and only
+  # one row per (log, type) is stored. Keyed on type alone, the later hard
+  # bounce read as a replay of the soft one and its recipients were never
+  # blocklisted. SES gives every bounce and complaint notice its own
+  # `feedbackId`; the stored row's payload is compared on that, then on the
+  # notice's `timestamp`, and only when neither side carries either does an
+  # existing row of the type count as the same event (the old rule).
+  defp event_recorded?(message_id, event_type, payload) when is_binary(message_id) do
     with {:error, _} <- Emails.get_log_by_message_id(message_id),
          {:error, _} <- Log.find_by_aws_message_id(message_id) do
       false
     else
-      {:ok, log} -> Event.event_exists?(log.uuid, event_type)
+      {:ok, log} ->
+        case Event.get_event_data(log.uuid, event_type) do
+          nil -> false
+          recorded -> same_notice?(notice_of(recorded, event_type), payload)
+        end
     end
   end
 
-  defp event_recorded?(_message_id, _event_type), do: false
+  defp event_recorded?(_message_id, _event_type, _payload), do: false
+
+  # The SQS path stores the notice itself (`event_data: bounce_data`), the SNS
+  # webhook the whole envelope (`event_data: webhook_data`, the notice under
+  # its type).
+  defp notice_of(%{} = recorded, event_type) do
+    case recorded[event_type] do
+      %{} = notice -> notice
+      _ -> recorded
+    end
+  end
+
+  defp notice_of(recorded, _event_type), do: recorded
+
+  @doc false
+  def same_notice?(recorded, payload) when is_map(recorded) and is_map(payload) do
+    # The first key both sides carry decides, either way (`Enum.find_value/3`
+    # would skip a `false` and fall through to the default).
+    Enum.reduce_while(["feedbackId", "timestamp"], true, fn key, default ->
+      case {recorded[key], payload[key]} do
+        {a, b} when is_binary(a) and is_binary(b) -> {:halt, a == b}
+        _ -> {:cont, default}
+      end
+    end)
+  end
+
+  def same_notice?(_recorded, _payload), do: true
 
   # Best-effort: a blocklist failure is logged but never fails event processing
   # (the log/status update has already happened or been attempted).
@@ -648,7 +699,12 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
     message_id = get_in(event_data, ["mail", "messageId"])
     mail_data = event_data["mail"] || %{}
     complaint_data = with_provenance(event_data["complaint"], event_data)
-    complaint_type = get_in(complaint_data, ["complaintFeedbackType"])
+    # A provider could send anything here; only a string is a feedback type.
+    complaint_type =
+      case get_in(complaint_data, ["complaintFeedbackType"]) do
+        type when is_binary(type) -> type
+        _ -> nil
+      end
 
     update_attrs = %{
       status: "complaint",
@@ -1374,7 +1430,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         event_type: "complaint",
         event_data: complaint_data,
         occurred_at: parse_timestamp(get_in(complaint_data, ["timestamp"])),
-        complaint_type: get_in(complaint_data, ["complaintFeedbackType"])
+        complaint_type:
+          case get_in(complaint_data, ["complaintFeedbackType"]) do
+            type when is_binary(type) -> type
+            _ -> nil
+          end
       }
 
       Emails.create_event(event_attrs)
