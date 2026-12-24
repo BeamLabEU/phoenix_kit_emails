@@ -55,6 +55,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
         # CODE fallback is untouched — poller and interceptor still read the
         # globals for an install that has not moved to per-account tracking.
         |> assign(:legacy_credentials?, legacy_credentials?())
+        |> assign(:core_send_connection, core_send_connection())
         |> assign(:aws_ses_connections, Integrations.list_connections("aws_ses"))
         |> assign(
           :selected_aws_integration_uuid,
@@ -595,6 +596,19 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
   defp connection_region(uuid) do
     case AwsIntegrations.resolve_credentials(uuid) do
       {:ok, %{region: region}} -> region
+      _ -> nil
+    end
+  end
+
+  # Core's Default Integration (`default_email_integration_uuid`), when it is a
+  # site connection: core sends every email through it before it looks at the
+  # static mailer, so the banner must say so rather than "no adapter".
+  defp core_send_connection do
+    with uuid when is_binary(uuid) and uuid != "" <-
+           Settings.get_setting("default_email_integration_uuid"),
+         {:ok, connection} <- Integrations.get_integration_by_uuid(uuid, :system) do
+      %{uuid: uuid, name: connection.name, provider: connection.provider}
+    else
       _ -> nil
     end
   end

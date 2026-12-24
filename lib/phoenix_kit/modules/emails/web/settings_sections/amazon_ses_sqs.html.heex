@@ -1,6 +1,22 @@
 <div class="space-y-6">
+  <%!-- Core sends through its Default Integration first (Mailer.deliver_email/2);
+       only without one does the static mailer below matter. --%>
+  <div :if={@core_send_connection} class="alert alert-success">
+    <.icon name="hero-paper-airplane" class="w-5 h-5 shrink-0" />
+    <div class="w-full">
+      <h3 class="font-bold">
+        {gettext("Sending through the connection %{name}", name: @core_send_connection.name)}
+      </h3>
+      <p class="text-sm mt-1">
+        {gettext(
+          "Chosen in Settings → Emails Transactional → Default Integration; the static mailer is not used."
+        )}
+      </p>
+    </div>
+  </div>
+
   <%!-- Mailer Configuration status --%>
-  <div class={[
+  <div :if={!@core_send_connection} class={[
     "alert",
     case @mailer_status.adapter do
       Swoosh.Adapters.AmazonSES -> if @aws_configured, do: "alert-success", else: "alert-warning"
@@ -23,7 +39,7 @@
             <code>config :{@mailer_status.config_app}, {inspect(@mailer_status.config_module)}</code>.
             <%= unless @aws_configured do %>
               {gettext(
-                "Enter your AWS Access Key ID / Secret Access Key in AWS Configuration below, or set them via config :phoenix_kit, aws: [access_key_id: ..., secret_access_key: ...]."
+                "Assign an Amazon SES connection below, or choose one on the Default Integration tab of Settings → Emails Transactional."
               )}
             <% end %>
           </p>
@@ -57,11 +73,22 @@
        no rule at all in the shipped v5 bundle, so it styled nothing — the
        captions were being rendered by `.label` alone (muted, 60% opacity) and
        the hints at full body size. --%>
-  <fieldset class="fieldset w-full">
+  <%!-- Only for the static Amazon SES mailer (and the global queue of an
+       install that predates per-account tracking): a site sending through a
+       Default Integration has nothing to assign here. --%>
+  <fieldset
+    :if={
+      @selected_aws_integration_uuid != "" or
+        (!@core_send_connection and @mailer_status.adapter == Swoosh.Adapters.AmazonSES)
+    }
+    class="fieldset w-full"
+  >
     <legend class="fieldset-legend font-semibold">
-      {gettext("SES credentials source")}
+      {gettext("SES credentials for the static mailer")}
       <span class="font-normal text-sm text-base-content/60">
-        {gettext("Choose which Integrations connection provides SES credentials")}
+        {gettext(
+          "Which Integrations connection signs mail sent by the static Amazon SES mailer configured in your app"
+        )}
       </span>
     </legend>
     <form
@@ -341,12 +368,12 @@
   <%!-- Legacy manual credentials: no longer editable here. They keep working
        as a fallback until a connection is assigned, then become dead weight. --%>
   <div
-    :if={@selected_aws_integration_uuid == "" and @legacy_credentials?}
+    :if={!@core_send_connection and @selected_aws_integration_uuid == "" and @legacy_credentials?}
     class="alert alert-warning text-sm"
   >
     <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
     {gettext(
-      "Sending currently uses legacy credentials stored in settings. Create a verified Amazon SES connection in Settings → Integrations and assign it above."
+      "Sending currently uses legacy credentials stored in settings. Create a verified Amazon SES connection in Settings → Integrations and choose it on the Default Integration tab of Settings → Emails Transactional."
     )}
   </div>
 

@@ -60,6 +60,21 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
     end
   end
 
+  describe "with core's Default Integration set to an Amazon SES connection" do
+    # The setup the AWS email guide describes: no SendProfile, no static SES
+    # mailer. The panel used to call that "no SES" and offered the legacy
+    # credentials picker as the way to send.
+    test "names the connection mail goes through and hides the legacy picker" do
+      {:ok, %{uuid: uuid}} = Integrations.add_connection("aws_ses", "site-ses")
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      html = render_section()
+
+      assert html =~ "site-ses"
+      refute html =~ "SES credentials for the static mailer"
+    end
+  end
+
   describe "the section renders" do
     test "with no AWS pipeline settings at all" do
       html = render_section()
@@ -322,7 +337,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
       tracking_accounts: [],
       legacy_queue_url: nil,
       unassigned_connections: [],
-      setting_up_account: nil
+      setting_up_account: nil,
+      core_send_connection: nil
     })
   end
 
