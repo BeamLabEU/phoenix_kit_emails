@@ -77,8 +77,10 @@ defmodule PhoenixKit.Modules.Emails.Provider do
 
   @impl PhoenixKit.Email.Provider
   def send_test_tracking_email(recipient_email, user_uuid) do
-    from_email = PhoenixKit.Settings.get_setting("from_email", "noreply@example.com")
-    from_name = PhoenixKit.Settings.get_setting("from_name", "PhoenixKit")
+    # Core's sender resolution: a blank Sender Identity field falls back to
+    # the config and then the built-in default, as the settings page says.
+    from_email = PhoenixKit.Mailer.get_from_email()
+    from_name = PhoenixKit.Mailer.get_from_name()
     timestamp = DateTime.utc_now() |> Calendar.strftime("%Y-%m-%d %H:%M:%S UTC")
 
     base =

@@ -157,6 +157,14 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
       })
 
       email
+  catch
+    # A dead pool EXITS rather than raises; the promise above holds for it too.
+    :exit, reason ->
+      Logger.error("Email interception exited before send; sending untracked", %{
+        reason: inspect(reason, limit: 5)
+      })
+
+      email
   end
 
   @doc """
@@ -374,6 +382,8 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
               "opened",
               "clicked",
               "bounced",
+              "hard_bounced",
+              "soft_bounced",
               "complaint",
               "rejected",
               "delayed"
