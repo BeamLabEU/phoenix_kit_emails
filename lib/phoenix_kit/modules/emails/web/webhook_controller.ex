@@ -692,9 +692,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     uri = URI.parse(url)
     path = uri.path || ""
 
-    pem_path? =
-      String.starts_with?(path, "/SimpleNotificationService-") and
-        String.ends_with?(path, ".pem")
+    # One path segment, letters and digits only: "/SimpleNotificationService-1/../
+    # SimpleNotificationService-<real>.pem" would otherwise reach the same
+    # certificate under endless distinct URLs (each cached for good).
+    pem_path? = Regex.match?(~r{\A/SimpleNotificationService-[A-Za-z0-9]+\.pem\z}, path)
 
     # No query or fragment: each distinct URL is fetched and cached for good
     # (`fetch_certificate/1`), so `?n=1`, `?n=2`, … on a real certificate path

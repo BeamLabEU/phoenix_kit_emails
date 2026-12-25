@@ -177,6 +177,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
       for url <- [
             @cert_url <> "?n=1",
+            "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-1/../SimpleNotificationService-test.pem",
             "https://sns.eu-north-1.amazonaws.com:8443/SimpleNotificationService-test.pem",
             "https://u:p@sns.eu-north-1.amazonaws.com/SimpleNotificationService-test.pem"
           ] do
