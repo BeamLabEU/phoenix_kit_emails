@@ -39,16 +39,18 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
   end
 
   # The fields and order SNS signs for a Notification (signature version 2).
-  defp notification(key, topic) do
+  defp notification(key, topic, opts \\ []) do
     message = %{
       "Type" => "Notification",
       "MessageId" => Ecto.UUID.generate(),
       "TopicArn" => topic,
       "Message" =>
-        JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-msg-1"}}),
+        Keyword.get_lazy(opts, :message, fn ->
+          JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-msg-1"}})
+        end),
       "Timestamp" => DateTime.utc_now() |> DateTime.to_iso8601(),
       "SignatureVersion" => "2",
-      "SigningCertURL" => @cert_url
+      "SigningCertURL" => Keyword.get(opts, :cert_url, @cert_url)
     }
 
     signing_string =
@@ -124,5 +126,74 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     conn = post_like_sns(JSON.encode!(tampered))
     assert conn.status == 403
     assert conn.resp_body == "Invalid Signature"
+  end
+
+  # A certificate URL the controller would accept only from its cache: the
+  # test PEM is put there, so a pass means the URL itself was accepted.
+  defp cache_cert_at(url) do
+    pem = :persistent_term.get({:sns_cert_cache, @cert_url})
+    :persistent_term.put({:sns_cert_cache, url}, pem)
+    on_exit(fn -> :persistent_term.erase({:sns_cert_cache, url}) end)
+  end
+
+  test "a message from another topic is refused before any certificate is fetched", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    uncached = "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-uncached.pem"
+
+    conn = post_like_sns(JSON.encode!(notification(key, @foreign_topic, cert_url: uncached)))
+
+    # "Forbidden" is the topic check's answer; the signature check (which
+    # would have gone to fetch the certificate) answers "Invalid Signature".
+    assert conn.status == 403
+    assert conn.resp_body == "Forbidden"
+    assert :persistent_term.get({:sns_cert_cache, uncached}, nil) == nil
+  end
+
+  test "a non-string Message is an invalid signature, not a crash", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    message = notification(key, @topic) |> Map.put("Message", %{"eventType" => "Complaint"})
+
+    conn = post_like_sns(JSON.encode!(message))
+    assert conn.status == 403
+    assert conn.resp_body == "Invalid Signature"
+  end
+
+  describe "the signing certificate URL" do
+    test "a China-partition SNS host is accepted", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+      url = "https://sns.cn-north-1.amazonaws.com.cn/SimpleNotificationService-test.pem"
+      cache_cert_at(url)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, cert_url: url))).status == 200
+    end
+
+    test "a query string, a port or userinfo is refused", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      for url <- [
+            @cert_url <> "?n=1",
+            "https://sns.eu-north-1.amazonaws.com:8443/SimpleNotificationService-test.pem",
+            "https://u:p@sns.eu-north-1.amazonaws.com/SimpleNotificationService-test.pem"
+          ] do
+        cache_cert_at(url)
+        conn = post_like_sns(JSON.encode!(notification(key, @topic, cert_url: url)))
+        assert conn.status == 403, url
+        assert conn.resp_body == "Invalid Signature", url
+      end
+    end
+  end
+
+  test "a SubscriptionConfirmation without a string SubscribeURL is a 400, not a crash" do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+
+    message = %{
+      "Type" => "SubscriptionConfirmation",
+      "TopicArn" => @topic,
+      "SubscribeURL" => 42,
+      "Timestamp" => DateTime.utc_now() |> DateTime.to_iso8601()
+    }
+
+    assert post_like_sns(JSON.encode!(message)).status == 400
   end
 end

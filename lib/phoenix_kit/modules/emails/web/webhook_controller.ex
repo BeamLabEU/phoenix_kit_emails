@@ -125,8 +125,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
          {:ok, conn, params} <- sns_params(conn, params),
          :ok <- verify_request_age(params),
          {:ok, sns_message} <- parse_sns_message(params),
-         :ok <- verify_sns_signature(sns_message),
+         # The topic first: it is a settings read, while the signature check
+         # fetches a certificate — nothing from a foreign topic gets that far.
          :ok <- verify_topic(sns_message),
+         :ok <- verify_sns_signature(sns_message),
          {:ok, result} <- process_sns_message(sns_message) do
       # Log successful processing
       processing_time = System.monotonic_time(:microsecond) - start_time
@@ -407,7 +409,8 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
   # Automatically confirm SNS subscription by issuing the GET to SubscribeURL.
   # The URL host is validated the same way as the signing cert URL to avoid SSRF.
-  defp confirm_subscription(%{"SubscribeURL" => subscribe_url} = message) do
+  defp confirm_subscription(%{"SubscribeURL" => subscribe_url} = message)
+       when is_binary(subscribe_url) do
     # Never the URL itself: its query carries the subscription's Token.
     Logger.info("SNS subscription confirmation requested", %{
       topic_arn: message["TopicArn"]
@@ -646,7 +649,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
          :ok <- validate_cert_url(cert_url),
          {:ok, cert_pem} <- fetch_certificate(cert_url),
          {:ok, public_key} <- extract_public_key(cert_pem),
-         signing_string <- build_signing_string(sns_message),
+         {:ok, signing_string} <- build_signing_string(sns_message),
          {:ok, decoded_sig} <- Base.decode64(signature) |> wrap_decode_result(),
          true <- :public_key.verify(signing_string, digest, decoded_sig, public_key) do
       :ok
@@ -672,8 +675,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
-  # Host pattern for AWS SNS endpoints: sns.<region>.amazonaws.com
-  @sns_host_regex ~r/^sns\.[a-z0-9-]+\.amazonaws\.com$/
+  # Host pattern for AWS SNS endpoints: sns.<region>.amazonaws.com, and
+  # sns.<region>.amazonaws.com.cn in the China partition.
+  @sns_host_regex ~r/^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$/
 
   # Validate the signing certificate URL before any network fetch. Requires https,
   # an exact sns.<region>.amazonaws.com host, and a SimpleNotificationService PEM
@@ -687,7 +691,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
       String.starts_with?(path, "/SimpleNotificationService-") and
         String.ends_with?(path, ".pem")
 
-    if sns_host?(uri) and pem_path?, do: :ok, else: :error
+    # No query or fragment: each distinct URL is fetched and cached for good
+    # (`fetch_certificate/1`), so `?n=1`, `?n=2`, … on a real certificate path
+    # would grow that cache without bound.
+    if sns_host?(uri) and pem_path? and is_nil(uri.query) and is_nil(uri.fragment),
+      do: :ok,
+      else: :error
   end
 
   # Validate the SubscribeURL before issuing the confirmation GET. Same host/scheme
@@ -697,7 +706,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     if sns_host?(uri), do: :ok, else: :error
   end
 
-  defp sns_host?(%URI{scheme: "https", host: host}) when is_binary(host) do
+  # The default port and no userinfo: SNS's own URLs carry neither, and a
+  # `:8443` would have the request wait out its timeout on a closed port.
+  defp sns_host?(%URI{scheme: "https", host: host, port: 443, userinfo: nil})
+       when is_binary(host) do
     Regex.match?(@sns_host_regex, host)
   end
 
@@ -798,9 +810,13 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
           ]
       end
 
-    fields
-    |> Enum.reject(fn {_k, v} -> is_nil(v) end)
-    |> Enum.map_join("", fn {k, v} -> "#{k}\n#{v}\n" end)
+    fields = Enum.reject(fields, fn {_k, v} -> is_nil(v) end)
+
+    # Every field SNS signs is a string; anything else (a JSON object posted as
+    # "Message") cannot carry a valid signature, and interpolating it raised.
+    if Enum.all?(fields, fn {_k, v} -> is_binary(v) end),
+      do: {:ok, Enum.map_join(fields, "", fn {k, v} -> "#{k}\n#{v}\n" end)},
+      else: :error
   end
 
   defp wrap_decode_result(:error), do: :error
