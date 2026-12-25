@@ -62,6 +62,9 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   - `status` - Filter by email status (sent, delivered, bounced, etc.)
   - `message_tag` - Filter by message type (authentication, marketing, etc.)
   - `campaign_id` - Filter by campaign ID
+  - `template_name` - Filter by template name
+  - `category` - Filter by category
+  - `source_module` - Filter by the module that sent the mail
   - `from_date` - Start date filter (YYYY-MM-DD)
   - `to_date` - End date filter (YYYY-MM-DD)
 
@@ -92,6 +95,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   ## Parameters
 
   - `period` - Time period (last_7_days, last_30_days, last_90_days, etc.)
+  - `from`, `to` - A custom range (YYYY-MM-DD both); takes the place of `period`
   - `format` - `csv` or `json` (route param)
 
   ## Response
@@ -104,7 +108,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
     if Emails.enabled?() do
       format = params["format"] || "csv"
       # Get metrics based on parameters
-      period = validate_period(params["period"])
+      {period, label} = export_period(params)
 
       # Get metrics data
       metrics = Emails.get_engagement_metrics(period)
@@ -112,7 +116,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
       send_export(
         conn,
         format,
-        "email_metrics_#{period}_#{Date.utc_today()}",
+        "email_metrics_#{label}_#{Date.utc_today()}",
         generate_metrics_csv(metrics),
         metrics
       )
@@ -129,6 +133,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   ## Parameters
 
   - `reason` - Filter by block reason (rate_limit, manual, bounce, etc.)
+  - `emails` - Only these addresses (comma-separated): the page's selection
 
   ## Response
 
@@ -145,7 +150,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
           do: Map.put(opts, :reason, params["reason"]),
           else: opts
 
-      blocked = RateLimiter.list_blocklist(opts)
+      blocked = opts |> RateLimiter.list_blocklist() |> only_selected(params["emails"])
 
       send_export(
         conn,
@@ -262,6 +267,9 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
     |> add_string_filter(params, "status", :status)
     |> add_string_filter(params, "message_tag", :message_tag)
     |> add_string_filter(params, "campaign_id", :campaign_id)
+    |> add_string_filter(params, "template_name", :template_name)
+    |> add_string_filter(params, "category", :category)
+    |> add_string_filter(params, "source_module", :source_module)
     |> add_date_filter(params, "from_date", :from_date, ~T[00:00:00])
     |> add_date_filter(params, "to_date", :to_date, ~T[23:59:59])
   end
@@ -457,9 +465,14 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
     [
       event.event_type || "",
       format_datetime_for_csv(event.occurred_at),
-      event.event_data || ""
+      event_data_for_csv(event.event_data)
     ]
   end
+
+  # `event_data` is a map column; a map has no String.Chars, so it goes into
+  # its cell as JSON.
+  defp event_data_for_csv(data) when is_map(data) and map_size(data) > 0, do: JSON.encode!(data)
+  defp event_data_for_csv(_data), do: ""
 
   # Combine CSV sections
   defp combine_csv_sections(email_section, events_section) do
@@ -516,6 +529,32 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   end
 
   defp get_message_tag(_), do: nil
+
+  # The page's selection, when the link carries one.
+  defp only_selected(blocked, emails) when is_binary(emails) and emails != "" do
+    selected = emails |> String.split(",", trim: true) |> MapSet.new(&String.downcase/1)
+    Enum.filter(blocked, &MapSet.member?(selected, &1.email))
+  end
+
+  defp only_selected(blocked, _emails), do: blocked
+
+  # `{period, label for the file name}`: a custom range when both dates parse,
+  # else the named period.
+  defp export_period(%{"from" => from, "to" => to} = params)
+       when is_binary(from) and is_binary(to) do
+    case {Date.from_iso8601(from), Date.from_iso8601(to)} do
+      {{:ok, from_date}, {:ok, to_date}} ->
+        {{:date_range, from_date, to_date}, "#{from_date}_#{to_date}"}
+
+      _ ->
+        export_period(Map.drop(params, ["from", "to"]))
+    end
+  end
+
+  defp export_period(params) do
+    period = validate_period(params["period"])
+    {period, period}
+  end
 
   defp validate_period(nil), do: :last_30_days
 

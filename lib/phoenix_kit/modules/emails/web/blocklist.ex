@@ -322,9 +322,6 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
       "remove" ->
         execute_bulk_remove(socket)
 
-      "export" ->
-        execute_bulk_export(socket)
-
       _ ->
         {:noreply,
          socket
@@ -333,50 +330,31 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   end
 
   @impl true
-  def handle_event("export_blocklist", %{"format" => format}, socket) do
-    case format do
-      "csv" ->
-        csv_content = export_blocklist_csv(socket.assigns.blocked_emails)
-        filename = "email_blocklist_#{Date.utc_today()}.csv"
-
-        {:noreply,
-         socket
-         |> push_event("download", %{
-           filename: filename,
-           content: csv_content,
-           mime_type: "text/csv"
-         })}
-
-      "json" ->
-        json_content = Utils.Json.encode_pretty!(socket.assigns.blocked_emails)
-        filename = "email_blocklist_#{Date.utc_today()}.json"
-
-        {:noreply,
-         socket
-         |> push_event("download", %{
-           filename: filename,
-           content: json_content,
-           mime_type: "application/json"
-         })}
-
-      _ ->
-        {:noreply,
-         socket
-         |> put_flash(:error, gettext("Unsupported export format"))}
-    end
-  end
-
-  @impl true
   def handle_event("import_csv", %{"csv_content" => csv_content}, socket)
       when is_binary(csv_content) do
     case import_blocklist_csv(csv_content) do
-      {:ok, imported_count} ->
+      {:ok, imported_count, 0} ->
         {:noreply,
          socket
          |> assign(:show_import_form, false)
          |> put_flash(
            :info,
            gettext("Successfully imported %{count} blocked emails", count: imported_count)
+         )
+         |> load_blocklist_data()}
+
+      # Some lines were not imported: say so, and leave the form open with
+      # nothing reported as a success that was not one.
+      {:ok, imported_count, skipped_count} ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :warning,
+           gettext(
+             "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address or an expiry that is not a date)",
+             count: imported_count,
+             skipped: skipped_count
+           )
          )
          |> load_blocklist_data()}
 
@@ -523,93 +501,47 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
      |> load_blocklist_data()}
   end
 
-  defp execute_bulk_export(socket) do
-    selected_emails = socket.assigns.selected_emails
-    blocked_data = Enum.filter(socket.assigns.blocked_emails, &(&1.email in selected_emails))
+  @doc """
+  The download link of the page's exports: the export controller's blocklist
+  route, for `emails` only when given (the selection). The buttons used to
+  push a "download" event that no script listened for, so nothing happened.
+  """
+  def export_url(emails \\ []) do
+    base = Emails.Paths.export_blocklist("csv")
 
-    csv_content = export_blocklist_csv(blocked_data)
-    filename = "selected_blocklist_#{Date.utc_today()}.csv"
-
-    {:noreply,
-     socket
-     |> push_event("download", %{
-       filename: filename,
-       content: csv_content,
-       mime_type: "text/csv"
-     })}
-  end
-
-  defp export_blocklist_csv(blocked_emails) do
-    headers = "email,reason,added_at,expires_at\n"
-
-    rows =
-      Enum.map_join(blocked_emails, "\n", fn blocked ->
-        expires_str =
-          if blocked.expires_at,
-            do: Date.to_iso8601(DateTime.to_date(blocked.expires_at)),
-            else: ""
-
-        added_str = Date.to_iso8601(DateTime.to_date(blocked.inserted_at))
-
-        [blocked.email, blocked.reason, added_str, expires_str]
-        |> Enum.map_join(",", &escape_csv_field/1)
-      end)
-
-    headers <> rows
-  end
-
-  # Escape CSV field value, including formula injection protection.
-  # Cells starting with =, +, -, @, tab, or CR are prefixed with a single quote
-  # to prevent formula execution when opened in spreadsheet applications.
-  defp escape_csv_field(nil), do: ""
-
-  defp escape_csv_field(value) when is_binary(value) do
-    value = sanitize_csv_formula(value)
-
-    if String.contains?(value, [",", "\"", "\n", "\r"]) do
-      "\"#{String.replace(value, "\"", "\"\"")}\""
-    else
-      value
+    case emails do
+      [] -> base
+      emails -> base <> "?" <> URI.encode_query(%{"emails" => Enum.join(emails, ",")})
     end
   end
 
-  defp escape_csv_field(value), do: value |> to_string() |> escape_csv_field()
+  @doc """
+  Imports blocklist lines; returns `{:ok, imported, skipped}`.
 
-  defp sanitize_csv_formula(<<first, _::binary>> = value)
-       when first in [?=, ?+, ?-, ?@, ?\t, ?\r] do
-    "'" <> value
-  end
-
-  defp sanitize_csv_formula(value), do: value
-
-  defp import_blocklist_csv(csv_content) do
+  A line is `email,reason` or `email,reason,expires` (a date, or empty for a
+  permanent block). A file that starts with a header line is read by its
+  column names instead, which covers this module's own exports
+  (`Email,Reason,Expires At,Blocked At,User UUID`). A line with an expiry that
+  does not parse is skipped, not imported as a permanent block.
+  """
+  def import_blocklist_csv(csv_content) do
     lines =
       String.split(csv_content, "\n") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
 
-    # Skip header line if it looks like headers
-    lines =
-      case List.first(lines) do
-        "email,reason" <> _ -> List.delete_at(lines, 0)
-        _ -> lines
-      end
+    {columns, lines} = csv_columns(lines)
 
-    imported_count =
-      Enum.reduce(lines, 0, fn line, acc ->
-        case parse_csv_line(line) do
-          {:ok, email, reason, expires_at} ->
-            opts = if expires_at, do: [expires_at: expires_at], else: []
-
-            case RateLimiter.add_to_blocklist(email, reason, opts) do
-              :ok -> acc + 1
-              _ -> acc
-            end
-
-          _ ->
-            acc
+    {imported, skipped} =
+      Enum.reduce(lines, {0, 0}, fn line, {imported, skipped} ->
+        with {:ok, email, reason, expires_at} <- parse_csv_line(line, columns),
+             opts = if(expires_at, do: [expires_at: expires_at], else: []),
+             :ok <- RateLimiter.add_to_blocklist(email, reason, opts) do
+          {imported + 1, skipped}
+        else
+          _ -> {imported, skipped + 1}
         end
       end)
 
-    {:ok, imported_count}
+    {:ok, imported, skipped}
   rescue
     # Log the real error: this clause also catches DB failures from
     # `RateLimiter.add_to_blocklist/3`, which "Invalid CSV format" mislabels.
@@ -622,24 +554,58 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
       {:error, "Invalid CSV format"}
   end
 
-  defp parse_csv_line(line) do
-    parts = String.split(line, ",") |> Enum.map(&String.trim/1)
+  # `{column positions, data lines}`. A first line whose first cell is "email"
+  # (in any case) is a header and names the columns; without one the columns
+  # are email, reason and an optional expiry, in that order.
+  defp csv_columns([first | rest] = lines) do
+    header = first |> split_csv_line() |> Enum.map(&String.downcase/1)
 
-    case parts do
-      [email, reason] ->
-        {:ok, email, reason, nil}
+    if List.first(header) == "email" do
+      expires = Enum.find_index(header, &(&1 in ["expires at", "expires_at", "expires"]))
+      reason = Enum.find_index(header, &(&1 == "reason"))
+      {%{count: length(header), reason: reason, expires: expires}, rest}
+    else
+      {:positional, lines}
+    end
+  end
 
-      [email, reason, ""] ->
-        {:ok, email, reason, nil}
+  defp csv_columns([]), do: {:positional, []}
 
-      [email, reason, expires_str] ->
-        case Date.from_iso8601(expires_str) do
-          {:ok, date} -> {:ok, email, reason, DateTime.new!(date, ~T[23:59:59])}
-          _ -> {:ok, email, reason, nil}
-        end
+  defp split_csv_line(line), do: line |> String.split(",") |> Enum.map(&String.trim/1)
+
+  defp parse_csv_line(line, :positional) do
+    case split_csv_line(line) do
+      [email, reason] -> {:ok, email, reason, nil}
+      [email, reason, expires] -> with_expiry(email, reason, expires)
+      _ -> {:error, "Invalid line format"}
+    end
+  end
+
+  defp parse_csv_line(line, %{count: count, reason: reason_at, expires: expires_at}) do
+    case split_csv_line(line) do
+      # Trailing empty columns may be left off a line (`email,reason` under
+      # an `email,reason,expires_at` header).
+      [email | _] = cells
+      when is_integer(reason_at) and length(cells) > reason_at and length(cells) <= count ->
+        expires = (expires_at && Enum.at(cells, expires_at)) || ""
+        with_expiry(email, Enum.at(cells, reason_at), expires)
 
       _ ->
         {:error, "Invalid line format"}
+    end
+  end
+
+  defp with_expiry(email, reason, ""), do: {:ok, email, reason, nil}
+
+  # A date (blocked through the end of that day) or a full timestamp, as the
+  # exports write it.
+  defp with_expiry(email, reason, expires) do
+    with {:error, _} <- Date.from_iso8601(expires),
+         {:error, _} <- DateTime.from_iso8601(expires) do
+      {:error, "Invalid expiry"}
+    else
+      {:ok, %Date{} = date} -> {:ok, email, reason, DateTime.new!(date, ~T[23:59:59])}
+      {:ok, %DateTime{} = at, _offset} -> {:ok, email, reason, DateTime.truncate(at, :second)}
     end
   end
 end
