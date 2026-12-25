@@ -303,15 +303,16 @@ defmodule PhoenixKit.Modules.Emails do
                 []
             end
 
-          sqs_events = fetch_sqs_events_for_message(aws_message_id, search_opts)
+          # The main queue's messages stay on the queue until their event is
+          # processed (see below); `sqs_matches` carries what deleting needs.
+          sqs_matches = find_sqs_matches_for_message(aws_message_id, search_opts)
+          sqs_events = Enum.map(sqs_matches, & &1.event)
           dlq_events = fetch_dlq_events_for_message(aws_message_id, search_opts)
 
-          # Deduplicate events from both queues by message ID + event type
-          all_events =
-            (sqs_events ++ dlq_events)
-            |> Enum.uniq_by(fn event ->
-              {get_in(event, ["mail", "messageId"]), event["eventType"]}
-            end)
+          # Every event is processed, not one per (message, event type): one
+          # mail has many opens and clicks, and the events table's unique
+          # indexes already drop a notice that is recorded twice.
+          all_events = sqs_events ++ dlq_events
 
           Logger.info("Event search results", %{
             message_id: message_id,
@@ -339,14 +340,19 @@ defmodule PhoenixKit.Modules.Emails do
                message: message
              }}
           else
-            # Process events through SQS processor
+            # Process events through SQS processor. A main-queue message is
+            # deleted only once its event is processed: one that fails stays
+            # on the queue, and the poller gets it when its visibility timeout
+            # ends. (DLQ messages are never deleted here.)
             results =
-              Enum.with_index(all_events, 1)
-              |> Enum.map(fn {event, index} ->
+              (Enum.map(sqs_matches, &{&1.event, &1}) ++ Enum.map(dlq_events, &{&1, nil}))
+              |> Enum.with_index(1)
+              |> Enum.map(fn {{event, sqs_match}, index} ->
                 result = SQSProcessor.process_email_event(event)
 
                 case result do
                   {:ok, _} ->
+                    if sqs_match, do: delete_sqs_matches([sqs_match])
                     result
 
                   {:error, reason} ->
@@ -424,10 +430,30 @@ defmodule PhoenixKit.Modules.Emails do
 
   """
   def fetch_sqs_events_for_message(message_id, opts \\ []) do
+    # As before: the caller of this function gets the events and they leave
+    # the queue. `sync_email_status/1` deletes each one after processing it.
+    matches = find_sqs_matches_for_message(message_id, opts)
+    delete_sqs_matches(matches)
+    Enum.map(matches, & &1.event)
+  end
+
+  # The queue messages that carry an event of `message_id`, still on their
+  # queue: `%{event:, message:, queue_url:, aws_config:}`.
+  defp find_sqs_matches_for_message(message_id, opts) do
     opts
     |> search_targets()
     |> Enum.flat_map(fn %{queue_url: queue_url, aws_config: aws_config} ->
-      fetch_sqs_events_from(message_id, queue_url, aws_config)
+      message_id
+      |> fetch_sqs_events_from(queue_url, aws_config)
+      |> Enum.map(fn {event, message} ->
+        %{event: event, message: message, queue_url: queue_url, aws_config: aws_config}
+      end)
+    end)
+  end
+
+  defp delete_sqs_matches(matches) do
+    Enum.each(matches, fn %{queue_url: queue_url, aws_config: aws_config, message: message} ->
+      delete_sqs_messages(queue_url, aws_config, [message])
     end)
   end
 
@@ -684,12 +710,10 @@ defmodule PhoenixKit.Modules.Emails do
         # No more messages, stop polling
         found_events
       else
-        # Process this batch
-        {matching_messages, messages_to_delete} =
-          process_sqs_batch(messages, target_message_id)
-
-        # Delete processed messages from queue
-        delete_sqs_messages(queue_url, aws_config, messages_to_delete)
+        # The matches of this batch, each with its queue message. Nothing is
+        # deleted here: a message deleted before its event is processed is
+        # lost when processing fails.
+        matching_messages = process_sqs_batch(messages, target_message_id)
 
         new_found_events = found_events ++ matching_messages
 
@@ -711,15 +735,16 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
-  # Process a batch of SQS messages
+  # The `{event, queue message}` pairs of a batch that carry the target
+  # message's events.
   defp process_sqs_batch(messages, target_message_id) do
-    Enum.reduce(messages, {[], []}, fn message, {matching, to_delete} ->
+    Enum.reduce(messages, [], fn message, matching ->
       case parse_and_check_message_id(message, target_message_id) do
         true ->
           # This message matches our target
           case SQSProcessor.parse_sns_message(message) do
             {:ok, event_data} ->
-              {[event_data | matching], [message | to_delete]}
+              [{event_data, message} | matching]
 
             {:error, reason} ->
               # Never delete a message we could not parse: deleting it here
@@ -730,13 +755,13 @@ defmodule PhoenixKit.Modules.Emails do
                 "Failed to parse matching SQS message; leaving in queue: #{inspect(reason)}"
               )
 
-              {matching, to_delete}
+              matching
           end
 
         false ->
           # This message doesn't match our search, leave it in queue
           # Visibility timeout will expire and normal SQS worker can process it
-          {matching, to_delete}
+          matching
       end
     end)
   end
