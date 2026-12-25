@@ -567,25 +567,8 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   # credential fallback can be asserted without a network round trip.
   def resolve_aws_config(account, config \\ nil)
 
-  def resolve_aws_config(%{integration_uuid: nil} = account, config) do
-    config = config || Emails.get_sqs_config()
-
-    # The queue URL names the region the queue lives in (see the per-account
-    # clause below); a global `aws_region` for another region signs every
-    # receive for the wrong endpoint.
-    case region_from_queue_url(account[:queue_url]) do
-      nil ->
-        {:ok, build_aws_config(config)}
-
-      region ->
-        # Without stored keys the list is empty (ExAws' own credential chain);
-        # the region still comes from the queue URL.
-        case build_aws_config(Map.put(config, :aws_region, region)) do
-          [] -> {:ok, [region: region]}
-          aws_config -> {:ok, aws_config}
-        end
-    end
-  end
+  def resolve_aws_config(%{integration_uuid: nil} = account, config),
+    do: {:ok, legacy_aws_config(account, config || Emails.get_sqs_config())}
 
   # Per-account: this connection's own keys and ONE region.
   #
@@ -637,9 +620,27 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
               "using the legacy AWS credential resolution"
           )
 
-          {:ok, build_aws_config(config)}
+          {:ok, legacy_aws_config(account, config)}
         else
           error
+        end
+    end
+  end
+
+  # The legacy credentials (stored globals, else ExAws' own chain), signed
+  # for the region the queue URL names: a global `aws_region` for another
+  # region signs every receive for the wrong endpoint.
+  defp legacy_aws_config(account, config) do
+    case region_from_queue_url(account[:queue_url]) do
+      nil ->
+        build_aws_config(config)
+
+      region ->
+        # Without stored keys the list is empty (ExAws' own credential chain);
+        # the region still comes from the queue URL.
+        case build_aws_config(Map.put(config, :aws_region, region)) do
+          [] -> [region: region]
+          aws_config -> aws_config
         end
     end
   end
@@ -920,6 +921,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   @doc false
   def never_processable?(:subscription_confirmation), do: true
   def never_processable?(:unsubscribe_confirmation), do: true
+  # SES's "Successfully validated SNS topic for Amazon SES event publishing."
+  # notice, published when the event destination is set up.
+  def never_processable?(:sns_validation_message), do: true
   def never_processable?({:unknown_event_type, _type}), do: true
   def never_processable?(_reason), do: false
 

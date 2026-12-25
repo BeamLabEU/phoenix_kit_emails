@@ -166,7 +166,9 @@ defmodule PhoenixKit.Modules.Emails.SQSRegionsTest do
         enabled: true
       })
 
-    queue_url = "https://sqs.eu-central-1.amazonaws.com/123456789012/queue"
+    # A queue URL the region cannot be read from (a VPC endpoint, say), so
+    # the region is the app's alone.
+    queue_url = "https://sqs.example.test/123456789012/queue"
     {:ok, _} = Emails.set_aws_tracking(uuid, %{"queue_url" => queue_url})
     {:ok, _} = Emails.set_sqs_queue_url(queue_url)
 

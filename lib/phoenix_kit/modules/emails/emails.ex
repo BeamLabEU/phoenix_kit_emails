@@ -3384,10 +3384,12 @@ defmodule PhoenixKit.Modules.Emails do
   end
 
   # Validate SQS queue URL format
-  defp valid_queue_url?(queue_url) when is_binary(queue_url) do
-    # Expected format: https://sqs.{region}.amazonaws.com/{account_id}/{queue_name}
+  @doc false
+  def valid_queue_url?(queue_url) when is_binary(queue_url) do
+    # Expected format: https://sqs.{region}.amazonaws.com/{account_id}/{queue_name},
+    # `.amazonaws.com.cn` in the China partition (as the poller reads it).
     case Regex.run(
-           ~r|^https://sqs\.([a-z0-9-]+)\.amazonaws\.com/(\d+)/([a-zA-Z0-9_-]+)$|,
+           ~r|^https://sqs\.([a-z0-9-]+)\.amazonaws\.com(?:\.cn)?/(\d+)/([a-zA-Z0-9_-]+)$|,
            queue_url
          ) do
       [_full, _region, _account_id, _queue_name] -> true
@@ -3395,5 +3397,5 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
-  defp valid_queue_url?(_), do: false
+  def valid_queue_url?(_), do: false
 end

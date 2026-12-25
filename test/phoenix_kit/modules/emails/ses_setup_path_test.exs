@@ -111,7 +111,15 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
     assert SQSPollingJob.never_processable?(:subscription_confirmation)
     assert SQSPollingJob.never_processable?(:unsubscribe_confirmation)
     assert SQSPollingJob.never_processable?({:unknown_event_type, "Something"})
+    # SES's own "Successfully validated SNS topic" notice.
+    assert SQSPollingJob.never_processable?(:sns_validation_message)
     refute SQSPollingJob.never_processable?(:email_log_not_found)
     refute SQSPollingJob.never_processable?(:system_disabled)
+  end
+
+  test "the manual status sync accepts a China-partition queue URL" do
+    assert Emails.valid_queue_url?("https://sqs.cn-north-1.amazonaws.com.cn/123456789012/queue")
+    assert Emails.valid_queue_url?("https://sqs.eu-north-1.amazonaws.com/123456789012/queue")
+    refute Emails.valid_queue_url?("https://sqs.eu-north-1.amazonaws.com.evil.test/1/queue")
   end
 end
