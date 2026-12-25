@@ -119,10 +119,20 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   def handle(conn, params) do
     start_time = System.monotonic_time(:microsecond)
 
-    with :ok <- check_request_size(conn),
-         :ok <- check_rate_limit(conn),
-         :ok <- verify_aws_ip(conn),
-         {:ok, conn, params} <- sns_params(conn, params),
+    # Rebound here, not inside the `with` below: its `else` branches answer on
+    # `conn` too, and a refusal sent on the conn from BEFORE `read_body/2` goes
+    # out on an adapter that still holds the body as unread (Bandit then tries
+    # to read it again before the next request on the connection).
+    {conn, message} =
+      with :ok <- check_request_size(conn),
+           :ok <- check_rate_limit(conn),
+           :ok <- verify_aws_ip(conn) do
+        sns_params(conn, params)
+      else
+        error -> {conn, error}
+      end
+
+    with {:ok, params} <- message,
          :ok <- verify_request_age(params),
          {:ok, sns_message} <- parse_sns_message(params),
          # The topic first: it is a settings read, while the signature check
@@ -270,21 +280,24 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   # check (400) — the subscription was never confirmed and no notification
   # was processed. When the parsers did not give us the message, read the body
   # ourselves (bounded by the same limit `check_request_size/1` applies).
-  defp sns_params(conn, %{"Type" => _} = params), do: {:ok, conn, params}
+  #
+  # Always answers `{conn, result}`: once the body is read, every response has
+  # to go out on the conn `read_body/2` returned.
+  defp sns_params(conn, %{"Type" => _} = params), do: {conn, {:ok, params}}
 
   defp sns_params(conn, params) do
     case Plug.Conn.read_body(conn, length: @max_payload_size) do
       {:ok, body, conn} ->
         case JSON.decode(body) do
-          {:ok, %{} = message} -> {:ok, conn, Map.merge(params, message)}
-          _ -> {:ok, conn, params}
+          {:ok, %{} = message} -> {conn, {:ok, Map.merge(params, message)}}
+          _ -> {conn, {:ok, params}}
         end
 
-      {:more, _partial, _conn} ->
-        {:error, :request_too_large}
+      {:more, _partial, conn} ->
+        {conn, {:error, :request_too_large}}
 
       {:error, _reason} ->
-        {:ok, conn, params}
+        {conn, {:ok, params}}
     end
   end
 
@@ -746,13 +759,18 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     :inets.start()
     :ssl.start()
 
-    case :httpc.request(:get, {String.to_charlist(cert_url), []}, [{:timeout, 10_000}], []) do
+    case :httpc.request(:get, {String.to_charlist(cert_url), []}, http_options(), []) do
       {:ok, {{_, 200, _}, _headers, body}} ->
         {:ok, List.to_string(body)}
 
       _ ->
         :error
     end
+  rescue
+    # `:public_key.cacerts_get/0` raises on a host with no CA store.
+    error ->
+      Logger.error("SNS certificate fetch failed", %{exception: inspect(error.__struct__)})
+      :error
   end
 
   # Issue a GET (reusing the :httpc pattern) and return the HTTP status code.
@@ -760,10 +778,30 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     :inets.start()
     :ssl.start()
 
-    case :httpc.request(:get, {String.to_charlist(url), []}, [{:timeout, 10_000}], []) do
+    case :httpc.request(:get, {String.to_charlist(url), []}, http_options(), []) do
       {:ok, {{_, status, _}, _headers, _body}} -> {:ok, status}
       {:error, reason} -> {:error, reason}
     end
+  rescue
+    error -> {:error, error.__struct__}
+  end
+
+  @doc false
+  # The fetched certificate is what every signature is checked against, so the
+  # peer is verified explicitly: `:httpc` does that by itself only from OTP 26
+  # on. No redirects either — the host was validated, a redirect target is not.
+  def http_options do
+    [
+      timeout: 10_000,
+      autoredirect: false,
+      ssl: [
+        verify: :verify_peer,
+        cacerts: :public_key.cacerts_get(),
+        customize_hostname_check: [
+          match_fun: :public_key.pkix_verify_hostname_match_fun(:https)
+        ]
+      ]
+    ]
   end
 
   defp extract_public_key(pem) do

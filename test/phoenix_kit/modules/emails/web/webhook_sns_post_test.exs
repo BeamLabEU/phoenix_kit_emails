@@ -19,6 +19,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Web.WebhookController
   alias PhoenixKit.Settings
 
@@ -172,11 +173,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
       assert post_like_sns(JSON.encode!(notification(key, @topic, cert_url: url))).status == 200
     end
 
-    test "a query string, a port or userinfo is refused", %{key: key} do
+    test "a query string, a fragment, dot segments, a port or userinfo is refused", %{key: key} do
       {:ok, _} = Emails.set_sns_topic_arn(@topic)
 
       for url <- [
             @cert_url <> "?n=1",
+            @cert_url <> "#x",
             "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-1/../SimpleNotificationService-test.pem",
             "https://sns.eu-north-1.amazonaws.com:8443/SimpleNotificationService-test.pem",
             "https://u:p@sns.eu-north-1.amazonaws.com/SimpleNotificationService-test.pem"
@@ -187,6 +189,41 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
         assert conn.resp_body == "Invalid Signature", url
       end
     end
+  end
+
+  describe "a refusal after the body was read" do
+    # The answer has to go out on the conn `read_body/2` returned: on the one
+    # from before it, the adapter still holds the body as unread (Bandit then
+    # reads it again before the connection's next request).
+    defp unread_body(%Plug.Conn{adapter: {Plug.Adapters.Test.Conn, state}}), do: state.req_body
+
+    test "a foreign topic is answered on the conn that read the body", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      conn = post_like_sns(JSON.encode!(notification(key, @foreign_topic)))
+
+      assert conn.status == 403
+      assert unread_body(conn) == ""
+    end
+
+    test "so is a body over the payload limit, with a 413", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+      # No content-length header (a chunked post), so only the read finds out.
+      body = JSON.encode!(notification(key, @topic, message: String.duplicate("x", 60_000)))
+
+      conn = post_like_sns(body)
+
+      assert conn.status == 413
+      assert byte_size(unread_body(conn)) < byte_size(body)
+    end
+  end
+
+  test "the certificate and the SubscribeURL are fetched with the peer verified" do
+    options = WebhookController.http_options()
+
+    assert options[:autoredirect] == false
+    assert options[:ssl][:verify] == :verify_peer
+    assert is_list(options[:ssl][:cacerts]) and options[:ssl][:cacerts] != []
   end
 
   test "a SubscriptionConfirmation without a string SubscribeURL is a 400, not a crash" do
@@ -260,9 +297,13 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
       hard = bounce_message(id, "Permanent", "fb-hard")
 
       assert post_like_sns(JSON.encode!(notification(key, @topic, message: soft))).status == 200
+      refute RateLimiter.is_blocked?("dup@example.com")
       assert post_like_sns(JSON.encode!(notification(key, @topic, message: hard))).status == 200
 
       assert %Log{status: "hard_bounced"} = Log.get_log(log.uuid)
+      # The stored soft notice is the webhook's envelope (the notice under
+      # "bounce"): read as it is, the hard one would pass for its replay.
+      assert RateLimiter.is_blocked?("dup@example.com")
     end
   end
 
