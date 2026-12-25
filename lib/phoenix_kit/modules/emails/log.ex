@@ -174,6 +174,9 @@ defmodule PhoenixKit.Modules.Emails.Log do
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @template_sources ~w(db file module)
 
+  # Every status a bounce leaves on a log.
+  @bounced_statuses ["bounced", "hard_bounced", "soft_bounced"]
+
   @primary_key {:uuid, UUIDv7, autogenerate: true}
 
   @type t :: %__MODULE__{}
@@ -870,7 +873,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
           count(
             fragment("CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 END", l.status)
           ),
-        bounced: count(fragment("CASE WHEN ? = 'bounced' THEN 1 END", l.status)),
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
+          ),
         complained: count(fragment("CASE WHEN ? = 'complaint' THEN 1 END", l.status)),
         opened: count(fragment("CASE WHEN ? IN ('opened', 'clicked') THEN 1 END", l.status)),
         clicked: count(fragment("CASE WHEN ? = 'clicked' THEN 1 END", l.status)),
@@ -903,7 +912,10 @@ defmodule PhoenixKit.Modules.Emails.Log do
       repo().aggregate(from(l in base_query, where: l.status in ["opened", "clicked"]), :count)
 
     clicked = repo().aggregate(from(l in base_query, where: l.status == "clicked"), :count)
-    bounced = repo().aggregate(from(l in base_query, where: l.status == "bounced"), :count)
+    # The SES and Brevo paths record "hard_bounced" / "soft_bounced", never a
+    # bare "bounced"; counting only that one read every bounce rate as 0%.
+    bounced =
+      repo().aggregate(from(l in base_query, where: l.status in @bounced_statuses), :count)
 
     %{
       total_sent: total,
@@ -1004,7 +1016,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
           count(
             fragment("CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 END", l.status)
           ),
-        bounced: count(fragment("CASE WHEN ? = 'bounced' THEN 1 END", l.status)),
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
+          ),
         failed: count(fragment("CASE WHEN ? = 'failed' THEN 1 END", l.status))
       }
     )
