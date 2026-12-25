@@ -941,6 +941,21 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   def never_processable?({:unknown_event_type, _type}), do: true
   def never_processable?(_reason), do: false
 
+  # The poller does not confirm subscriptions. A topic and a queue of one
+  # account need no confirmation; a subscription made from ANOTHER account
+  # stays pending until its owner confirms it, and this message carried the
+  # token for that — so its deletion is said out loud.
+  defp drop_message(queue_url, receipt_handle, aws_config, message_id, :subscription_confirmation) do
+    Logger.warning(
+      "SQS Polling Job: the queue received an SNS SubscriptionConfirmation, which the poller " <>
+        "does not confirm. If the subscription shows as pending in AWS, confirm it there " <>
+        "(or subscribe the queue from its own account). Deleting the message",
+      %{message_id: message_id, queue_url: queue_url}
+    )
+
+    delete_message(queue_url, receipt_handle, aws_config) == :ok
+  end
+
   defp drop_message(queue_url, receipt_handle, aws_config, message_id, reason) do
     Logger.info("SQS Polling Job: deleting a message that cannot be processed", %{
       message_id: message_id,

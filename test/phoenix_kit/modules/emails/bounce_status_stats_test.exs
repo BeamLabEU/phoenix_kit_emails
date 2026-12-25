@@ -43,6 +43,21 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
     assert stats.bounced >= 2
 
     assert %{bounced: 2, total_sent: 3} = Log.get_campaign_stats(campaign)
+
+    # Per provider too: two of the three logs sent through it bounced.
+    assert %{"aws_ses" => %{bounce_rate: rate}} = Log.get_provider_performance(:last_7_days)
+    assert rate > 0
+  end
+
+  test "a hard-bounced or soft-bounced mail is critical: the sampler keeps its full body" do
+    attrs = fn status -> %{status: status, subject: "Hello", body_full: @body} end
+
+    # A rate of 0 samples every ordinary mail down to its essentials.
+    for status <- ~w(hard_bounced soft_bounced complaint) do
+      assert Archiver.apply_sampling_rate(attrs.(status), force_rate: 0) == attrs.(status)
+    end
+
+    refute Map.has_key?(Archiver.apply_sampling_rate(attrs.("delivered"), force_rate: 0), :body_full)
   end
 
   test "compression with preserve_errors keeps hard-bounced and complaint mail" do
