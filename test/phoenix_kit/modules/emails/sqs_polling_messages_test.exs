@@ -125,7 +125,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingMessagesTest do
       ),
       message(
         "unknown-type",
-        notification(JSON.encode!(%{"eventType" => "Something", "mail" => %{"messageId" => @known}}))
+        notification(
+          JSON.encode!(%{"eventType" => "Something", "mail" => %{"messageId" => @known}})
+        )
       ),
       # The log of this one is not written yet: it must come round again.
       message("early", notification(delivery("not-logged-yet"))),

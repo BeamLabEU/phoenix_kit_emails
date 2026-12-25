@@ -57,7 +57,10 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
       assert Archiver.apply_sampling_rate(attrs.(status), force_rate: 0) == attrs.(status)
     end
 
-    refute Map.has_key?(Archiver.apply_sampling_rate(attrs.("delivered"), force_rate: 0), :body_full)
+    refute Map.has_key?(
+             Archiver.apply_sampling_rate(attrs.("delivered"), force_rate: 0),
+             :body_full
+           )
   end
 
   test "compression with preserve_errors keeps hard-bounced and complaint mail" do

@@ -292,7 +292,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
       create_log_for(message_id, "first-recipient@example.com")
 
       first =
-        bounce_event("Permanent", [%{"emailAddress" => "first-recipient@example.com"}], message_id)
+        bounce_event(
+          "Permanent",
+          [%{"emailAddress" => "first-recipient@example.com"}],
+          message_id
+        )
         |> put_in(["bounce", "feedbackId"], "feedback-1")
 
       second =
@@ -313,7 +317,8 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
       message_id = unique_message_id()
       create_log_for(message_id, "first-time@example.com")
 
-      first = bounce_event("Permanent", [%{"emailAddress" => "first-time@example.com"}], message_id)
+      first =
+        bounce_event("Permanent", [%{"emailAddress" => "first-time@example.com"}], message_id)
 
       later =
         bounce_event("Permanent", [%{"emailAddress" => "later-time@example.com"}], message_id)
