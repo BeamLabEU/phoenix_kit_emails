@@ -11,6 +11,10 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
   alias PhoenixKit.Modules.Emails.Archiver
   alias PhoenixKit.Modules.Emails.Log
 
+  # Long and repetitive enough that the archiver compresses it (it skips
+  # bodies of 100 characters or less).
+  @body String.duplicate("hello world ", 50)
+
   defp log_with_status(status, campaign_id, sent_at \\ DateTime.utc_now()) do
     {:ok, log} =
       Log.create_log(%{
@@ -20,7 +24,7 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
         provider: "aws_ses",
         status: status,
         campaign_id: campaign_id,
-        body_full: "body",
+        body_full: @body,
         sent_at: sent_at
       })
 
@@ -45,10 +49,13 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
     old = DateTime.add(DateTime.utc_now(), -90 * 86_400)
     hard = log_with_status("hard_bounced", nil, old)
     complaint = log_with_status("complaint", nil, old)
+    delivered = log_with_status("delivered", nil, old)
 
     Archiver.compress_old_bodies(30, preserve_errors: true)
 
-    assert Log.get_log(hard.uuid).body_full == "body"
-    assert Log.get_log(complaint.uuid).body_full == "body"
+    # The control: an ordinary old mail is compressed by the same run.
+    assert String.starts_with?(Log.get_log(delivered.uuid).body_full, "H4sI")
+    assert Log.get_log(hard.uuid).body_full == @body
+    assert Log.get_log(complaint.uuid).body_full == @body
   end
 end
