@@ -2863,6 +2863,13 @@ defmodule PhoenixKit.Modules.Emails do
   # Process a specific event for an email log
   defp process_event_for_log(email_log, webhook_data) do
     case Event.create_from_ses_webhook(email_log, webhook_data) do
+      {:ok, :duplicate_event} = duplicate ->
+        # One row per (log, type): a hard bounce after a soft one of the same
+        # message is not stored, but the log must still read hard-bounced, as
+        # it does on the SQS path (which updates the log before the event).
+        maybe_upgrade_to_hard_bounce(email_log, webhook_data)
+        duplicate
+
       {:ok, event} ->
         # Update email log status based on event
         update_log_status_from_event(email_log, event)
@@ -2871,6 +2878,16 @@ defmodule PhoenixKit.Modules.Emails do
       error ->
         error
     end
+  end
+
+  defp maybe_upgrade_to_hard_bounce(%Log{status: "hard_bounced"}, _webhook_data), do: :ok
+
+  defp maybe_upgrade_to_hard_bounce(email_log, webhook_data) do
+    if get_in(webhook_data, ["bounce", "bounceType"]) == "Permanent" do
+      Log.update_log(email_log, %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()})
+    end
+
+    :ok
   end
 
   # Update email log status based on event type

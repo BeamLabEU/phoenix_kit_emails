@@ -13,7 +13,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
   """
   use PhoenixKitEmails.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
+  require Logger
+
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.Web.WebhookController
   alias PhoenixKit.Settings
 
@@ -195,5 +200,67 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     }
 
     assert post_like_sns(JSON.encode!(message)).status == 400
+  end
+
+  describe "a notice for a message already holding an event of its type" do
+    setup do
+      {:ok, _} = Emails.enable_system()
+      {:ok, _} = Emails.set_ses_events(true)
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      message_id = "ses-dup-#{System.unique_integer([:positive])}"
+
+      {:ok, log} =
+        Log.create_log(%{
+          message_id: message_id,
+          aws_message_id: message_id,
+          to: "dup@example.com",
+          from: "sender@example.com",
+          provider: "aws_ses",
+          status: "sent"
+        })
+
+      %{message_id: message_id, log: log}
+    end
+
+    test "a redelivered notice is answered 200, not a crash", %{key: key, message_id: id} do
+      # The crash was in the arguments of a `Logger.info`, which are not
+      # evaluated below that level: log at :info, as production does.
+      level = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: level) end)
+
+      body = bounce_message(id, "Transient", "fb-1")
+
+      capture_log(fn ->
+        assert post_like_sns(JSON.encode!(notification(key, @topic, message: body))).status == 200
+        assert post_like_sns(JSON.encode!(notification(key, @topic, message: body))).status == 200
+      end)
+    end
+
+    test "a hard bounce after a soft one leaves the log hard-bounced",
+         %{key: key, message_id: id, log: log} do
+      soft = bounce_message(id, "Transient", "fb-soft")
+      hard = bounce_message(id, "Permanent", "fb-hard")
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: soft))).status == 200
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: hard))).status == 200
+
+      assert %Log{status: "hard_bounced"} = Log.get_log(log.uuid)
+    end
+  end
+
+  defp bounce_message(message_id, bounce_type, feedback_id) do
+    JSON.encode!(%{
+      "eventType" => "Bounce",
+      "mail" => %{"messageId" => message_id, "destination" => ["dup@example.com"]},
+      "bounce" => %{
+        "bounceType" => bounce_type,
+        "bounceSubType" => "General",
+        "feedbackId" => feedback_id,
+        "bouncedRecipients" => [%{"emailAddress" => "dup@example.com"}],
+        "timestamp" => DateTime.utc_now() |> DateTime.to_iso8601()
+      }
+    })
   end
 end

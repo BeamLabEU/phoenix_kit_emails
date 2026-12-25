@@ -493,6 +493,11 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         {:ok, :skipped} ->
           {:ok, :event_skipped}
 
+        # SNS delivers at least once: a notice already recorded is answered
+        # 200 like a new one, or SNS keeps retrying it.
+        {:ok, :duplicate_event} ->
+          {:ok, :event_duplicate}
+
         {:ok, event} ->
           Logger.info("Email webhook event processed successfully", %{
             event_type: event_data["eventType"],
