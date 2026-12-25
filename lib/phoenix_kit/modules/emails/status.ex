@@ -103,8 +103,9 @@ defmodule PhoenixKit.Modules.Emails.Status do
   defp default_integration do
     with uuid when is_binary(uuid) and uuid != "" <-
            PhoenixKit.Settings.get_setting("default_email_integration_uuid"),
-         # `:system`, as core's: a personal connection stored as the default
-         # is not what the site's mail goes through.
+         # `:system`: a personal connection stored as the default is not what
+         # the site's mail should go through (core's mailer scopes its check
+         # the same way from the release after 3.13).
          true <- PhoenixKit.Integrations.connected?(uuid, owner: :system),
          {:ok, integration} <- PhoenixKit.Integrations.get_integration_by_uuid(uuid, :system) do
       {:ok, uuid, present(integration[:name] || integration["name"])}

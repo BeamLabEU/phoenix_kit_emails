@@ -276,6 +276,27 @@ defmodule PhoenixKit.Modules.Emails.LogTemplateSourceTest do
       assert log.template_source == nil
       assert log.template_uuid == nil
     end
+
+    test "the test send goes out from core's sender, not from a default of its own" do
+      use_test_mailer()
+      # No Sender Identity saved: core falls back to the configured address.
+      _ = PhoenixKit.Settings.delete_setting("from_email")
+      previous = Application.get_env(:phoenix_kit, :from_email)
+      Application.put_env(:phoenix_kit, :from_email, "configured-sender@example.com")
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:phoenix_kit, :from_email, previous),
+          else: Application.delete_env(:phoenix_kit, :from_email)
+      end)
+
+      assert PhoenixKit.Mailer.get_from_email() == "configured-sender@example.com"
+
+      _ = Provider.send_test_tracking_email("recipient@example.com", nil)
+      log = Repo.one!(from(l in Log, where: l.template_name == "test_email"))
+
+      assert log.from =~ "configured-sender@example.com"
+    end
   end
 
   describe "the details page" do

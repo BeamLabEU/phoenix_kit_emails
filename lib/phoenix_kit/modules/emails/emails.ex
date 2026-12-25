@@ -3297,8 +3297,10 @@ defmodule PhoenixKit.Modules.Emails do
     # Mirrors PhoenixKit.Mailer's own (private) default_send_integration_uuid/0,
     # including its `connected?/1` gate — the same mirror
     # `PhoenixKit.Modules.Emails.Status` already keeps for the status card.
-    # `owner: :system`, as core's: a personal connection stored as the default
-    # is not what the site's mail goes through.
+    # `owner: :system`: a personal connection stored as the default is not what
+    # the site's mail should go through. Core's mailer scopes its own check the
+    # same way from the release after 3.13 (3.13 still sends through any
+    # owner's connection, so there the two differ for such a default).
     if Integrations.connected?(uuid, owner: :system) do
       provider =
         case Integrations.get_integration_by_uuid(uuid, :system) do
