@@ -273,15 +273,15 @@ msgstr ""
 msgid "Abuse"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:428
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:420
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:234
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:234
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:490
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:230
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:482
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:341
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:342
 #, elixir-autogen, elixir-format
@@ -293,8 +293,8 @@ msgstr ""
 msgid "Active Blocks"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:211
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:315
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:207
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:311
 #, elixir-autogen, elixir-format
 msgid "Active Only"
 msgstr ""
@@ -314,7 +314,7 @@ msgstr ""
 msgid "Active sender rate limits (%{count} emails)"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:366
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:362
 #, elixir-autogen, elixir-format
 msgid "Add Block"
 msgstr ""
@@ -329,8 +329,8 @@ msgstr ""
 msgid "Add to Blocklist"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:237
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:418
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:233
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:410
 #, elixir-autogen, elixir-format
 msgid "Added"
 msgstr ""
@@ -350,7 +350,7 @@ msgstr ""
 msgid "All Modules"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:273
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:269
 #, elixir-autogen, elixir-format
 msgid "All Reasons"
 msgstr ""
@@ -363,11 +363,6 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "All blocked email addresses"
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
-#, elixir-autogen, elixir-format
-msgid "Appear in your emails with \"TEST\" campaign"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:164
@@ -450,7 +445,7 @@ msgstr ""
 msgid "Category"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:190
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:186
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:193
 #, elixir-autogen, elixir-format
 msgid "Clear"
@@ -585,7 +580,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:59
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:65
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:404
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:396
 #, elixir-autogen, elixir-format
 msgid "Email Address"
 msgstr ""
@@ -610,7 +605,7 @@ msgstr ""
 msgid "Email Details %{uuid}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/details.html.heex:473
+#: lib/phoenix_kit/modules/emails/web/details.html.heex:478
 #, elixir-autogen, elixir-format
 msgid "Email Not Found"
 msgstr ""
@@ -717,8 +712,8 @@ msgstr ""
 msgid "Events Timeline"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:234
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:488
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:230
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:480
 #, elixir-autogen, elixir-format
 msgid "Expired"
 msgstr ""
@@ -728,7 +723,7 @@ msgstr ""
 msgid "Expired Today"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:425
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:417
 #, elixir-autogen, elixir-format
 msgid "Expires"
 msgstr ""
@@ -744,14 +739,14 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:378
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:370
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:38
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:331
 #, elixir-autogen, elixir-format
 msgid "Export CSV"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:187
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:183
 #, elixir-autogen, elixir-format
 msgid "Export Selected"
 msgstr ""
@@ -853,20 +848,15 @@ msgstr ""
 msgid "Import Blocklist from CSV"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:370
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:366
 #, elixir-autogen, elixir-format
 msgid "Import CSV"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:210
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:324
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:206
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:320
 #, elixir-autogen, elixir-format
 msgid "Include Expired"
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
-#, elixir-autogen, elixir-format
-msgid "Include trackable links for click testing"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:11
@@ -900,7 +890,7 @@ msgstr ""
 msgid "Loading analytics data..."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:202
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:198
 #, elixir-autogen, elixir-format
 msgid "Loading blocklist..."
 msgstr ""
@@ -971,7 +961,7 @@ msgstr ""
 msgid "Move old email data to AWS S3 for long-term cold storage"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:483
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:475
 #, elixir-autogen, elixir-format
 msgid "Never"
 msgstr ""
@@ -981,7 +971,7 @@ msgstr ""
 msgid "Newsletters"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:439
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:431
 #, elixir-autogen, elixir-format
 msgid "No blocked emails found"
 msgstr ""
@@ -1097,9 +1087,9 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:71
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:73
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:229
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:255
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:411
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:225
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:251
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:403
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr ""
@@ -1115,8 +1105,8 @@ msgstr ""
 msgid "Recipient"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:611
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:617
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:612
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:618
 #, elixir-autogen, elixir-format
 msgid "Recipient Email Address"
 msgstr ""
@@ -1126,7 +1116,7 @@ msgstr ""
 msgid "Recipient Limits"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:382
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:374
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:67
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:336
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:102
@@ -1218,8 +1208,8 @@ msgstr ""
 msgid "Save Email Headers"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:340
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:341
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:336
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:337
 #, elixir-autogen, elixir-format
 msgid "Search email..."
 msgstr ""
@@ -1229,7 +1219,7 @@ msgstr ""
 msgid "Select All"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:360
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:356
 #, elixir-autogen, elixir-format
 msgid "Select All on Page"
 msgstr ""
@@ -1244,13 +1234,13 @@ msgstr ""
 msgid "Send Test"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:594
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:595
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:667
 #, elixir-autogen, elixir-format
 msgid "Send Test Email"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:596
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:597
 #, elixir-autogen, elixir-format
 msgid "Send a test email to verify that email is working correctly. The test email will include test links."
 msgstr ""
@@ -1325,8 +1315,8 @@ msgstr ""
 msgid "Start Date"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:233
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:427
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:229
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:419
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:131
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:114
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:131
@@ -1384,17 +1374,17 @@ msgstr ""
 msgid "Template"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:641
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
 #, elixir-autogen, elixir-format
 msgid "Test email delivery management"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/details.html.heex:476
+#: lib/phoenix_kit/modules/emails/web/details.html.heex:481
 #, elixir-autogen, elixir-format
 msgid "The email with ID %{uuid} could not be found."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:638
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:639
 #, elixir-autogen, elixir-format
 msgid "This test email will:"
 msgstr ""
@@ -1452,14 +1442,14 @@ msgstr ""
 msgid "Transactional"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:443
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:435
 #, elixir-autogen, elixir-format
 msgid "Try adjusting your filters"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:391
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:498
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:501
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:383
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:490
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:493
 #, elixir-autogen, elixir-format
 msgid "Unblock"
 msgstr ""
@@ -1480,7 +1470,7 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:640
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:641
 #, elixir-autogen, elixir-format
 msgid "Verify AWS SES configuration (if enabled)"
 msgstr ""
@@ -1491,7 +1481,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/details.html.heex:457
+#: lib/phoenix_kit/modules/emails/web/details.html.heex:462
 #, elixir-autogen, elixir-format
 msgid "View all %{count} related emails"
 msgstr ""
@@ -1512,7 +1502,7 @@ msgstr ""
 msgid "Visibility Timeout"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:445
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:437
 #, elixir-autogen, elixir-format
 msgid "Your blocklist is empty"
 msgstr ""
@@ -1582,7 +1572,7 @@ msgstr ""
 msgid "Compression setting updated to %{days} days"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/queue.ex:318
+#: lib/phoenix_kit/modules/emails/web/queue.ex:319
 #, elixir-autogen, elixir-format
 msgid "Deleted %{success} of %{total} emails"
 msgstr ""
@@ -1622,7 +1612,7 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/blocklist.ex:123
 #: lib/phoenix_kit/modules/emails/web/details.ex:83
 #: lib/phoenix_kit/modules/emails/web/metrics.ex:91
-#: lib/phoenix_kit/modules/emails/web/queue.ex:81
+#: lib/phoenix_kit/modules/emails/web/queue.ex:82
 #, elixir-autogen, elixir-format
 msgid "Email is not enabled"
 msgstr ""
@@ -1637,7 +1627,7 @@ msgstr ""
 msgid "Email management is not enabled"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/queue.ex:115
+#: lib/phoenix_kit/modules/emails/web/queue.ex:116
 #, elixir-autogen, elixir-format
 msgid "Email queued for retry"
 msgstr ""
@@ -1668,7 +1658,7 @@ msgstr ""
 msgid "Failed to load email data"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/queue.ex:121
+#: lib/phoenix_kit/modules/emails/web/queue.ex:122
 #, elixir-autogen, elixir-format
 msgid "Failed to retry email: %{reason}"
 msgstr ""
@@ -1730,13 +1720,13 @@ msgstr ""
 msgid "Failed to update email sampling rate"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:386
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:364
 #, elixir-autogen, elixir-format
 msgid "Import failed: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:331
-#: lib/phoenix_kit/modules/emails/web/queue.ex:181
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:328
+#: lib/phoenix_kit/modules/emails/web/queue.ex:182
 #, elixir-autogen, elixir-format
 msgid "Invalid bulk action"
 msgstr ""
@@ -1773,12 +1763,12 @@ msgstr ""
 msgid "Please enter a valid number between 7 and 365"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:513
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:491
 #, elixir-autogen, elixir-format
 msgid "Removed %{success} of %{total} emails from blocklist"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/queue.ex:277
+#: lib/phoenix_kit/modules/emails/web/queue.ex:278
 #, elixir-autogen, elixir-format
 msgid "Retried %{success} of %{total} emails"
 msgstr ""
@@ -1793,7 +1783,7 @@ msgstr ""
 msgid "SQS visibility timeout updated to %{seconds} seconds"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:379
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:342
 #, elixir-autogen, elixir-format
 msgid "Successfully imported %{count} blocked emails"
 msgstr ""
@@ -1801,12 +1791,6 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/emails.ex:435
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:365
-#: lib/phoenix_kit/modules/emails/web/metrics.ex:191
-#, elixir-autogen, elixir-format
-msgid "Unsupported export format"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:332
@@ -1882,7 +1866,7 @@ msgstr ""
 msgid "Available Fields"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:350
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:346
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:300
 #, elixir-autogen, elixir-format
 msgid "Clear search"
@@ -1919,7 +1903,7 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1044
+#: lib/phoenix_kit/modules/emails/emails.ex:1069
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr ""
@@ -1944,7 +1928,7 @@ msgstr ""
 msgid "Email #%{uuid}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1038
+#: lib/phoenix_kit/modules/emails/emails.ex:1063
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr ""
@@ -1954,7 +1938,7 @@ msgstr ""
 msgid "Email not found"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:595
+#: lib/phoenix_kit/modules/emails/web/emails.ex:599
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr ""
@@ -1984,8 +1968,8 @@ msgstr ""
 msgid "Failed to update account polling"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:599
-#: lib/phoenix_kit/modules/emails/web/emails.ex:609
+#: lib/phoenix_kit/modules/emails/web/emails.ex:603
+#: lib/phoenix_kit/modules/emails/web/emails.ex:613
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr ""
@@ -1995,7 +1979,7 @@ msgstr ""
 msgid "Failed to update interval: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:652
+#: lib/phoenix_kit/modules/emails/web/emails.ex:656
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr ""
@@ -2103,7 +2087,7 @@ msgid "No message ID available to sync this email"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:616
+#: lib/phoenix_kit/modules/emails/web/emails.ex:620
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr ""
@@ -2141,7 +2125,7 @@ msgid "Provider Message ID"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:622
+#: lib/phoenix_kit/modules/emails/web/emails.ex:626
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr ""
@@ -2192,7 +2176,7 @@ msgstr ""
 msgid "State"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:647
+#: lib/phoenix_kit/modules/emails/web/emails.ex:651
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr ""
@@ -2782,7 +2766,7 @@ msgstr ""
 msgid "With this on, Amazon SES adds a tracking pixel to every message and rewrites every link through its own redirect address, the links of sign-in and password-reset mail included. Saving records the choice; Setup Infrastructure applies it in AWS, so run it after changing this. An account set up before this option existed tracks opens and clicks until the setup is run again."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:392
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:370
 #, elixir-autogen, elixir-format
 msgid "Invalid CSV format"
 msgstr ""
@@ -2821,4 +2805,14 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:89
 #, elixir-autogen, elixir-format
 msgid "Which Integrations connection signs mail sent by the static Amazon SES mailer configured in your app"
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
+#, elixir-autogen, elixir-format
+msgid "Appear in your emails with the template \"test_email\""
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:353
+#, elixir-autogen, elixir-format
+msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address or an expiry that is not a date)"
 msgstr ""
