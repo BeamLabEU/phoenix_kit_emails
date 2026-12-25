@@ -76,11 +76,38 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
 
       {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
 
+      # A static Amazon SES mailer too, which on its own shows the picker: so
+      # the refute below is down to the Default Integration.
+      static_ses_mailer()
+
       html = render_section()
 
       assert html =~ "Sending through the connection"
       assert html =~ "site-ses"
       refute html =~ "SES credentials for the static mailer"
+    end
+
+    test "the static Amazon SES mailer alone still gets the legacy picker" do
+      static_ses_mailer()
+
+      assert render_section() =~ "SES credentials for the static mailer"
+    end
+
+    test "no connection's credentials reach the component's assigns" do
+      {:ok, %{uuid: uuid}} = Integrations.add_connection("aws_ses", "site-ses")
+
+      {:ok, _} =
+        Integrations.save_setup(uuid, %{
+          "access_key" => "AKIAASSIGNTEST",
+          "secret_key" => "assign-test-secret",
+          "aws_region" => "eu-north-1"
+        })
+
+      {:ok, socket} = SesSection.update(%{id: "aws"}, bare_socket())
+
+      refute inspect(socket.assigns, limit: :infinity) =~ "assign-test-secret"
+      refute inspect(socket.assigns, limit: :infinity) =~ "AKIAASSIGNTEST"
+      assert [%{uuid: ^uuid, name: "site-ses"}] = socket.assigns.aws_ses_connections
     end
 
     test "one without working credentials is not named: core sends through the static mailer" do
@@ -328,6 +355,19 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
 
     {:ok, _} = Emails.set_sqs_queue_url("https://sqs.eu-north-1.amazonaws.com/1/q")
     uuid
+  end
+
+  defp static_ses_mailer do
+    previous = Application.fetch_env(:phoenix_kit, PhoenixKit.Mailer)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, value} -> Application.put_env(:phoenix_kit, PhoenixKit.Mailer, value)
+        :error -> Application.delete_env(:phoenix_kit, PhoenixKit.Mailer)
+      end
+    end)
+
+    Application.put_env(:phoenix_kit, PhoenixKit.Mailer, adapter: Swoosh.Adapters.AmazonSES)
   end
 
   defp render_section(assigns \\ %{}) do

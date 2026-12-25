@@ -56,7 +56,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
         # globals for an install that has not moved to per-account tracking.
         |> assign(:legacy_credentials?, legacy_credentials?())
         |> assign(:core_send_connection, core_send_connection())
-        |> assign(:aws_ses_connections, Integrations.list_connections("aws_ses"))
+        |> assign(:aws_ses_connections, ses_connections())
         |> assign(
           :selected_aws_integration_uuid,
           Settings.get_setting("emails_aws_integration_uuid", "")
@@ -281,7 +281,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
     # Reads the connection list itself rather than trusting an assign: this
     # runs from every write handler, and one of them (assign_aws_integration)
     # is reachable on a socket that never went through update/2.
-    connections = Integrations.list_connections("aws_ses")
+    connections = ses_connections()
     assigned = MapSet.new(Emails.list_aws_tracking_integration_uuids())
     active = MapSet.new(AwsIntegrations.active_integration_uuids())
 
@@ -324,6 +324,15 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
       :unassigned_connections,
       Enum.reject(connections, &MapSet.member?(assigned, &1.uuid))
     )
+  end
+
+  # The site's SES connections as the panel needs them: uuid and name only.
+  # `list_connections/1` returns each row's decrypted `data` (access key and
+  # secret), which has no business in a LiveView's assigns.
+  defp ses_connections do
+    "aws_ses"
+    |> Integrations.list_connections()
+    |> Enum.map(&Map.take(&1, [:uuid, :name]))
   end
 
   # Whether that queue is being polled and, when it is not, WHY — one read of
