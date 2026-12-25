@@ -239,6 +239,21 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
       end)
     end
 
+    test "a duplicate hard bounce does not move a complaint log", %{
+      key: key,
+      message_id: id,
+      log: log
+    } do
+      soft = bounce_message(id, "Transient", "fb-soft")
+      hard = bounce_message(id, "Permanent", "fb-hard")
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: soft))).status == 200
+      {:ok, _} = Log.update_log(Log.get_log(log.uuid), %{status: "complaint"})
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: hard))).status == 200
+
+      assert %Log{status: "complaint"} = Log.get_log(log.uuid)
+    end
+
     test "a hard bounce after a soft one leaves the log hard-bounced",
          %{key: key, message_id: id, log: log} do
       soft = bounce_message(id, "Transient", "fb-soft")

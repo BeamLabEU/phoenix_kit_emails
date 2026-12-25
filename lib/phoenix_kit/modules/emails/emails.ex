@@ -2880,15 +2880,18 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
-  defp maybe_upgrade_to_hard_bounce(%Log{status: "hard_bounced"}, _webhook_data), do: :ok
-
-  defp maybe_upgrade_to_hard_bounce(email_log, webhook_data) do
-    if get_in(webhook_data, ["bounce", "bounceType"]) == "Permanent" do
-      Log.update_log(email_log, %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()})
-    end
-
+  # Only from a bounce status: a log already at complaint (or any other
+  # status) keeps it.
+  defp maybe_upgrade_to_hard_bounce(
+         %Log{status: status} = email_log,
+         %{"bounce" => %{"bounceType" => "Permanent"}}
+       )
+       when status in ["soft_bounced", "bounced"] do
+    Log.update_log(email_log, %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()})
     :ok
   end
+
+  defp maybe_upgrade_to_hard_bounce(_email_log, _webhook_data), do: :ok
 
   # Update email log status based on event type
   defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
