@@ -32,7 +32,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   - **An active account with no `aws_tracking:` entry of its own** —
     inherits the global `aws_sqs_queue_url`, but only when the globals can
     be attributed to it unambiguously: it is the account
-    `emails_aws_integration_uuid` selects, or it is the only active account.
+    `emails_aws_integration_uuid` selects, or it is the only account an
+    enabled SendProfile points at (core's Default Integration is polled
+    through its own entry and never claims the globals).
     With two-plus unattributed accounts the globals describe one queue and
     nothing says whose, so those accounts are skipped (and logged) until
     the operator configures them per-account, rather than having several
@@ -323,7 +325,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
         legacy_accounts()
 
       uuids ->
-        case Enum.flat_map(uuids, &account_for(&1, uuids)) do
+        claimants = AwsIntegrations.send_profile_integration_uuids()
+
+        case Enum.flat_map(uuids, &account_for(&1, claimants)) do
           # Nothing attributable YET. This is the shape an upgrade lands in
           # when two or more `aws_ses` SendProfiles are active and none of
           # them is the account `emails_aws_integration_uuid` selects: no
@@ -354,9 +358,11 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
         []
 
       uuids ->
+        claimants = AwsIntegrations.send_profile_integration_uuids()
+
         configured =
           uuids
-          |> Enum.flat_map(&account_for(&1, uuids))
+          |> Enum.flat_map(&account_for(&1, claimants))
           |> MapSet.new(& &1.integration_uuid)
 
         Enum.reject(uuids, &MapSet.member?(configured, &1))
@@ -414,9 +420,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
     end
   end
 
-  defp account_for(uuid, active_uuids) do
+  defp account_for(uuid, legacy_claimants) do
     tracking = Emails.get_aws_tracking(uuid)
-    inherits_legacy? = legacy_attributable?(uuid, active_uuids)
+    inherits_legacy? = legacy_attributable?(uuid, legacy_claimants)
 
     queue_url =
       (tracking && tracking.queue_url) || (inherits_legacy? && Emails.get_sqs_queue_url()) || nil
@@ -450,10 +456,18 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   #
   # An explicit selection is an answer, so it is THE answer; only when there is
   # no selection does "the only active account" get to claim the globals.
-  defp legacy_attributable?(uuid, active_uuids) do
+  #
+  # "The only active account" means the only one an enabled SendProfile points
+  # at. Core's Default Integration is polled as an account too, but through its
+  # own tracking row: were it counted here, a site polling its global queue
+  # with the global keys (no SendProfile) would switch to the default
+  # connection's keys the day it upgraded, and a site with one SendProfile and
+  # another connection as the default would lose the account its queue was
+  # attributed to. Both keep what they polled with.
+  defp legacy_attributable?(uuid, legacy_claimants) do
     case Emails.selected_aws_integration_uuid() do
       selected when is_binary(selected) -> uuid == selected
-      _ -> match?([_single], active_uuids)
+      _ -> legacy_claimants == [uuid]
     end
   end
 

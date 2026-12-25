@@ -13,6 +13,7 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
   """
   use PhoenixKitEmails.DataCase, async: false
 
+  alias PhoenixKit.Email.SendProfiles
   alias PhoenixKit.Integrations
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.AwsIntegrations
@@ -93,6 +94,66 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
 
       assert Emails.default_send_attribution() == nil
       assert %{transport: %{kind: :static}} = Status.summary()
+    end
+  end
+
+  describe "the legacy global queue and core's default send connection" do
+    @legacy_queue "https://sqs.eu-north-1.amazonaws.com/123456789012/legacy"
+
+    defp ses_profile(uuid) do
+      {:ok, _} =
+        SendProfiles.create_send_profile(%{
+          name: "SES profile #{System.unique_integer([:positive])}",
+          integration_uuid: uuid,
+          provider_kind: "aws_ses",
+          from_email: "sender@example.com",
+          enabled: true
+        })
+
+      uuid
+    end
+
+    test "a default with no SendProfile does not take the global queue over" do
+      # The upgrade of a site polling its global queue with the global keys:
+      # it must go on signing with those, not with the default connection's.
+      {:ok, _} = Emails.set_sqs_queue_url(@legacy_queue)
+      uuid = connection("aws_ses")
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      assert AwsIntegrations.active_integration_uuids() == [uuid]
+
+      assert [%{integration_uuid: nil, queue_url: @legacy_queue}] =
+               SQSPollingJob.configured_accounts()
+    end
+
+    test "the only SendProfile's account keeps the global queue beside another default" do
+      {:ok, _} = Emails.set_sqs_queue_url(@legacy_queue)
+      profile_account = ses_profile(connection("aws_ses"))
+      default = connection("aws_ses")
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", default)
+
+      assert Enum.sort(AwsIntegrations.active_integration_uuids()) ==
+               Enum.sort([profile_account, default])
+
+      assert [%{integration_uuid: ^profile_account, queue_url: @legacy_queue}] =
+               SQSPollingJob.configured_accounts()
+    end
+
+    test "the default is polled beside it once it has a queue of its own" do
+      {:ok, _} = Emails.set_sqs_queue_url(@legacy_queue)
+      profile_account = ses_profile(connection("aws_ses"))
+      default = connection("aws_ses")
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", default)
+      own = "https://sqs.eu-north-1.amazonaws.com/123456789012/default-events"
+      {:ok, _} = Emails.set_aws_tracking(default, %{"queue_url" => own})
+
+      accounts = SQSPollingJob.configured_accounts()
+
+      assert %{queue_url: @legacy_queue} =
+               Enum.find(accounts, &(&1.integration_uuid == profile_account))
+
+      assert %{queue_url: ^own, inherits_legacy?: false} =
+               Enum.find(accounts, &(&1.integration_uuid == default))
     end
   end
 

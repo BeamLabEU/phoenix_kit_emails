@@ -27,8 +27,10 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
 
   @doc """
   Every distinct `integration_uuid` referenced by an enabled `aws_ses`
-  SendProfile. Multiple profiles can share one integration/AWS account —
-  deduplicated so callers don't poll the same queue twice per cycle.
+  SendProfile, plus core's default send connection when it is one (see
+  `default_send_integration_uuid/0`). Multiple profiles can share one
+  integration/AWS account — deduplicated so callers don't poll the same queue
+  twice per cycle.
 
   ## Examples
 
@@ -37,10 +39,25 @@ defmodule PhoenixKit.Modules.Emails.AwsIntegrations do
   """
   @spec active_integration_uuids() :: [String.t()]
   def active_integration_uuids do
+    send_profile_integration_uuids()
+    |> Kernel.++(List.wrap(default_send_integration_uuid()))
+    |> Enum.uniq()
+  end
+
+  @doc """
+  The accounts an enabled `aws_ses` SendProfile points at: `active_integration_uuids/0`
+  without core's default send connection.
+
+  The poller hands the legacy global queue (and the global credentials) to the
+  only account of THIS list, never to one that is active through the Default
+  Integration alone: counting the default there would change which keys an
+  install that already polls signs with (see `SQSPollingJob.configured_accounts/0`).
+  """
+  @spec send_profile_integration_uuids() :: [String.t()]
+  def send_profile_integration_uuids do
     SendProfiles.list_send_profiles()
     |> Enum.filter(&active_ses_profile?/1)
     |> Enum.map(& &1.integration_uuid)
-    |> Kernel.++(List.wrap(default_send_integration_uuid()))
     |> Enum.uniq()
   end
 
