@@ -2166,11 +2166,6 @@ msgstr "Taaskäivita"
 msgid "Running normally."
 msgstr "Töötab normaalselt."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:107
-#, elixir-autogen, elixir-format
-msgid "SES credentials source"
-msgstr "SES mandaatide allikas"
-
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:267
 #, elixir-autogen, elixir-format
 msgid "SES credentials source updated"
@@ -2232,7 +2227,7 @@ msgstr "Ühenda sobiv integratsioon ja veendu, et pakkujaspetsiifiline sündmust
 msgid "%{logged} logged · %{sent} sent · %{failed} failed · %{queued} queued"
 msgstr "%{logged} logitud · %{sent} saadetud · %{failed} ebaõnnestunud · %{queued} järjekorras"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:518
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:527
 #, elixir-autogen, elixir-format
 msgid "AWS setup failed at step %{step}: %{reason}"
 msgstr "AWS seadistamine ebaõnnestus sammul %{step}: %{reason}"
@@ -2363,7 +2358,7 @@ msgstr "Saatmisjärjekorra sätte uuendamine ebaõnnestus"
 msgid "Hand outgoing mail to the :emails Oban queue instead of sending it on the request. Requires `emails: N` in the host application's Oban queues; without it mail is sent immediately."
 msgstr "Anna väljuvad kirjad Obani :emails järjekorda selle asemel, et saata need kohe päringu käigus. Nõuab `emails: N` hostrakenduse Obani järjekordades; ilma selleta saadetakse kiri kohe."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:491
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:500
 #, elixir-autogen, elixir-format
 msgid "Infrastructure created but the settings could not be saved"
 msgstr "Taristu loodud, kuid seadeid ei õnnestunud salvestada"
@@ -2523,12 +2518,12 @@ msgstr "Järjekord on sees, kuid selles rakenduses ei ole seadistatud :emails Ob
 msgid "These accounts send mail but have no SQS queue configured here, so their delivery events are not being collected: %{names}. Add each one below and run Setup Infrastructure. Until then, only the single global queue is polled."
 msgstr "Need kontod saadavad kirju, kuid neile ei ole siin SQS järjekorda seadistatud, mistõttu nende kohaletoimetamise sündmusi ei koguta: %{names}. Lisa kõik allpool ja käivita „Loo taristu“. Seni küsitletakse ainult ühte ühist järjekorda."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:500
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:509
 #, elixir-autogen, elixir-format
 msgid "This connection has no AWS credentials — add them in Settings → Integrations"
 msgstr "Sellel ühendusel pole AWS mandaate — lisa need Settings → Integrations all"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:508
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:517
 #, elixir-autogen, elixir-format
 msgid "This connection has no AWS region — set it in Settings → Integrations before creating infrastructure"
 msgstr "Sellel ühendusel pole AWS piirkonda — määra see Settings → Integrations all enne taristu loomist"
@@ -2597,7 +2592,7 @@ msgstr ""
 "Kõik saatjad jagavad üht ja sama järjekorda. Et igal Amazon SES kontol oleks "
 "oma järjekord, lisa konto allpool ja käivita „Loo taristu“."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:361
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:370
 #, elixir-autogen, elixir-format
 msgid "Polling the legacy global queue: %{url}"
 msgstr "Küsitletakse vana ühist järjekorda: %{url}"
@@ -2607,27 +2602,27 @@ msgstr "Küsitletakse vana ühist järjekorda: %{url}"
 msgid "Add an Amazon SES account to event tracking"
 msgstr "Lisa Amazon SES-i konto sündmuste jälgimisse"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:369
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:378
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured, but SES event tracking is off: %{url}"
 msgstr "Seadistatud on üks ühine järjekord, kuid SES-i sündmuste jälgimine on välja lülitatud: %{url}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:391
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:400
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured, but no enabled send profile uses Amazon SES: %{url}"
 msgstr "Seadistatud on üks ühine järjekord, kuid ükski sisselülitatud saatmisprofiil ei kasuta Amazon SES-i: %{url}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:373
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:382
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured; switch Tracking on in the row above to poll it: %{url}"
 msgstr "Seadistatud on üks ühine järjekord; selle küsitlemiseks lülita ülal olevas reas sisse „Jälgimine“: %{url}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:365
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:374
 #, elixir-autogen, elixir-format
 msgid "One global queue is configured, but the email system is off: %{url}"
 msgstr "Seadistatud on üks ühine järjekord, kuid e-posti süsteem on välja lülitatud: %{url}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:384
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:393
 #, elixir-autogen, elixir-format
 msgid "This queue is no longer configured — reload the page to see the current setup: %{url}"
 msgstr "See järjekord ei ole enam seadistatud — värskenda lehte, et näha praegust seadistust: %{url}"
@@ -2759,17 +2754,17 @@ msgstr "SES-i sündmuste töötlemine on keelatud"
 msgid "Failed to update SES event processing"
 msgstr "SES-i sündmuste töötlemise muutmine ebaõnnestus"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:548
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:557
 #, elixir-autogen, elixir-format
 msgid "AWS infrastructure created for this account. You can now replace the setup policy on the key with the running policy shown with the account."
 msgstr "AWS-i taristu on selle konto jaoks loodud. Nüüd võid võtme seadistuspoliitika asendada konto juures näidatud tööpoliitikaga."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:576
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:585
 #, elixir-autogen, elixir-format
 msgid "Attach the setup policy before Setup Infrastructure. Once it has succeeded, replace it with the running policy. The key needs nothing else."
 msgstr "Lisa seadistuspoliitika enne nupu „Loo taristu“ vajutamist. Kui see on õnnestunud, asenda see tööpoliitikaga. Võti ei vaja midagi muud."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:573
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:582
 #, elixir-autogen, elixir-format
 msgid "IAM policies for this account's key"
 msgstr "Selle konto võtme IAM-poliitikad"
@@ -2810,6 +2805,7 @@ msgid "Chosen in Settings → Emails Transactional → Default Integration; the 
 msgstr "Valitud jaotises Seaded → Tehingukirjad → Vaikimisi integratsioon; staatilist postisaatjat ei kasutata."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:87
+#: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:107
 #, elixir-autogen, elixir-format
 msgid "SES credentials for the static mailer"
 msgstr "Staatilise postisaatja SES-i mandaadid"

@@ -104,7 +104,7 @@
           prompt={gettext("— not assigned —")}
           options={Enum.map(@aws_ses_connections, &{&1.name, &1.uuid})}
           class="focus:select-primary"
-          aria-label={gettext("SES credentials source")}
+          aria-label={gettext("SES credentials for the static mailer")}
         />
       </div>
       <.button type="submit" variant="primary" size="sm">{gettext("Assign")}</.button>
