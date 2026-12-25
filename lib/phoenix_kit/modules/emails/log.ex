@@ -177,15 +177,18 @@ defmodule PhoenixKit.Modules.Emails.Log do
   # Every status a bounce leaves on a log.
   @bounced_statuses ["bounced", "hard_bounced", "soft_bounced"]
 
+  # The statuses a delivery notice moves on from.
+  @pre_delivery_statuses ["queued", "sent", "delayed"]
+
   @primary_key {:uuid, UUIDv7, autogenerate: true}
 
-  @type t :: %__MODULE__{}
-
-  schema "phoenix_kit_email_logs" do
   @doc "Every status a bounce leaves on a log."
   @spec bounced_statuses() :: [String.t()]
   def bounced_statuses, do: @bounced_statuses
 
+  @type t :: %__MODULE__{}
+
+  schema "phoenix_kit_email_logs" do
     field(:message_id, :string)
     field(:aws_message_id, :string)
     field(:to, :string)
@@ -617,13 +620,28 @@ defmodule PhoenixKit.Modules.Emails.Log do
       {:ok, %PhoenixKit.Modules.Emails.Log{}}
   """
   def mark_as_delivered(%__MODULE__{} = email_log, delivered_at \\ nil) do
-    delivered_at = delivered_at || UtilsDate.utc_now()
-
-    update_log(email_log, %{
-      status: "delivered",
-      delivered_at: delivered_at
-    })
+    update_log(email_log, delivery_changes(email_log, delivered_at || UtilsDate.utc_now()))
   end
+
+  @doc """
+  The changes a delivery notice makes to a log.
+
+  A log moves to "delivered" only from a status that precedes delivery
+  (#{Enum.join(@pre_delivery_statuses, ", ")}). A notice that arrives late or
+  again (an SQS redelivery, Brevo's re-read of yesterday's events) finds the
+  log already at opened, clicked, complaint or a bounce, and must not take it
+  back to "delivered": it then only fills `delivered_at` when that is empty.
+  """
+  @spec delivery_changes(t(), DateTime.t()) :: map()
+  def delivery_changes(%__MODULE__{status: status}, delivered_at)
+      when status in @pre_delivery_statuses do
+    %{status: "delivered", delivered_at: delivered_at}
+  end
+
+  def delivery_changes(%__MODULE__{delivered_at: nil}, delivered_at),
+    do: %{delivered_at: delivered_at}
+
+  def delivery_changes(%__MODULE__{}, _delivered_at), do: %{}
 
   @doc """
   Marks an email as bounced with type and reason.
@@ -1218,6 +1236,11 @@ defmodule PhoenixKit.Modules.Emails.Log do
       {:to_date, to_date}, query ->
         where(query, [log: l], l.sent_at <= ^to_date)
 
+      # When a send failed: `failed_at`, or `inserted_at` for a failed row
+      # without one.
+      {:failed_since, %DateTime{} = since}, query ->
+        where(query, [log: l], coalesce(l.failed_at, l.inserted_at) >= ^since)
+
       {:recipient, email}, query when is_binary(email) ->
         where(query, [log: l], ilike(l.to, ^"%#{email}%"))
 
@@ -1236,11 +1259,6 @@ defmodule PhoenixKit.Modules.Emails.Log do
         where(query, [log: l], l.user_uuid == ^user_uuid)
 
       _other, query ->
-      # When a send failed: `failed_at`, or `inserted_at` for a failed row
-      # without one.
-      {:failed_since, %DateTime{} = since}, query ->
-        where(query, [log: l], coalesce(l.failed_at, l.inserted_at) >= ^since)
-
         query
     end)
   end
@@ -1349,6 +1367,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
           count(
             fragment("CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 END", l.status)
           ),
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
+          ),
         opened: count(fragment("CASE WHEN ? IN ('opened', 'clicked') THEN 1 END", l.status)),
         clicked: count(fragment("CASE WHEN ? = 'clicked' THEN 1 END", l.status))
       }
@@ -1367,13 +1392,6 @@ defmodule PhoenixKit.Modules.Emails.Log do
 
     first_avg = calculate_average_engagement(first_half)
     second_avg = calculate_average_engagement(second_half)
-        bounced:
-          count(
-            fragment(
-              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
-              l.status
-            )
-          ),
 
     diff = second_avg - first_avg
 

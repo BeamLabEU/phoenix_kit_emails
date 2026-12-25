@@ -2925,36 +2925,96 @@ defmodule PhoenixKit.Modules.Emails do
 
   defp maybe_upgrade_to_hard_bounce(_email_log, _webhook_data), do: :ok
 
-  # Update email log status based on event type
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "delivery"
-       }) do
-    Log.mark_as_delivered(email_log)
+  # Update email log status based on event type. The event row is already
+  # stored (`Event.create_from_ses_webhook/2`), so these change the log only,
+  # by the rules of the SQS path (`SQSProcessor`): going through
+  # `Log.mark_as_opened/2` or `mark_as_clicked/3` here stored every open and
+  # click a second time, at the time of processing.
+  defp update_log_status_from_event(email_log, %Event{event_type: "delivery"} = event) do
+    Log.mark_as_delivered(email_log, event.occurred_at)
   end
 
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
+  defp update_log_status_from_event(email_log, %Event{
          event_type: "bounce",
          bounce_type: bounce_type
        }) do
     Log.mark_as_bounced(email_log, bounce_type)
   end
 
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "open"
-       }) do
-    Log.mark_as_opened(email_log)
+  # Opened only from a status that precedes it; the first open's time is kept
+  # either way.
+  defp update_log_status_from_event(email_log, %Event{event_type: "open"} = event) do
+    changes = if email_log.status in ["sent", "delivered"], do: %{status: "opened"}, else: %{}
+    Log.update_log(email_log, put_first(changes, :opened_at, email_log.opened_at, event))
   end
 
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "click",
-         link_url: url
-       }) do
-    Log.mark_as_clicked(email_log, url)
+  defp update_log_status_from_event(email_log, %Event{event_type: "click"} = event) do
+    changes =
+      if email_log.status in ["sent", "delivered", "opened"],
+        do: %{status: "clicked"},
+        else: %{}
+
+    Log.update_log(email_log, put_first(changes, :clicked_at, email_log.clicked_at, event))
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "complaint"} = event) do
+    Log.update_log(email_log, %{
+      status: "complaint",
+      complained_at: event.occurred_at,
+      error_message: "Spam complaint: #{event.complaint_type || "unknown"}"
+    })
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "reject"} = event) do
+    reason = webhook_field(event, "reject", "reason") || "unknown"
+
+    Log.update_log(email_log, %{
+      status: "rejected",
+      rejected_at: event.occurred_at,
+      error_message: "Email rejected by SES: #{reason}"
+    })
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "rendering_failure"} = event) do
+    error = webhook_field(event, "failure", "errorMessage") || "unknown error"
+
+    message =
+      case webhook_field(event, "failure", "templateName") do
+        nil -> "Template rendering failed: #{error}"
+        template -> "Template rendering failed: #{error} (template: #{template})"
+      end
+
+    Log.update_log(email_log, %{
+      status: "failed",
+      failed_at: event.occurred_at,
+      error_message: message
+    })
+  end
+
+  # A delay says nothing new about a mail that has since arrived or bounced.
+  defp update_log_status_from_event(email_log, %Event{event_type: "delivery_delay"} = event) do
+    if email_log.status in ["queued", "sent", "delayed"] do
+      Log.update_log(email_log, %{status: "delayed", delayed_at: event.occurred_at})
+    else
+      Log.update_log(email_log, %{delayed_at: event.occurred_at})
+    end
   end
 
   defp update_log_status_from_event(_email_log, _event) do
     # No status update needed for other event types
     :ok
+  end
+
+  defp put_first(changes, field, nil, %Event{occurred_at: at}), do: Map.put(changes, field, at)
+  defp put_first(changes, _field, _already_set, _event), do: changes
+
+  # A string field of one section of the stored webhook document; nil when the
+  # section is not a map or the field is not a string.
+  defp webhook_field(%Event{event_data: data}, section, key) do
+    case data do
+      %{^section => %{^key => value}} when is_binary(value) -> value
+      _ -> nil
+    end
   end
 
   # Get compression setting

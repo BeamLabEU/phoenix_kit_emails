@@ -465,17 +465,18 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
       {:ok, log} ->
         # Update headers if empty
         update_log_headers_if_empty(log, mail_data)
-        # Update status to delivered
-        update_attrs = %{
-          status: "delivered",
-          delivered_at: parse_timestamp(delivery_timestamp)
-        }
+        # To "delivered" only from a status that precedes it: a late or
+        # repeated notice must not take an opened, complained or bounced log
+        # back (the open and click handlers guard the same way).
+        update_attrs = Log.delivery_changes(log, parse_timestamp(delivery_timestamp))
 
         case Log.update_log(log, update_attrs) do
           {:ok, updated_log} ->
-            # Create event record
-            create_delivery_event(updated_log, delivery_data)
-            maybe_update_newsletters_delivery(message_id, "Delivery", updated_log.delivered_at)
+            # Create event record. A newsletter broadcast's counter moves only
+            # with a notice recorded now, not with one seen before.
+            if new_event?(create_delivery_event(updated_log, delivery_data)) do
+              maybe_update_newsletters_delivery(message_id, "Delivery", updated_log.delivered_at)
+            end
 
             Logger.info("Email delivered", %{
               log_uuid: updated_log.uuid,
@@ -566,7 +567,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         nil
       )
 
-    if match?({:ok, _}, result) do
+    # Not for a notice of a bounce already recorded: the broadcast's counter
+    # is a bare increment.
+    if match?({:ok, %{event_recorded: true}}, result) do
       maybe_update_newsletters_delivery(message_id, "Bounce", UtilsDate.utc_now())
     end
 
@@ -768,9 +771,17 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
         case Log.update_log(log, status_update) do
           {:ok, updated_log} ->
-            # Create event record
-            create_open_event(updated_log, open_data, open_timestamp)
-            maybe_update_newsletters_delivery(message_id, "Open", parse_timestamp(open_timestamp))
+            # Create event record. A broadcast counts a recipient's first
+            # open only, and not a notice seen before.
+            created = create_open_event(updated_log, open_data, open_timestamp)
+
+            if is_nil(log.opened_at) and new_event?(created) do
+              maybe_update_newsletters_delivery(
+                message_id,
+                "Open",
+                parse_timestamp(open_timestamp)
+              )
+            end
 
             {:ok, %{type: "open", log_uuid: updated_log.uuid, updated: true}}
 
@@ -1183,14 +1194,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
          extra_log_data,
          placeholder_opts
        ) do
-    Logger.warning(
-      "#{event_type} event for unknown email - attempting to create placeholder log",
-      %{message_id: message_id}
-    )
-
-    case create_placeholder_log_from_event(
+    case create_placeholder_if_enabled(
            placeholder_opts[:event_data],
-           placeholder_opts[:status]
+           placeholder_opts[:status],
+           event_type,
+           message_id
          ) do
       {:ok, log} ->
         case Log.update_log(log, update_attrs) do
@@ -1219,6 +1227,10 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason}
         end
 
+      {:error, :placeholder_logs_disabled} ->
+        Logger.warning("#{event_type} event for unknown email", %{message_id: message_id})
+        {:error, :email_log_not_found}
+
       {:error, reason} ->
         Logger.error("Failed to create placeholder log for #{event_type} event", %{
           message_id: message_id,
@@ -1240,16 +1252,23 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
        ) do
     case Log.update_log(log, update_attrs) do
       {:ok, updated_log} ->
-        handle_event_creation(
-          updated_log,
-          event_data,
-          event_type,
-          create_event_fn,
-          message_id,
-          extra_log_data
-        )
+        event_recorded =
+          handle_event_creation(
+            updated_log,
+            event_data,
+            event_type,
+            create_event_fn,
+            message_id,
+            extra_log_data
+          )
 
-        {:ok, %{type: event_type, log_uuid: updated_log.uuid, updated: true}}
+        {:ok,
+         %{
+           type: event_type,
+           log_uuid: updated_log.uuid,
+           updated: true,
+           event_recorded: event_recorded
+         }}
 
       {:error, reason} ->
         Logger.error("Failed to update #{event_type} status", %{
@@ -1279,7 +1298,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           Map.merge(%{log_uuid: log.uuid, message_id: message_id}, extra_log_data)
         )
 
-      {:ok, _event} ->
+        false
+
+      {:ok, %Event{}} ->
         log_level = if event_type in ["rendering_failure"], do: :error, else: :info
 
         Logger.log(
@@ -1288,13 +1309,26 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           Map.merge(%{log_uuid: log.uuid, message_id: message_id}, extra_log_data)
         )
 
+        true
+
+      # Events are not being recorded (the setting is off).
+      {:ok, _not_recorded} ->
+        false
+
       {:error, reason} ->
         Logger.error("Failed to create #{event_type} event", %{
           log_uuid: log.uuid,
           reason: inspect(reason)
         })
+
+        false
     end
   end
+
+  # Whether a `create_*_event` call stored a row now (as opposed to finding
+  # the notice already recorded, or failing).
+  defp new_event?({:ok, %Event{}}), do: true
+  defp new_event?(_result), do: false
 
   ## --- Helper Functions ---
 
@@ -1616,10 +1650,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   # Creates placeholder email log from event data for cases
   # when we receive events without a pre-created log
   # `email_create_placeholder_logs` gates every placeholder creation. The
-  # delivery_delay and subscription paths used to call
-  # `create_placeholder_log_from_event/2` directly, so they created placeholder
-  # logs even with the setting off (the default) — the exact behavior the
-  # setting exists to suppress. Route every path through here instead.
+  # delivery_delay and subscription paths, and then the complaint, reject and
+  # rendering-failure ones, used to call `create_placeholder_log_from_event/2`
+  # directly, so they created placeholder logs even with the setting off (the
+  # default) — the exact behavior the setting exists to suppress. Route every
+  # path through here instead.
   defp create_placeholder_if_enabled(event_data, status, event_type, message_id) do
     if Emails.placeholder_logs_enabled?() do
       create_placeholder_log_from_event(event_data, status)
