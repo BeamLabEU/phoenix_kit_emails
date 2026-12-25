@@ -11,6 +11,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
   use PhoenixKitEmails.DataCase, async: false
 
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.SQSProcessor
@@ -258,13 +259,29 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
       assert {:ok, _} = SQSProcessor.process_email_event(soft)
       refute RateLimiter.is_blocked?("soft-then-hard@example.com")
 
+      # Same timestamp as the soft one: the feedbackId alone tells them apart.
       hard =
         bounce_event("Permanent", recipients, message_id)
         |> put_in(["bounce", "feedbackId"], "feedback-hard")
-        |> put_in(["bounce", "timestamp"], "2026-07-12T11:00:00.000Z")
 
       SQSProcessor.process_email_event(hard)
       assert RateLimiter.is_blocked?("soft-then-hard@example.com")
+    end
+
+    test "a hard bounce after a soft one with no feedbackId and the same timestamp blocklists" do
+      # Brevo's normalized bounces carry a timestamp (to the second) and a
+      # bounceType, never a feedbackId.
+      message_id = unique_message_id()
+      create_log_for(message_id, "brevo-soft-hard@example.com")
+      recipients = [%{"emailAddress" => "brevo-soft-hard@example.com"}]
+
+      assert {:ok, _} =
+               SQSProcessor.process_email_event(bounce_event("Transient", recipients, message_id))
+
+      refute RateLimiter.is_blocked?("brevo-soft-hard@example.com")
+
+      SQSProcessor.process_email_event(bounce_event("Permanent", recipients, message_id))
+      assert RateLimiter.is_blocked?("brevo-soft-hard@example.com")
     end
 
     test "a redelivered notice with the same feedbackId is still a replay" do
@@ -284,13 +301,16 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
 
     test "a complaint whose feedback type is not a string does not raise" do
       message_id = unique_message_id()
-      create_log_for(message_id, "odd-type@example.com")
+      log = create_log_for(message_id, "odd-type@example.com")
 
       event =
         complaint_event([%{"emailAddress" => "odd-type@example.com"}], message_id)
         |> put_in(["complaint", "complaintFeedbackType"], %{"unexpected" => true})
 
       assert {:ok, _} = SQSProcessor.process_email_event(event)
+      # The event row is written (a map in `complaint_type` failed its
+      # changeset, which the processor logs and swallows).
+      assert Event.event_exists?(log.uuid, "complaint")
     end
 
     test "a first complaint still blocks when another event type is already recorded" do

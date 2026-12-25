@@ -655,17 +655,31 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
   @doc false
   def same_notice?(recorded, payload) when is_map(recorded) and is_map(payload) do
-    # The first key both sides carry decides, either way (`Enum.find_value/3`
-    # would skip a `false` and fall through to the default).
-    Enum.reduce_while(["feedbackId", "timestamp"], true, fn key, default ->
-      case {recorded[key], payload[key]} do
-        {a, b} when is_binary(a) and is_binary(b) -> {:halt, a == b}
-        _ -> {:cont, default}
-      end
-    end)
+    # A different bounce type is a different notice whatever else matches: a
+    # Brevo soft bounce and hard bounce carry no feedbackId and can share a
+    # timestamp to the second.
+    if differs?(recorded, payload, "bounceType") do
+      false
+    else
+      # The first key both sides carry decides, either way (`Enum.find_value/3`
+      # would skip a `false` and fall through to the default).
+      Enum.reduce_while(["feedbackId", "timestamp"], true, fn key, default ->
+        case {recorded[key], payload[key]} do
+          {a, b} when is_binary(a) and is_binary(b) -> {:halt, a == b}
+          _ -> {:cont, default}
+        end
+      end)
+    end
   end
 
   def same_notice?(_recorded, _payload), do: true
+
+  defp differs?(recorded, payload, key) do
+    case {recorded[key], payload[key]} do
+      {a, b} when is_binary(a) and is_binary(b) -> a != b
+      _ -> false
+    end
+  end
 
   # Best-effort: a blocklist failure is logged but never fails event processing
   # (the log/status update has already happened or been attempted).
