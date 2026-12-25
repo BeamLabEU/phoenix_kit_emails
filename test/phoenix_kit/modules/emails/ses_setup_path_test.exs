@@ -17,6 +17,7 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.AwsIntegrations
   alias PhoenixKit.Modules.Emails.SQSPollingJob
+  alias PhoenixKit.Modules.Emails.Status
   alias PhoenixKit.Settings
 
   setup do
@@ -82,6 +83,16 @@ defmodule PhoenixKit.Modules.Emails.SESSetupPathTest do
       {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
 
       assert AwsIntegrations.active_integration_uuids() == []
+    end
+
+    test "a personal one is neither the send attribution nor the status card's transport" do
+      # Core does not send the site's mail through it, so the log must not be
+      # attributed to it, nor the card name it.
+      uuid = connection("aws_ses", owner: {:user, Ecto.UUID.generate()})
+      {:ok, _} = Settings.update_setting("default_email_integration_uuid", uuid)
+
+      assert Emails.default_send_attribution() == nil
+      assert %{transport: %{kind: :static}} = Status.summary()
     end
   end
 
