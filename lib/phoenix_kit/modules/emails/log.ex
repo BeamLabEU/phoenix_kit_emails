@@ -182,6 +182,10 @@ defmodule PhoenixKit.Modules.Emails.Log do
   @type t :: %__MODULE__{}
 
   schema "phoenix_kit_email_logs" do
+  @doc "Every status a bounce leaves on a log."
+  @spec bounced_statuses() :: [String.t()]
+  def bounced_statuses, do: @bounced_statuses
+
     field(:message_id, :string)
     field(:aws_message_id, :string)
     field(:to, :string)
@@ -986,7 +990,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
         end),
       bounced:
         Enum.map(daily_stats, fn stat ->
-          stat.total_sent - stat.delivered
+          stat.bounced
         end),
       total_sent:
         Enum.map(daily_stats, fn stat ->
@@ -1232,6 +1236,11 @@ defmodule PhoenixKit.Modules.Emails.Log do
         where(query, [log: l], l.user_uuid == ^user_uuid)
 
       _other, query ->
+      # When a send failed: `failed_at`, or `inserted_at` for a failed row
+      # without one.
+      {:failed_since, %DateTime{} = since}, query ->
+        where(query, [log: l], coalesce(l.failed_at, l.inserted_at) >= ^since)
+
         query
     end)
   end
@@ -1358,6 +1367,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
 
     first_avg = calculate_average_engagement(first_half)
     second_avg = calculate_average_engagement(second_half)
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
+          ),
 
     diff = second_avg - first_avg
 

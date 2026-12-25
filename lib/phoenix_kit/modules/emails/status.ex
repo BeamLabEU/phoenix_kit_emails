@@ -192,13 +192,17 @@ defmodule PhoenixKit.Modules.Emails.Status do
 
     %{
       logged: rows |> Map.values() |> Enum.sum(),
-      sent: Map.get(rows, "sent", 0) + Map.get(rows, "delivered", 0),
-      failed: Map.get(rows, "failed", 0) + Map.get(rows, "bounced", 0),
+      sent: sum_statuses(rows, ~w(sent delivered opened clicked)),
+      failed: sum_statuses(rows, ~w(failed rejected) ++ Log.bounced_statuses()),
       queued: Map.get(rows, "queued", 0)
     }
   rescue
     error ->
       Logger.warning("Queue status: today's counts unavailable", %{error: inspect(error)})
       %{logged: 0, sent: 0, failed: 0, queued: 0}
+  end
+
+  defp sum_statuses(rows, statuses) do
+    statuses |> Enum.map(&Map.get(rows, &1, 0)) |> Enum.sum()
   end
 end

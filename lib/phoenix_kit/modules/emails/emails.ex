@@ -2686,7 +2686,14 @@ defmodule PhoenixKit.Modules.Emails do
           l.template_name,
           %{
             sent: count(l.uuid),
-            delivered: sum(fragment("CASE WHEN ? = ? THEN 1 ELSE 0 END", l.status, "delivered")),
+            # An opened or clicked mail was delivered too.
+            delivered:
+              sum(
+                fragment(
+                  "CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 ELSE 0 END",
+                  l.status
+                )
+              ),
             opened: sum(fragment("CASE WHEN ? IS NOT NULL THEN 1 ELSE 0 END", l.opened_at)),
             clicked: sum(fragment("CASE WHEN ? IS NOT NULL THEN 1 ELSE 0 END", l.clicked_at))
           }

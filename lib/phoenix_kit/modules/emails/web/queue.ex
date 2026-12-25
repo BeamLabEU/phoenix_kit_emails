@@ -68,6 +68,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
         |> assign(:recent_activity, [])
         |> assign(:rate_limit_status, %{})
         |> assign(:failed_emails, [])
+        |> assign(:failed_count, 0)
         |> assign(:system_status, %{})
         |> assign(:selected_emails, [])
         |> assign(:bulk_action, nil)
@@ -196,13 +197,16 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
   defp load_queue_data(socket) do
     recent_activity = load_recent_activity()
     rate_limit_status = RateLimiter.get_rate_limit_status()
-    failed_emails = load_failed_emails()
+    failed_since = DateTime.add(UtilsDate.utc_now(), -24, :hour)
+    failed_emails = load_failed_emails(failed_since)
     system_status = load_system_status()
 
     socket
     |> assign(:recent_activity, recent_activity)
     |> assign(:rate_limit_status, rate_limit_status)
     |> assign(:failed_emails, failed_emails)
+    # The card counts every failure of the day; the table shows 50 of them.
+    |> assign(:failed_count, Emails.count_logs(%{status: "failed", failed_since: failed_since}))
     |> assign(:system_status, system_status)
     |> assign(:loading, false)
   end
@@ -212,13 +216,10 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
     Emails.list_logs(%{limit: 20, order_by: :sent_at, order_dir: :desc})
   end
 
-  defp load_failed_emails do
-    # Get failed emails from last 24 hours
-    Emails.list_logs(%{
-      status: "failed",
-      since: DateTime.add(UtilsDate.utc_now(), -24, :hour),
-      limit: 50
-    })
+  # Failed emails of the last 24 hours. `:failed_since`, not a `since:` key
+  # the query ignores (which listed failures of any age).
+  defp load_failed_emails(failed_since) do
+    Emails.list_logs(%{status: "failed", failed_since: failed_since, limit: 50})
   end
 
   defp load_system_status do
