@@ -49,6 +49,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
         |> assign(:email_retention_days, email_config.retention_days)
         |> assign(:email_sampling_rate, email_config.sampling_rate)
         |> assign(:email_compress_body, email_config.compress_after_days)
+        |> assign(:email_auto_cleanup, email_config.auto_cleanup)
+        |> assign(:email_auto_body_removal, email_config.auto_body_removal)
         |> assign(:email_archive_to_s3, email_config.archive_to_s3)
         |> assign(:email_s3_bucket, Emails.get_s3_bucket() || "")
         |> assign(:email_s3_integration, Emails.get_s3_integration() || "")
@@ -393,6 +395,48 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
           )
 
         {:noreply, socket}
+    end
+  end
+
+  def handle_event("toggle_auto_cleanup", _params, socket) do
+    new_value = !socket.assigns.email_auto_cleanup
+
+    case Emails.set_auto_cleanup_enabled(new_value) do
+      {:ok, _setting} ->
+        {:noreply,
+         socket
+         |> assign(:email_auto_cleanup, new_value)
+         |> put_flash(
+           :info,
+           if(new_value,
+             do: gettext("Old email logs will be deleted every night"),
+             else: gettext("Automatic deletion of old email logs is off")
+           )
+         )}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to update automatic cleanup"))}
+    end
+  end
+
+  def handle_event("toggle_auto_body_removal", _params, socket) do
+    new_value = !socket.assigns.email_auto_body_removal
+
+    case Emails.set_auto_body_removal_enabled(new_value) do
+      {:ok, _setting} ->
+        {:noreply,
+         socket
+         |> assign(:email_auto_body_removal, new_value)
+         |> put_flash(
+           :info,
+           if(new_value,
+             do: gettext("Old stored bodies will be removed every night"),
+             else: gettext("Automatic removal of old stored bodies is off")
+           )
+         )}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to update automatic body removal"))}
     end
   end
 

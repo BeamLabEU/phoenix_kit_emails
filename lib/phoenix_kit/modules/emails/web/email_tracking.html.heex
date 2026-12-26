@@ -88,7 +88,7 @@
                 <span class="label">{gettext("days")}</span>
               </label>
               <p class="fieldset-label">
-                {gettext("How long to keep email tracking data (1-365 days). Nothing is deleted automatically: older logs go only when Run Cleanup Now is used in the Email Sending settings.")}
+                {gettext("How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in the Email Sending settings, or every night if automatic deletion is ticked there (off by default).")}
               </p>
             </fieldset>
 
@@ -97,7 +97,7 @@
               <div>
                 <h3 class="font-bold">{gettext("Data Privacy Notice")}</h3>
                 <p class="text-sm mt-1">
-                  {gettext("Email tracking data is not deleted automatically. Logs older than the retention period are deleted, with their events, only when Run Cleanup Now is used in the Email Sending settings.")}
+                  {gettext("Email tracking data is not deleted automatically unless automatic deletion is ticked in the Email Sending settings (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked.")}
                 </p>
               </div>
             </div>

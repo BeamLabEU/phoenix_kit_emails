@@ -291,9 +291,35 @@
     </div>
     <p class="text-xs text-base-content/70">
       {gettext(
-        "How long to keep email data (1-365 days). Nothing is deleted automatically: older logs go only when Run Cleanup Now is used."
+        "How long to keep email data (1-365 days). Older logs are deleted when Run Cleanup Now is used, or every night if the box below is ticked."
       )}
     </p>
+    <div class="mt-2">
+      <.checkbox
+        name="email_tracking[auto_cleanup]"
+        checked={@email_auto_cleanup}
+        phx-click="toggle_auto_cleanup"
+        phx-target={@myself}
+        label={gettext("Delete old email logs automatically")}
+      >
+        <:description>
+          {gettext(
+            "Off by default. When on, email logs (and their events) older than %{days} days are deleted every night.",
+            days: @email_retention_days
+          )}
+        </:description>
+      </.checkbox>
+    </div>
+    <%= if @email_auto_cleanup and @email_archive_to_s3 and @email_s3_bucket == "" do %>
+      <div class="alert alert-warning mt-2">
+        <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+        <p class="text-sm">
+          {gettext(
+            "Automatic cleanup is paused: S3 archival is on but no bucket is set, so nothing could be archived before it is deleted. Set a bucket or switch archival off."
+          )}
+        </p>
+      </div>
+    <% end %>
   </fieldset>
 
   <div class="divider"></div>
@@ -359,6 +385,22 @@
           "Removes the stored full body of emails older than this (7-365 days) to save storage. Kept: every preview, and the full body of failed, rejected, bounced and complaint emails, which go only with their log at cleanup."
         )}
       </p>
+      <div class="mt-2">
+        <.checkbox
+          name="email_tracking[auto_body_removal]"
+          checked={@email_auto_body_removal}
+          phx-click="toggle_auto_body_removal"
+          phx-target={@myself}
+          label={gettext("Remove old stored bodies automatically")}
+        >
+          <:description>
+            {gettext(
+              "Off by default. When on, the stored bodies of email logs older than %{days} days are removed every night (failed, rejected, bounced and complaint bodies are kept, as with the button).",
+              days: @email_compress_body
+            )}
+          </:description>
+        </.checkbox>
+      </div>
     </fieldset>
 
     <div class="divider"></div>
@@ -442,7 +484,7 @@
       <h3 class="font-bold">{gettext("Data Privacy Notice")}</h3>
       <p class="text-sm mt-1">
         {gettext(
-          "Email data is not deleted automatically. Logs older than the retention period are deleted, with their events, only when Run Cleanup Now is used."
+          "Email data is not deleted automatically unless you tick a box above. Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used, or every night when automatic deletion is ticked."
         )}
       </p>
     </div>

@@ -39,10 +39,10 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       assert html =~ "Email Retention Period"
       assert html =~ "Data Privacy Notice"
 
-      # Nothing schedules cleanup: the notice used to promise automatic deletion.
+      # Nothing is deleted on a schedule unless a box is ticked, and both are
+      # off on a fresh install.
       refute html =~ "automatically deleted"
-      refute html =~ "automatic cleanup"
-      assert html =~ "Email data is not deleted automatically"
+      assert html =~ "Email data is not deleted automatically unless you tick a box above"
     end
 
     test "the queue switches are on the page" do
@@ -201,6 +201,47 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
 
       assert length(input_labels) == 3
       assert Enum.all?(input_labels, &("w-32" in &1))
+    end
+  end
+
+  describe "the automatic deletion switches" do
+    test "both are on the page, unticked, saying they are off by default" do
+      {:ok, _} = Emails.set_save_body(true)
+      html = render_section()
+
+      assert html =~ ~s|name="email_tracking[auto_cleanup]"|
+      assert html =~ ~s|name="email_tracking[auto_body_removal]"|
+      assert html =~ "Delete old email logs automatically"
+      assert html =~ "Remove old stored bodies automatically"
+      assert html =~ "Off by default. When on, email logs (and their events) older than"
+
+      for name <- ~w(auto_cleanup auto_body_removal) do
+        [input] = Regex.run(~r|<input[^>]*name="email_tracking\[#{name}\]"[^>]*>|, html)
+        refute input =~ "checked", "#{name} must be unticked on a fresh install"
+      end
+    end
+
+    test "each toggles only its own setting" do
+      socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
+      {:ok, socket} = EmailTracking.update(%{id: "email-tracking"}, socket)
+
+      {:noreply, socket} = EmailTracking.handle_event("toggle_auto_cleanup", %{}, socket)
+      assert Emails.auto_cleanup_enabled?()
+      refute Emails.auto_body_removal_enabled?()
+
+      {:noreply, socket} = EmailTracking.handle_event("toggle_auto_body_removal", %{}, socket)
+      assert Emails.auto_body_removal_enabled?()
+
+      {:noreply, _socket} = EmailTracking.handle_event("toggle_auto_cleanup", %{}, socket)
+      refute Emails.auto_cleanup_enabled?()
+      assert Emails.auto_body_removal_enabled?()
+    end
+
+    test "cleanup ticked with archival on and no bucket shows the pause" do
+      {:ok, _} = Emails.set_auto_cleanup_enabled(true)
+      {:ok, _} = Emails.set_s3_archival(true)
+
+      assert render_section() =~ "Automatic cleanup is paused"
     end
   end
 

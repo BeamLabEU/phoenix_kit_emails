@@ -97,13 +97,13 @@ msgstr "Введите срок хранения в днях"
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:88
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:128
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:270
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:330
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:356
 #, elixir-autogen, elixir-format
 msgid "days"
 msgstr "дней"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:98
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:442
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:484
 #, elixir-autogen, elixir-format
 msgid "Data Privacy Notice"
 msgstr "Уведомление о конфиденциальности"
@@ -345,7 +345,7 @@ msgstr "Применить"
 msgid "Attachments"
 msgstr "Вложения"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:354
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:380
 #, elixir-autogen, elixir-format
 msgid "Auto-saves when you click outside the input field"
 msgstr "Сохраняется автоматически при клике вне поля ввода"
@@ -583,7 +583,7 @@ msgstr "Система писем работает"
 msgid "Emails Sampling Rate"
 msgstr "Коэффициент выборки писем"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:379
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:421
 #, elixir-autogen, elixir-format
 msgid "Enable S3 Archival"
 msgstr "Включить архивирование в S3"
@@ -877,7 +877,7 @@ msgstr "Теги сообщения"
 msgid "Monitor and track all outgoing emails"
 msgstr "Мониторинг и отслеживание всех исходящих писем"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:382
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:424
 #, elixir-autogen, elixir-format
 msgid "Move old email data to AWS S3 for long-term cold storage"
 msgstr "Перемещать старые данные писем в AWS S3 для долгосрочного холодного хранения"
@@ -1426,12 +1426,12 @@ msgstr "Отслеживание событий AWS SES отключено"
 msgid "AWS SES events tracking enabled"
 msgstr "Отслеживание событий AWS SES включено"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:314
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:316
 #, elixir-autogen, elixir-format
 msgid "Cleanup completed successfully! Deleted %{count} old email logs (older than %{days} days)."
 msgstr "Очистка успешно завершена! Удалено %{count} старых записей писем (старше %{days} дней)."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:330
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:332
 #, elixir-autogen, elixir-format
 msgid "Cleanup operation timed out. Please try again or run it manually via mix task."
 msgstr "Время операции очистки истекло. Попробуйте снова или запустите вручную через mix task."
@@ -1447,23 +1447,23 @@ msgid "Email address unblocked successfully"
 msgstr "Email-адрес успешно разблокирован"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.ex:83
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:104
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:106
 #, elixir-autogen, elixir-format
 msgid "Email body saving disabled"
 msgstr "Сохранение тела письма отключено"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.ex:82
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:103
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:105
 #, elixir-autogen, elixir-format
 msgid "Email body saving enabled"
 msgstr "Сохранение тела письма включено"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:178
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:180
 #, elixir-autogen, elixir-format
 msgid "Email headers saving disabled"
 msgstr "Сохранение заголовков письма отключено"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:177
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:179
 #, elixir-autogen, elixir-format
 msgid "Email headers saving enabled"
 msgstr "Сохранение заголовков письма включено"
@@ -1486,12 +1486,12 @@ msgid "Email management is not enabled"
 msgstr "Управление письмами не включено"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.ex:138
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:235
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:237
 #, elixir-autogen, elixir-format
 msgid "Email retention period updated to %{days} days"
 msgstr "Срок хранения писем обновлён до %{days} дней"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:205
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:207
 #, elixir-autogen, elixir-format
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Коэффициент выборки писем обновлён до %{rate}%"
@@ -1511,7 +1511,7 @@ msgstr "Не удалось заблокировать email: %{reason}"
 msgid "Failed to load email data"
 msgstr "Не удалось загрузить данные письма"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:343
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:345
 #, elixir-autogen, elixir-format
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Не удалось запустить очистку. Проверьте логи для подробностей."
@@ -1537,23 +1537,23 @@ msgid "Failed to update SQS visibility timeout"
 msgstr "Не удалось обновить тайм-аут видимости SQS"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.ex:90
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:111
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:113
 #, elixir-autogen, elixir-format
 msgid "Failed to update email body saving setting"
 msgstr "Не удалось обновить настройку сохранения тела письма"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:186
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:188
 #, elixir-autogen, elixir-format
 msgid "Failed to update email headers saving setting"
 msgstr "Не удалось обновить настройку сохранения заголовков"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.ex:144
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:241
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:243
 #, elixir-autogen, elixir-format
 msgid "Failed to update email retention period"
 msgstr "Не удалось обновить срок хранения писем"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:211
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:213
 #, elixir-autogen, elixir-format
 msgid "Failed to update email sampling rate"
 msgstr "Не удалось обновить коэффициент выборки писем"
@@ -1574,7 +1574,7 @@ msgstr "Недопустимое массовое действие"
 msgid "Invalid date range"
 msgstr "Недопустимый диапазон дат"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:217
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:219
 #, elixir-autogen, elixir-format
 msgid "Please enter a valid number between 0 and 100"
 msgstr "Введите корректное число от 0 до 100"
@@ -1585,7 +1585,7 @@ msgid "Please enter a valid number between 1 and 10"
 msgstr "Введите корректное число от 1 до 10"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.ex:150
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:247
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:249
 #, elixir-autogen, elixir-format
 msgid "Please enter a valid number between 1 and 365"
 msgstr "Введите корректное число от 1 до 365"
@@ -1595,7 +1595,7 @@ msgstr "Введите корректное число от 1 до 365"
 msgid "Please enter a valid number between 30 and 43200 seconds"
 msgstr "Введите корректное число от 30 до 43200 секунд"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:292
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:294
 #, elixir-autogen, elixir-format
 msgid "Please enter a valid number between 7 and 365"
 msgstr "Введите корректное число от 7 до 365"
@@ -1736,7 +1736,7 @@ msgstr "Дата"
 msgid "Default"
 msgstr "Сбросить"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1073
+#: lib/phoenix_kit/modules/emails/emails.ex:1075
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr "Отслеживание событий доставки"
@@ -1761,7 +1761,7 @@ msgstr "Перетаскивайте, чтобы изменить порядок
 msgid "Email #%{uuid}"
 msgstr "Письмо #%{uuid}"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1067
+#: lib/phoenix_kit/modules/emails/emails.ex:1069
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr "Отслеживание писем"
@@ -2085,12 +2085,12 @@ msgstr "Конфигурация приложения: %{adapter}"
 msgid "Assign"
 msgstr "Назначить"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:152
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:154
 #, elixir-autogen, elixir-format
 msgid "Authentication emails are now queued"
 msgstr "Письма аутентификации теперь ставятся в очередь"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:153
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:155
 #, elixir-autogen, elixir-format
 msgid "Authentication emails are now sent immediately"
 msgstr "Письма аутентификации теперь отправляются сразу"
@@ -2150,12 +2150,12 @@ msgstr "Не удалось убрать аккаунт"
 msgid "Failed to save account settings"
 msgstr "Не удалось сохранить настройки аккаунта"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:161
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:163
 #, elixir-autogen, elixir-format
 msgid "Failed to update the authentication mail setting"
 msgstr "Не удалось обновить настройку писем аутентификации"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:137
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:139
 #, elixir-autogen, elixir-format
 msgid "Failed to update the send queue setting"
 msgstr "Не удалось обновить настройку очереди отправки"
@@ -2225,12 +2225,12 @@ msgstr "Отключена — отправка напрямую"
 msgid "On — %{pending} waiting, %{executing} sending, %{retryable} retrying"
 msgstr "Включена — %{pending} в ожидании, %{executing} отправляется, %{retryable} на повторе"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:129
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:131
 #, elixir-autogen, elixir-format
 msgid "Outgoing emails are now queued"
 msgstr "Исходящие письма теперь ставятся в очередь"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:130
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:132
 #, elixir-autogen, elixir-format
 msgid "Outgoing emails are now sent immediately"
 msgstr "Исходящие письма теперь отправляются сразу"
@@ -2435,74 +2435,74 @@ msgstr "Настроена одна общая очередь, но систем
 msgid "This queue is no longer configured — reload the page to see the current setup: %{url}"
 msgstr "Эта очередь больше не настроена — перезагрузите страницу, чтобы увидеть текущее состояние: %{url}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:463
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:507
 #, elixir-autogen, elixir-format
 msgid "Archive uploads will use the ambient AWS credentials"
 msgstr "Выгрузка архивов будет использовать учётные данные AWS из окружения"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:464
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:508
 #, elixir-autogen, elixir-format
 msgid "Archive uploads will use the selected connection"
 msgstr "Выгрузка архивов будет использовать выбранное подключение"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:401
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:443
 #, elixir-autogen, elixir-format
 msgid "Archives are written under the email-logs/ prefix. Leave empty to unset."
 msgstr "Архивы пишутся с префиксом email-logs/. Оставьте пустым, чтобы сбросить."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:406
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:410
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:448
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:452
 #, elixir-autogen, elixir-format
 msgid "Credentials for uploads"
 msgstr "Учётные данные для выгрузки"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:415
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:457
 #, elixir-autogen, elixir-format
 msgid "Environment or instance role"
 msgstr "Переменные окружения или роль инстанса"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:419
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:463
 #, elixir-autogen, elixir-format
 msgid "Failed to update S3 archival"
 msgstr "Не удалось обновить архивацию в S3"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:447
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:491
 #, elixir-autogen, elixir-format
 msgid "Failed to update S3 bucket"
 msgstr "Не удалось обновить бакет S3"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:471
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:515
 #, elixir-autogen, elixir-format
 msgid "Failed to update the archive connection"
 msgstr "Не удалось обновить подключение архива"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:389
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:395
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:431
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:437
 #, elixir-autogen, elixir-format
 msgid "S3 Bucket"
 msgstr "Бакет S3"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:412
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:456
 #, elixir-autogen, elixir-format
 msgid "S3 archival disabled"
 msgstr "Архивация в S3 выключена"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:411
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:455
 #, elixir-autogen, elixir-format
 msgid "S3 archival enabled"
 msgstr "Архивация в S3 включена"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:440
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:484
 #, elixir-autogen, elixir-format
 msgid "S3 bucket cleared"
 msgstr "Бакет S3 очищен"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:441
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:485
 #, elixir-autogen, elixir-format
 msgid "S3 bucket set to %{bucket}"
 msgstr "Бакет S3: %{bucket}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:423
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:465
 #, elixir-autogen, elixir-format
 msgid "Which AWS connection signs the upload. Leave on the default to use environment keys or an instance role."
 msgstr "Каким подключением AWS подписывается выгрузка. Оставьте значение по умолчанию, чтобы использовать ключи из окружения или роль инстанса."
@@ -2542,17 +2542,17 @@ msgstr "Обработка событий Amazon SES"
 msgid "Process delivery, bounce, complaint, open and click events from Amazon SES, through SQS or the SNS webhook. Turning this off stops both. Enabling SES in Delivery event tracking turns this on again."
 msgstr "Обрабатывать события доставки, возвратов, жалоб, открытий и переходов Amazon SES через SQS или вебхук SNS. Отключение останавливает оба способа. Включение SES в разделе отслеживания событий доставки снова включает обработку."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:81
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:83
 #, elixir-autogen, elixir-format
 msgid "SES event processing enabled"
 msgstr "Обработка событий SES включена"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:82
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:84
 #, elixir-autogen, elixir-format
 msgid "SES event processing disabled"
 msgstr "Обработка событий SES отключена"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:87
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:89
 #, elixir-autogen, elixir-format
 msgid "Failed to update SES event processing"
 msgstr "Не удалось обновить обработку событий SES"
@@ -2648,12 +2648,12 @@ msgstr "Записываются всегда, независимо от дол�
 msgid "Email is not enabled. The recipient blocklist still applies to outgoing mail; enable Emails to manage it."
 msgstr "Почта не включена. Список блокировки получателей по-прежнему применяется к исходящим письмам; чтобы управлять им, включите Emails."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:322
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:348
 #, elixir-autogen, elixir-format
 msgid "Enter days"
 msgstr "Введите число дней"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:392
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:394
 #, elixir-autogen, elixir-format
 msgid "Failed to remove old bodies. Please check logs for details."
 msgstr "Не удалось удалить старый текст. Подробности в журналах."
@@ -2663,7 +2663,7 @@ msgstr "Не удалось удалить старый текст. Подроб
 msgid "Failed to update the SES credentials for the static mailer"
 msgstr "Не удалось обновить учётные данные SES для статического почтового модуля"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:280
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:282
 #, elixir-autogen, elixir-format
 msgid "Failed to update the days after which bodies are removed"
 msgstr "Не удалось обновить срок удаления текста"
@@ -2683,28 +2683,28 @@ msgstr "Безвозвратно удалить все журналы писем
 msgid "Recipient Blocklist"
 msgstr "Список блокировки получателей"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:349
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:375
 #, elixir-autogen, elixir-format
 msgid "Remove Old Bodies Now"
 msgstr "Удалить старый текст сейчас"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:310
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:323
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:336
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:349
 #, elixir-autogen, elixir-format
 msgid "Remove Stored Bodies After"
 msgstr "Удалять сохранённый текст через"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:361
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:363
 #, elixir-autogen, elixir-format
 msgid "Removed the stored full body of %{count} emails older than %{days} days. Previews are kept."
 msgstr "Удалён сохранённый полный текст писем старше %{days} дн.: %{count}. Превью сохранены."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:381
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:383
 #, elixir-autogen, elixir-format
 msgid "Removing old bodies timed out. Please try again."
 msgstr "Время удаления старого текста истекло. Попробуйте ещё раз."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:346
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:372
 #, elixir-autogen, elixir-format
 msgid "Removing..."
 msgstr "Удаление..."
@@ -2714,7 +2714,7 @@ msgstr "Удаление..."
 msgid "SES credentials for the static mailer updated"
 msgstr "Учётные данные SES для статического почтового модуля обновлены"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:269
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:271
 #, elixir-autogen, elixir-format
 msgid "Stored bodies will be removed after %{days} days"
 msgstr "Сохранённый текст будет удаляться через %{days} дн."
@@ -2724,37 +2724,92 @@ msgstr "Сохранённый текст будет удаляться чере
 msgid "The SNS webhook refuses every notification until an account below has its SNS Topic ARN set. Events collected from the SQS queue are not affected."
 msgstr "SNS-вебхук отклоняет все уведомления, пока у одного из аккаунтов ниже не задан SNS Topic ARN. На события из очереди SQS это не влияет."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:432
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:474
 #, elixir-autogen, elixir-format
 msgid "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
 msgstr "Архивация запускается по расписанию Oban в приложении (PhoenixKit.Modules.Emails.ArchiveWorker, ежечасно). Без этой записи в crontab ничего не выгружается. Пока архивация включена и задан бакет S3, очистка не удаляет записи, которые ещё не выгружены."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:444
-#, elixir-autogen, elixir-format
-msgid "Email data is not deleted automatically. Logs older than the retention period are deleted, with their events, only when Run Cleanup Now is used."
-msgstr "Данные писем не удаляются автоматически. Журналы старше срока хранения удаляются вместе с их событиями только кнопкой «Запустить очистку»."
-
-#: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
-#, elixir-autogen, elixir-format
-msgid "Email tracking data is not deleted automatically. Logs older than the retention period are deleted, with their events, only when Run Cleanup Now is used in the Email Sending settings."
-msgstr "Данные отслеживания писем не удаляются автоматически. Журналы старше срока хранения удаляются вместе с их событиями только кнопкой «Запустить очистку» в настройках отправки почты."
-
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:293
-#, elixir-autogen, elixir-format
-msgid "How long to keep email data (1-365 days). Nothing is deleted automatically: older logs go only when Run Cleanup Now is used."
-msgstr "Сколько хранить данные писем (1–365 дней). Ничего не удаляется автоматически: более старые журналы удаляются только кнопкой «Запустить очистку»."
-
-#: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
-#, elixir-autogen, elixir-format
-msgid "How long to keep email tracking data (1-365 days). Nothing is deleted automatically: older logs go only when Run Cleanup Now is used in the Email Sending settings."
-msgstr "Сколько хранить данные отслеживания писем (1–365 дней). Ничего не удаляется автоматически: более старые журналы удаляются только кнопкой «Запустить очистку» в настройках отправки почты."
-
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:337
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:363
 #, elixir-autogen, elixir-format
 msgid "Permanently remove the stored full body of every email older than %{days} days? Previews are kept, and so are the bodies of failed, rejected, bounced and complaint emails (Run Cleanup Now still removes those logs at the end of the retention period). This cannot be undone."
 msgstr "Безвозвратно удалить сохранённый полный текст всех писем старше %{days} дн.? Превью сохранятся, как и текст неотправленных, отклонённых, вернувшихся писем и писем с жалобой на спам (кнопка «Запустить очистку» всё равно удалит эти журналы по истечении срока хранения). Это нельзя отменить."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:358
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:384
 #, elixir-autogen, elixir-format
 msgid "Removes the stored full body of emails older than this (7-365 days) to save storage. Kept: every preview, and the full body of failed, rejected, bounced and complaint emails, which go only with their log at cleanup."
 msgstr "Удаляет сохранённый полный текст писем старше этого срока (7–365 дней) для экономии места. Сохраняются все превью и полный текст неотправленных, отклонённых, вернувшихся писем и писем с жалобой на спам — он удаляется только вместе с журналом при очистке."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:317
+#, elixir-autogen, elixir-format
+msgid "Automatic cleanup is paused: S3 archival is on but no bucket is set, so nothing could be archived before it is deleted. Set a bucket or switch archival off."
+msgstr "Автоматическая очистка приостановлена: архивирование в S3 включено, но бакет не задан, поэтому ничего не удалось бы заархивировать перед удалением. Задайте бакет или выключите архивирование."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:413
+#, elixir-autogen, elixir-format
+msgid "Automatic deletion of old email logs is off"
+msgstr "Автоматическое удаление старых журналов писем выключено"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:434
+#, elixir-autogen, elixir-format
+msgid "Automatic removal of old stored bodies is off"
+msgstr "Автоматическое удаление старого сохранённого текста выключено"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:303
+#, elixir-autogen, elixir-format
+msgid "Delete old email logs automatically"
+msgstr "Удалять старые журналы писем автоматически"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:486
+#, elixir-autogen, elixir-format
+msgid "Email data is not deleted automatically unless you tick a box above. Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used, or every night when automatic deletion is ticked."
+msgstr "Данные писем не удаляются автоматически, пока вы не отметите флажок выше. Журналы старше срока хранения удаляются вместе с их событиями кнопкой «Запустить очистку» или каждую ночь, если отмечено автоматическое удаление."
+
+#: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
+#, elixir-autogen, elixir-format
+msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in the Email Sending settings (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
+msgstr "Данные отслеживания писем не удаляются автоматически, если в настройках отправки почты не отмечено автоматическое удаление (по умолчанию выключено). Журналы старше срока хранения удаляются вместе с их событиями кнопкой «Запустить очистку» там или каждую ночь, если этот флажок отмечен."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:439
+#, elixir-autogen, elixir-format
+msgid "Failed to update automatic body removal"
+msgstr "Не удалось изменить автоматическое удаление текста"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:418
+#, elixir-autogen, elixir-format
+msgid "Failed to update automatic cleanup"
+msgstr "Не удалось изменить автоматическую очистку"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:293
+#, elixir-autogen, elixir-format
+msgid "How long to keep email data (1-365 days). Older logs are deleted when Run Cleanup Now is used, or every night if the box below is ticked."
+msgstr "Сколько хранить данные писем (1–365 дней). Более старые журналы удаляются кнопкой «Запустить очистку» или каждую ночь, если отмечен флажок ниже."
+
+#: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
+#, elixir-autogen, elixir-format
+msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in the Email Sending settings, or every night if automatic deletion is ticked there (off by default)."
+msgstr "Сколько хранить данные отслеживания писем (1–365 дней). Более старые журналы удаляются кнопкой «Запустить очистку» в настройках отправки почты или каждую ночь, если там отмечено автоматическое удаление (по умолчанию выключено)."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:306
+#, elixir-autogen, elixir-format
+msgid "Off by default. When on, email logs (and their events) older than %{days} days are deleted every night."
+msgstr "По умолчанию выключено. Если включено, журналы писем (и их события) старше %{days} дн. удаляются каждую ночь."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:397
+#, elixir-autogen, elixir-format
+msgid "Off by default. When on, the stored bodies of email logs older than %{days} days are removed every night (failed, rejected, bounced and complaint bodies are kept, as with the button)."
+msgstr "По умолчанию выключено. Если включено, сохранённый текст журналов писем старше %{days} дн. удаляется каждую ночь (текст неудачных, отклонённых, вернувшихся писем и писем с жалобой сохраняется, как и при нажатии кнопки)."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:412
+#, elixir-autogen, elixir-format
+msgid "Old email logs will be deleted every night"
+msgstr "Старые журналы писем будут удаляться каждую ночь"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:433
+#, elixir-autogen, elixir-format
+msgid "Old stored bodies will be removed every night"
+msgstr "Старый сохранённый текст будет удаляться каждую ночь"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:394
+#, elixir-autogen, elixir-format
+msgid "Remove old stored bodies automatically"
+msgstr "Удалять старый сохранённый текст автоматически"
