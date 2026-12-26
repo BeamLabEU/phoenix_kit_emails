@@ -145,9 +145,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
     # Inside the test's sandbox transaction, so it is undone at the end: the
     # event insert now fails with an undefined-table error.
-    Repo.query!(
-      "ALTER TABLE phoenix_kit_email_events RENAME TO phoenix_kit_email_events_gone"
-    )
+    Repo.query!("ALTER TABLE phoenix_kit_email_events RENAME TO phoenix_kit_email_events_gone")
 
     message =
       JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-db-down"}})
