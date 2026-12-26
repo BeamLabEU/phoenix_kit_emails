@@ -2829,8 +2829,7 @@ defmodule PhoenixKit.Modules.Emails do
   @doc """
   Removes the stored full body of emails older than N days (default: the
   `email_compress_body` setting). Not compression: `body_full` is cleared for
-  good and `body_preview` kept; failed, rejected, bounced and complaint logs
-  keep theirs. See `PhoenixKit.Modules.Emails.Log.compress_old_bodies/1`.
+  good and `body_preview` kept, whatever the log's status. See `PhoenixKit.Modules.Emails.Log.compress_old_bodies/1`.
 
   ## Examples
 
