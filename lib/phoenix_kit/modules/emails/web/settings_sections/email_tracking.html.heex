@@ -290,7 +290,9 @@
       </button>
     </div>
     <p class="text-xs text-base-content/70">
-      {gettext("How long to keep emails data before automatic cleanup (1-365 days)")}
+      {gettext(
+        "How long to keep email data (1-365 days). Nothing is deleted automatically: older logs go only when Run Cleanup Now is used."
+      )}
     </p>
   </fieldset>
 
@@ -428,7 +430,7 @@
       <.icon name="hero-clock" class="w-5 h-5" />
       <p class="text-sm">
         {gettext(
-          "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on, retention cleanup keeps rows that have not been archived yet."
+          "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
         )}
       </p>
     </div>
@@ -440,7 +442,7 @@
       <h3 class="font-bold">{gettext("Data Privacy Notice")}</h3>
       <p class="text-sm mt-1">
         {gettext(
-          "Email data will be automatically deleted after the retention period expires. This helps maintain privacy compliance and reduces storage requirements."
+          "Email data is not deleted automatically. Logs older than the retention period are deleted, with their events, only when Run Cleanup Now is used."
         )}
       </p>
     </div>

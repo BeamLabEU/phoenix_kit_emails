@@ -38,6 +38,11 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       assert html =~ "Emails Sampling Rate"
       assert html =~ "Email Retention Period"
       assert html =~ "Data Privacy Notice"
+
+      # Nothing schedules cleanup: the notice used to promise automatic deletion.
+      refute html =~ "automatically deleted"
+      refute html =~ "automatic cleanup"
+      assert html =~ "Email data is not deleted automatically"
     end
 
     test "the queue switches are on the page" do

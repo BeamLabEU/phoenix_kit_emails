@@ -13,7 +13,7 @@ defmodule PhoenixKit.Modules.Emails do
   - **Analytics**: Detailed metrics and engagement analysis
   - **System Settings**: Configurable options for system behavior
   - **Rate Limiting**: Protection against abuse and spam
-  - **Archival**: Automatic cleanup and archival of old data
+  - **Archival**: cleanup of old data (run by hand) and S3 archival
 
   ## System Settings
 

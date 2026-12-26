@@ -14,7 +14,7 @@ Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://gith
 - **Recipient blocklist** — every outgoing email is checked against the blocklist (bounces, complaints, manual blocks). The hourly, per-recipient and per-sender limits in `RateLimiter.check_limits/1` are not applied by the send path; a host that wants them calls that function itself
 - **Blocklist** — manage blocked email addresses
 - **Queue management** — view and manage outgoing email queue
-- **Archival** — automatic cleanup, body compression, and S3 archival of old email data
+- **Archival** — retention cleanup and stored-body removal (run by hand from the settings page, or by calling `cleanup_old_logs/1` / `compress_old_bodies/1`), and S3 archival of old email data (hourly `ArchiveWorker`)
 - **Webhook processing** — process incoming delivery/bounce/complaint webhooks
 - **CSV export** — export email logs via controller endpoint
 - **Email open/click tracking** — pixel tracking and link rewriting for engagement metrics

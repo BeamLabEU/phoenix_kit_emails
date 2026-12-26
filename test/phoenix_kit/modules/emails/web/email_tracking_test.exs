@@ -92,6 +92,10 @@ defmodule PhoenixKit.Modules.Emails.Web.EmailTrackingTest do
       refute html =~ "phx-value-retention_days"
       refute html =~ "input-group"
 
+      # Nothing schedules cleanup: the notice used to promise automatic deletion.
+      refute html =~ "automatically deleted"
+      assert html =~ "Email tracking data is not deleted automatically"
+
       assert Regex.match?(
                ~r|<label[^>]*\bclass="[^"]*\binput\b[^"]*"[^>]*>.*?<span class="label">\s*days\s*</span>|s,
                html
