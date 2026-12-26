@@ -41,10 +41,10 @@ This is a **library** (not a standalone Phoenix app) that provides email trackin
 
 - **Emails** (main module) — system config, log CRUD, event management, analytics/metrics, maintenance
 - **Templates** — the `send_email/4` facade (billing calls it), plus the legacy shipped defaults and a read-only dump of the legacy table for `mix phoenix_kit_emails.templates.export`
-- **Interceptor** — before-send logging, after-send status updates, rate limit checks
+- **Interceptor** — before-send logging, after-send status updates
 - **Metrics** — engagement metrics, campaign stats, provider performance
 - **Archiver** — cleanup old logs, compress bodies, S3 archival
-- **RateLimiter** — per-recipient and global rate limiting via Hammer
+- **RateLimiter** — the recipient blocklist core checks on every send (`check_blocklist/1`). `check_limits/1` (per-recipient, per-sender and global hourly limits) has no caller in core or this package: nothing enforces those limits
 
 ### SQS Pipeline
 
@@ -126,7 +126,7 @@ lib/
     ├── metrics.ex                   # Analytics and engagement metrics
     ├── archiver.ex                  # Cleanup, compression, S3 archival
     ├── archive_worker.ex            # Hourly Oban cron that calls the archiver
-    ├── rate_limiter.ex              # Rate limiting via Hammer
+    ├── rate_limiter.ex              # Recipient blocklist (+ unapplied check_limits/1)
     ├── sqs_processor.ex             # SQS message parsing/processing
     ├── sqs_polling_job.ex           # Oban-based SQS polling
     ├── sqs_polling_manager.ex       # Oban polling lifecycle
@@ -290,7 +290,7 @@ Additional files per PR directory:
 - **Phoenix LiveView** (`~> 1.1`) — Admin LiveViews
 - **Oban** (`~> 2.20`) — Background job processing (SQS polling)
 - **ExAws** (`~> 2.4`) + SQS/SNS/STS/S3 — AWS integration
-- **Hammer** (`~> 7.1`) — Rate limiting (uses host app's `RateLimiter.Backend`)
+- **Hammer** (`~> 7.1`) — declared, but no code in this package uses it (the webhook rate limit goes through core's `RateLimiter.Backend`)
 - **NimbleCSV** (`~> 1.2`) — CSV export
 - **Jason** (`~> 1.4`, optional) — ExAws' default JSON codec; our own code uses the built-in `JSON`
 - **Saxy** (`~> 1.5`) + **SweetXml** (`~> 0.7`) — XML parsing for AWS responses
