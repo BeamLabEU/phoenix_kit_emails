@@ -2751,10 +2751,10 @@ msgstr "Сколько хранить данные отслеживания пи
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:337
 #, elixir-autogen, elixir-format
-msgid "Permanently remove the stored full body of every email older than %{days} days? Previews are kept. This cannot be undone."
-msgstr "Безвозвратно удалить сохранённый полный текст всех писем старше %{days} дн.? Превью сохранятся. Это нельзя отменить."
+msgid "Permanently remove the stored full body of every email older than %{days} days? Previews are kept, and so are the bodies of failed, rejected, bounced and complaint emails (Run Cleanup Now still removes those logs at the end of the retention period). This cannot be undone."
+msgstr "Безвозвратно удалить сохранённый полный текст всех писем старше %{days} дн.? Превью сохранятся, как и текст неотправленных, отклонённых, вернувшихся писем и писем с жалобой на спам (кнопка «Запустить очистку» всё равно удалит эти журналы по истечении срока хранения). Это нельзя отменить."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:358
 #, elixir-autogen, elixir-format
-msgid "Removes the stored full body of every email older than this (7-365 days) to save storage; the preview is kept."
-msgstr "Удаляет сохранённый полный текст всех писем старше этого срока (7–365 дней) для экономии места; превью остаётся."
+msgid "Removes the stored full body of emails older than this (7-365 days) to save storage. Kept: every preview, and the full body of failed, rejected, bounced and complaint emails, which go only with their log at cleanup."
+msgstr "Удаляет сохранённый полный текст писем старше этого срока (7–365 дней) для экономии места. Сохраняются все превью и полный текст неотправленных, отклонённых, вернувшихся писем и писем с жалобой на спам — он удаляется только вместе с журналом при очистке."
