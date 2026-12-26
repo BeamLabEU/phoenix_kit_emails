@@ -14,7 +14,7 @@ Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://gith
 - **Recipient blocklist** — every outgoing email is checked against the blocklist (bounces, complaints, manual blocks). The hourly, per-recipient and per-sender limits in `RateLimiter.check_limits/1` are not applied by the send path; a host that wants them calls that function itself
 - **Blocklist** — manage blocked email addresses
 - **Queue management** — view and manage outgoing email queue
-- **Archival** — retention cleanup and stored-body removal (run by hand from the settings page, or by calling `cleanup_old_logs/1` / `compress_old_bodies/1`), and S3 archival of old email data (hourly `ArchiveWorker`)
+- **Archival** — retention cleanup and stored-body removal (run by hand from the settings page, by calling `cleanup_old_logs/1` / `compress_old_bodies/1`, or nightly by `RetentionWorker` when its box is ticked), and S3 archival of old email data (hourly `ArchiveWorker`). **Nothing is deleted automatically unless an admin ticks "Delete old email logs automatically" or "Remove old stored bodies automatically"**: both are off on every install and stay off on upgrade
 - **Webhook processing** — process incoming delivery/bounce/complaint webhooks. The SNS endpoint accepts a notice whose signature verifies for up to 1 hour 5 minutes after SNS published it (SNS keeps that timestamp across its retries), an unverified one (signature checking off) for 5 minutes; a database error while recording an event is answered 503 so SNS retries
 - **CSV export** — export email logs via controller endpoint
 - **Email open/click tracking** — pixel tracking and link rewriting for engagement metrics
@@ -270,6 +270,11 @@ Emails.compress_old_bodies(30)
 Emails.archive_to_s3(180)
 ```
 
+`RetentionWorker` runs both of the first two every night at 03:30 on the
+`default` queue, each only when its own switch is on (both off by default).
+`mix phoenix_kit.install` / `mix phoenix_kit.update` add its crontab entry
+(declared through `oban_crons/0`); the entry does nothing until a box is ticked.
+
 ## Settings
 
 Settings are managed through the PhoenixKit Settings API and can be configured via the admin UI at `/admin/settings/email-sending`.
@@ -283,6 +288,8 @@ Settings are managed through the PhoenixKit Settings API and can be configured v
 | `email_retention_days` | integer | `90` | Days to keep email logs |
 | `aws_ses_configuration_set` | string | — | AWS SES configuration set name |
 | `email_compress_body` | integer | — | Remove the stored full body after N days ("Remove Old Bodies Now"; not compression) |
+| `email_auto_cleanup_enabled` | boolean | `false` | Delete logs (and their events) older than `email_retention_days` every night (`RetentionWorker`). Paused while S3 archival is on without a bucket |
+| `email_auto_body_removal_enabled` | boolean | `false` | Remove stored bodies older than `email_compress_body` days every night (`RetentionWorker`); failed, rejected, bounced and complaint bodies are kept |
 | `email_archive_to_s3` | boolean | `false` | Enable S3 archival |
 | `email_s3_bucket` | string | — | S3 bucket archives are written to |
 | `email_s3_integration` | string | — | Integrations UUID that signs uploads (unset = ExAws chain) |
