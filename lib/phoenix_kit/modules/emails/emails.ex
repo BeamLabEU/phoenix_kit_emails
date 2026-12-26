@@ -2939,11 +2939,26 @@ defmodule PhoenixKit.Modules.Emails do
     Log.mark_as_delivered(email_log, event.occurred_at)
   end
 
-  defp update_log_status_from_event(email_log, %Event{
-         event_type: "bounce",
-         bounce_type: bounce_type
-       }) do
-    Log.mark_as_bounced(email_log, bounce_type)
+  # The log only (Log.mark_as_bounced/3 also inserted a second bounce event
+  # row and set the status whatever it was). A complaint or a hard bounce is
+  # not taken back by a later soft or untyped bounce; the first bounce's time
+  # is kept.
+  defp update_log_status_from_event(email_log, %Event{event_type: "bounce"} = event) do
+    status =
+      case event.bounce_type do
+        "hard" -> "hard_bounced"
+        "soft" -> "soft_bounced"
+        _ -> "bounced"
+      end
+
+    changes =
+      cond do
+        email_log.status in ["complaint", "hard_bounced"] -> %{}
+        status == "bounced" and email_log.status == "soft_bounced" -> %{}
+        true -> %{status: status}
+      end
+
+    Log.update_log(email_log, put_first(changes, :bounced_at, email_log.bounced_at, event))
   end
 
   # Opened only from a status that precedes it; the first open's time is kept

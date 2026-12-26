@@ -173,6 +173,35 @@ defmodule PhoenixKit.Modules.Emails.EventReplayTest do
       assert %{status: "hard_bounced", opened_at: ~U[2026-07-12 12:00:00Z]} = reload(log)
     end
 
+    test "a bounce moves the log to hard_bounced and is stored once" do
+      id = message_id()
+      log = log_with(id, %{status: "delivered"})
+
+      assert {:ok, %Event{}} = Emails.process_webhook_event(bounce(id))
+
+      assert %{status: "hard_bounced", bounced_at: %DateTime{}} = reload(log)
+      assert [_one] = events_of(log, "bounce")
+    end
+
+    test "a soft bounce after a complaint leaves the log at complaint" do
+      id = message_id()
+      log = log_with(id, %{status: "delivered"})
+
+      assert {:ok, %Event{}} = Emails.process_webhook_event(complaint(id))
+
+      soft =
+        event("Bounce", id, "bounce", %{
+          "bounceType" => "Transient",
+          "bouncedRecipients" => [%{"emailAddress" => "someone@example.com"}],
+          "timestamp" => "2026-07-12T12:00:00.000Z"
+        })
+
+      assert {:ok, %Event{}} = Emails.process_webhook_event(soft)
+
+      assert %{status: "complaint"} = reload(log)
+      assert [_one] = events_of(log, "bounce")
+    end
+
     test "a complaint moves the log to complaint" do
       id = message_id()
       log = log_with(id, %{status: "delivered"})
