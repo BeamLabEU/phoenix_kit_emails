@@ -13,7 +13,7 @@ defmodule PhoenixKit.Modules.Emails.Web.BlocklistDisabledTest do
 
   test "with the module off a blocked address stays blocked and the page says so" do
     {:ok, _} = Emails.enable_system()
-    {:ok, _} = RateLimiter.add_to_blocklist("bounced@example.com", "hard_bounce")
+    :ok = RateLimiter.add_to_blocklist("bounced@example.com", "hard_bounce")
     {:ok, _} = Emails.disable_system()
     refute Emails.enabled?()
 
