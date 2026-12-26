@@ -27,6 +27,18 @@ defmodule PhoenixKit.Modules.Emails.Provider do
   @impl PhoenixKit.Email.Provider
   def maybe_enqueue(email, opts), do: Queue.maybe_enqueue(email, opts)
 
+  @doc """
+  Tells core that a queued message keeps the connection it was sent through.
+
+  `Queue` keeps the `:integration_uuid` core passes with a
+  `PhoenixKit.Mailer.deliver_via_integration/3` send, and `SendJob` re-sends on
+  that connection, never on the default. Core looks for this function (with
+  `function_exported?/3`, as for `maybe_enqueue/2`) before it offers such sends
+  to the queue; a package without it gets them sent inline.
+  """
+  @spec queues_integration_sends? :: true
+  def queues_integration_sends?, do: true
+
   @impl PhoenixKit.Email.Provider
   def handle_after_send(email, result) do
     case get_in(email.headers, ["X-PhoenixKit-Log-Id"]) do

@@ -30,23 +30,41 @@ defmodule PhoenixKit.Modules.Emails.Queue do
   Each of these is a `:continue`, i.e. "not mine, send it now" — never an error.
   A queue that swallows mail on a bad day is worse than one that never engages.
 
-  ## Callers that pick their own transport must opt out
+  ## Sends through an explicitly chosen connection
 
-  The queue offer sits inside **both** of core's delivery paths, including
-  `PhoenixKit.Mailer.deliver_via_integration/3` — but the opts core hands us do
-  not carry the integration uuid that call was made with, only its `:provider`
-  string. `SendJob` therefore re-sends through `deliver_email/2`, which resolves
-  the *default* integration. For a send routed at an explicitly chosen
-  connection (a newsletter send profile, a per-tenant relay) that is a silent
-  change of transport, so such callers must pass `queue: false` until core
-  carries the uuid into the job. Sends that were already going out through the
-  default integration are unaffected — it is the same resolution either way.
+  A message sent with `PhoenixKit.Mailer.deliver_via_integration/3` keeps its
+  connection across the hop: core puts the uuid into the opts as
+  `:integration_uuid`, `serialize_opts/1` keeps it, and `SendJob` re-sends through
+  `deliver_via_integration/3` on that same connection. There is no fallback to the
+  default connection: if the chosen one is deleted (or refused by the send policy)
+  before the job runs, the job is cancelled and the log row closed as failed.
+
+  `queues_integration_sends?/0` on `PhoenixKit.Modules.Emails.Provider` tells core
+  this package does that, so core may offer such sends to the queue at all. A core
+  that does not pass the uuid (3.13.0 and earlier) still offers them with only a
+  `:provider` string, and the job then goes out on the default connection — on
+  those versions, a caller that picks its own connection should pass
+  `queue: false`.
+
+  ## An enqueue that may or may not have happened
+
+  `Oban.insert/1` can raise or exit *after* the row was committed (the reply is
+  lost with the connection). Answering `:continue` then would send the message
+  inline while the job sends it again. So only a failure that certainly wrote
+  nothing is a `:continue` (an `{:error, _}` return, a statement Postgres
+  refused, no running Oban). For anything else the queue looks for the job by
+  the reference it put into the args: not there means send inline, there (or
+  the lookup fails too) means it was handed off — logged as an error, never sent
+  twice.
   """
+
+  import Ecto.Query, only: [from: 2]
 
   require Logger
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.SendJob
+  alias PhoenixKit.RepoHelper
   alias PhoenixKit.Settings
   alias Swoosh.Email
 
@@ -154,35 +172,89 @@ defmodule PhoenixKit.Modules.Emails.Queue do
   # --- enqueue ---------------------------------------------------------------
 
   defp enqueue(email, opts) do
-    args = %{"email" => serialize(email), "opts" => serialize_opts(opts)}
+    ref = UUIDv7.generate()
+    args = %{"email" => serialize(email), "opts" => serialize_opts(opts), "ref" => ref}
 
-    case args |> SendJob.new() |> Oban.insert() do
+    if is_nil(Oban.whereis(Oban)) do
+      # No Oban instance: `Oban.insert/1` would raise before writing anything.
+      Logger.error("[Emails.Queue] no running Oban instance, sending inline")
+      :continue
+    else
+      insert(email, args, ref)
+    end
+  end
+
+  defp insert(email, args, ref) do
+    case args |> SendJob.new() |> inserter().insert() do
       {:ok, %Oban.Job{id: id}} ->
         {:queued, log_uuid(email) || "job-#{id}"}
 
       {:error, reason} ->
         # Fall through to an inline send rather than drop the message: an Oban
-        # that cannot accept jobs must not become a mail outage.
+        # that cannot accept jobs must not become a mail outage. A returned
+        # error (a failed changeset) wrote nothing.
         Logger.error("[Emails.Queue] could not enqueue, sending inline: #{inspect(reason)}")
         :continue
     end
   rescue
-    # `Oban.insert/1` only *returns* {:error, changeset} for a failed changeset —
-    # a connection error, a pool timeout, a missing table or no running Oban
-    # instance RAISES. Without this the raise escapes through deliver_email/2
-    # into the caller, and the message is neither queued nor sent: exactly the
-    # outage the clause above exists to prevent, just via the other door.
-    error ->
-      Logger.error("[Emails.Queue] enqueue raised, sending inline: #{Exception.message(error)}")
+    # Postgres refused the statement (a missing table, a constraint): the
+    # INSERT did not commit, so an inline send cannot duplicate anything.
+    error in Postgrex.Error ->
+      Logger.error("[Emails.Queue] enqueue refused, sending inline: #{Exception.message(error)}")
+      :continue
 
-      :continue
+    # Anything else raised — a dropped connection, a pool error — may have
+    # happened after the row was committed.
+    error ->
+      after_unclear_insert(email, ref, Exception.message(error))
   catch
-    # DBConnection ownership errors (sandbox, checkout timeouts) exit rather than
-    # raise. Same verdict: send it now.
+    # DBConnection timeouts and ownership errors exit rather than raise: the
+    # same "may have been written" case.
     :exit, reason ->
-      Logger.error("[Emails.Queue] enqueue exited, sending inline: #{inspect(reason)}")
-      :continue
+      after_unclear_insert(email, ref, inspect(reason))
   end
+
+  # The insert failed in a way that does not say whether the job row exists.
+  # Sending inline when it does exist sends the message twice; so look first.
+  defp after_unclear_insert(email, ref, detail) do
+    case job_written?(ref) do
+      false ->
+        Logger.error("[Emails.Queue] enqueue failed (#{detail}), no job written, sending inline")
+        :continue
+
+      true ->
+        Logger.error("[Emails.Queue] enqueue reported a failure (#{detail}) but the job exists")
+        {:queued, log_uuid(email) || "job-ref-#{ref}"}
+
+      :unknown ->
+        # Neither answer can be trusted. A message sent twice cannot be taken
+        # back; one left for an operator can still be resent.
+        Logger.error(
+          "[Emails.Queue] enqueue failed (#{detail}) and the jobs table cannot be read; " <>
+            "not sending inline to avoid a duplicate (job ref #{ref})"
+        )
+
+        {:queued, log_uuid(email) || "job-ref-#{ref}"}
+    end
+  end
+
+  defp job_written?(ref) do
+    query =
+      from(j in Oban.Job,
+        where: j.worker == ^inspect(SendJob) and fragment("?->>'ref' = ?", j.args, ^ref),
+        select: count(j.id)
+      )
+
+    RepoHelper.repo().one(query) > 0
+  rescue
+    _ -> :unknown
+  catch
+    :exit, _ -> :unknown
+  end
+
+  # `Oban` itself; tests swap in a module whose `insert/1` fails after
+  # (or before) writing, which nothing in a real run can stage on demand.
+  defp inserter, do: Application.get_env(:phoenix_kit_emails, :queue_inserter, Oban)
 
   # One clause: `Swoosh.Email`'s `headers` is always a map (the struct default),
   # so a fallback clause is unreachable and dialyzer says so.
@@ -291,7 +363,7 @@ defmodule PhoenixKit.Modules.Emails.Queue do
   # bug waiting to happen.
   defp serialize_opts(opts) do
     opts
-    |> Keyword.take([:campaign_id, :template_name, :provider, :user_uuid])
+    |> Keyword.take([:campaign_id, :template_name, :provider, :user_uuid, :integration_uuid])
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new(fn {k, v} -> {to_string(k), v} end)
   end
@@ -300,7 +372,7 @@ defmodule PhoenixKit.Modules.Emails.Queue do
   @spec deserialize_opts(map()) :: keyword()
   def deserialize_opts(opts) when is_map(opts) do
     for {key, value} <- opts,
-        key in ~w(campaign_id template_name provider user_uuid),
+        key in ~w(campaign_id template_name provider user_uuid integration_uuid),
         do: {String.to_existing_atom(key), value}
   end
 
