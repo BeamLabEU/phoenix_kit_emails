@@ -228,6 +228,31 @@ defmodule PhoenixKit.Modules.Emails.MultiaccountGapsTest do
       # config, which is how ExAws is told to resolve credentials itself.
       assert {:ok, []} = SQSPollingJob.resolve_aws_config(account)
     end
+
+    test "a credential-less account on the globals signs for its queue URL's region" do
+      uuid = create_connection(credentials: false)
+      create_profile(uuid)
+
+      {:ok, _} =
+        Emails.set_aws_tracking(uuid, %{
+          "queue_url" => "https://sqs.eu-north-1.amazonaws.com/123456789012/queue"
+        })
+
+      assert [account] = SQSPollingJob.pollable_accounts()
+      assert account.inherits_legacy?
+
+      # Global keys for another region: the queue URL's region wins, as it
+      # does for the legacy queue and for an account with its own keys.
+      config = %{
+        aws_access_key_id: "AKIAGLOBAL",
+        aws_secret_access_key: "global-secret",
+        aws_region: "eu-central-1"
+      }
+
+      assert {:ok, aws_config} = SQSPollingJob.resolve_aws_config(account, config)
+      assert aws_config[:region] == "eu-north-1"
+      assert aws_config[:access_key_id] == "AKIAGLOBAL"
+    end
   end
 
   ## --- helpers ---

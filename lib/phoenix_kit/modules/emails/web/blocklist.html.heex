@@ -179,13 +179,9 @@
             >
               {gettext("Remove Selected")}
             </button>
-            <button
-              phx-click="set_bulk_action"
-              phx-value-action="export"
-              class="btn btn-sm btn-info"
-            >
+            <a href={export_url(@selected_emails)} download class="btn btn-sm btn-info">
               {gettext("Export Selected")}
-            </button>
+            </a>
             <button phx-click="clear_selection" class="btn btn-sm btn-ghost">
               {gettext("Clear")}
             </button>
@@ -369,14 +365,10 @@
               <.icon name="hero-arrow-down-tray" class="w-4 h-4" />
               <span class="hidden sm:inline ml-1">{gettext("Import CSV")}</span>
             </button>
-            <button
-              phx-click="export_blocklist"
-              phx-value-format="csv"
-              class="btn btn-sm btn-outline"
-            >
+            <a href={export_url()} download class="btn btn-sm btn-outline">
               <.icon name="hero-arrow-up-tray" class="w-4 h-4" />
               <span class="hidden sm:inline ml-1">{gettext("Export CSV")}</span>
-            </button>
+            </a>
             <button phx-click="refresh" class="btn btn-sm btn-outline">
               <.icon name="hero-arrow-path" class="w-4 h-4" />
               <span class="hidden sm:inline ml-1">{gettext("Refresh")}</span>

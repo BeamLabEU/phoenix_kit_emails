@@ -483,6 +483,9 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
       status: "",
       message_tag: "",
       campaign_id: "",
+      # Like campaign_id, set by a link (the details page's "View related
+      # emails"), not by a control on this page.
+      template_name: "",
       category: "",
       source_module: "",
       from_date: "",
@@ -507,6 +510,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
       status: Utils.string_param(params["status"]),
       message_tag: Utils.string_param(params["message_tag"]),
       campaign_id: Utils.string_param(params["campaign_id"]),
+      template_name: Utils.string_param(params["template_name"]),
       category: Utils.string_param(params["category"]),
       source_module: Utils.string_param(params["source_module"]),
       from_date: Utils.string_param(params["from_date"]),
@@ -704,6 +708,9 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
         {:campaign_id, campaign_id}, acc when campaign_id != "" ->
           Map.put(acc, :campaign_id, campaign_id)
 
+        {:template_name, template_name}, acc when template_name != "" ->
+          Map.put(acc, :template_name, template_name)
+
         {:category, category}, acc when category != "" ->
           Map.put(acc, :category, category)
 
@@ -736,6 +743,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
       "status" => assigns.filters.status,
       "message_tag" => assigns.filters.message_tag,
       "campaign_id" => assigns.filters.campaign_id,
+      "template_name" => assigns.filters.template_name,
       "category" => assigns.filters.category,
       "source_module" => assigns.filters.source_module,
       "from_date" => assigns.filters.from_date,

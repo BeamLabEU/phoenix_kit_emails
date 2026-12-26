@@ -38,6 +38,11 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       assert html =~ "Emails Sampling Rate"
       assert html =~ "Email Retention Period"
       assert html =~ "Data Privacy Notice"
+
+      # Nothing is deleted on a schedule unless a box is ticked, and both are
+      # off on a fresh install.
+      refute html =~ "automatically deleted"
+      assert html =~ "Email data is not deleted automatically unless you tick a box above"
     end
 
     test "the queue switches are on the page" do
@@ -74,14 +79,28 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       assert html =~ ~s|phx-click="run_cleanup_now"|
     end
 
-    test "compression only shows up while bodies are being saved" do
-      refute render_section() =~ "Compress Now"
+    test "both destructive buttons ask before they run" do
+      {:ok, _} = Emails.set_save_body(true)
+      html = render_section()
+
+      assert [cleanup] = Regex.run(~r|<button[^>]*phx-click="run_cleanup_now"[^>]*>|, html)
+      assert cleanup =~ "data-confirm="
+      assert cleanup =~ "Permanently delete every email log older than"
+
+      assert [removal] = Regex.run(~r|<button[^>]*phx-click="run_compression_now"[^>]*>|, html)
+      assert removal =~ "data-confirm="
+      assert removal =~ "Permanently remove the stored full body"
+    end
+
+    test "body removal only shows up while bodies are being saved, under its real name" do
+      refute render_section() =~ "Remove Old Bodies Now"
 
       {:ok, _} = Emails.set_save_body(true)
       html = render_section()
 
-      assert html =~ "Compress Email Bodies After"
-      assert html =~ "Compress Now"
+      assert html =~ "Remove Stored Bodies After"
+      assert html =~ "Remove Old Bodies Now"
+      refute html =~ "Compress Now"
       assert html =~ ~s|name="compress_days"|
       assert html =~ ~s|phx-blur="update_compress_days"|
     end
@@ -148,7 +167,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       # screen reader.
       assert html =~ ~s|aria-label="Emails Sampling Rate"|
       assert html =~ ~s|aria-label="Email Retention Period"|
-      assert html =~ ~s|aria-label="Compress Email Bodies After"|
+      assert html =~ ~s|aria-label="Remove Stored Bodies After"|
     end
 
     test "unit suffixes use the input/label idiom, not a half-styled join" do
@@ -182,6 +201,47 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
 
       assert length(input_labels) == 3
       assert Enum.all?(input_labels, &("w-32" in &1))
+    end
+  end
+
+  describe "the automatic deletion switches" do
+    test "both are on the page, unticked, saying they are off by default" do
+      {:ok, _} = Emails.set_save_body(true)
+      html = render_section()
+
+      assert html =~ ~s|name="email_tracking[auto_cleanup]"|
+      assert html =~ ~s|name="email_tracking[auto_body_removal]"|
+      assert html =~ "Delete old email logs automatically"
+      assert html =~ "Remove old stored bodies automatically"
+      assert html =~ "Off by default. When on, email logs (and their events) older than"
+
+      for name <- ~w(auto_cleanup auto_body_removal) do
+        [input] = Regex.run(~r|<input[^>]*name="email_tracking\[#{name}\]"[^>]*>|, html)
+        refute input =~ "checked", "#{name} must be unticked on a fresh install"
+      end
+    end
+
+    test "each toggles only its own setting" do
+      socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
+      {:ok, socket} = EmailTracking.update(%{id: "email-tracking"}, socket)
+
+      {:noreply, socket} = EmailTracking.handle_event("toggle_auto_cleanup", %{}, socket)
+      assert Emails.auto_cleanup_enabled?()
+      refute Emails.auto_body_removal_enabled?()
+
+      {:noreply, socket} = EmailTracking.handle_event("toggle_auto_body_removal", %{}, socket)
+      assert Emails.auto_body_removal_enabled?()
+
+      {:noreply, _socket} = EmailTracking.handle_event("toggle_auto_cleanup", %{}, socket)
+      refute Emails.auto_cleanup_enabled?()
+      assert Emails.auto_body_removal_enabled?()
+    end
+
+    test "cleanup ticked with archival on and no bucket shows the pause" do
+      {:ok, _} = Emails.set_auto_cleanup_enabled(true)
+      {:ok, _} = Emails.set_s3_archival(true)
+
+      assert render_section() =~ "Automatic cleanup is paused"
     end
   end
 

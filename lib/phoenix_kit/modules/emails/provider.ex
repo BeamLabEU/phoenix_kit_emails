@@ -27,6 +27,18 @@ defmodule PhoenixKit.Modules.Emails.Provider do
   @impl PhoenixKit.Email.Provider
   def maybe_enqueue(email, opts), do: Queue.maybe_enqueue(email, opts)
 
+  @doc """
+  Tells core that a queued message keeps the connection it was sent through.
+
+  `Queue` keeps the `:integration_uuid` core passes with a
+  `PhoenixKit.Mailer.deliver_via_integration/3` send, and `SendJob` re-sends on
+  that connection, never on the default. Core looks for this function (with
+  `function_exported?/3`, as for `maybe_enqueue/2`) before it offers such sends
+  to the queue; a package without it gets them sent inline.
+  """
+  @spec queues_integration_sends? :: true
+  def queues_integration_sends?, do: true
+
   @impl PhoenixKit.Email.Provider
   def handle_after_send(email, result) do
     case get_in(email.headers, ["X-PhoenixKit-Log-Id"]) do
@@ -77,8 +89,12 @@ defmodule PhoenixKit.Modules.Emails.Provider do
 
   @impl PhoenixKit.Email.Provider
   def send_test_tracking_email(recipient_email, user_uuid) do
-    from_email = PhoenixKit.Settings.get_setting("from_email", "noreply@example.com")
-    from_name = PhoenixKit.Settings.get_setting("from_name", "PhoenixKit")
+    # Core's sender resolution, so the test mail is sent from the address every
+    # other kit email uses: the Sender Identity setting, then the config, then
+    # core's built-in default. (Whether a field saved BLANK falls back too is
+    # core's to decide; 3.13 falls back only for one never set.)
+    from_email = PhoenixKit.Mailer.get_from_email()
+    from_name = PhoenixKit.Mailer.get_from_name()
     timestamp = DateTime.utc_now() |> Calendar.strftime("%Y-%m-%d %H:%M:%S UTC")
 
     base =

@@ -158,40 +158,6 @@ defmodule PhoenixKit.Modules.Emails.Web.Metrics do
     {:noreply, put_flash(socket, :error, gettext("Invalid date range"))}
   end
 
-  @impl true
-  def handle_event("export_metrics", %{"format" => format}, socket) do
-    case format do
-      "csv" ->
-        csv_content = export_metrics_csv(socket.assigns.metrics)
-        filename = "email_metrics_#{Date.utc_today()}.csv"
-
-        {:noreply,
-         socket
-         |> push_event("download", %{
-           filename: filename,
-           content: csv_content,
-           mime_type: "text/csv"
-         })}
-
-      "json" ->
-        json_content = Utils.Json.encode_pretty!(socket.assigns.metrics)
-        filename = "email_metrics_#{Date.utc_today()}.json"
-
-        {:noreply,
-         socket
-         |> push_event("download", %{
-           filename: filename,
-           content: json_content,
-           mime_type: "application/json"
-         })}
-
-      _ ->
-        {:noreply,
-         socket
-         |> put_flash(:error, gettext("Unsupported export format"))}
-    end
-  end
-
   defp load_metrics_data(socket) do
     period = determine_period(socket.assigns)
 
@@ -294,19 +260,21 @@ defmodule PhoenixKit.Modules.Emails.Web.Metrics do
     charts_data
   end
 
-  defp export_metrics_csv(metrics) do
-    headers = "Metric,Value\n"
+  @doc """
+  The download link of the dashboard's Export menu: the export controller's
+  metrics route for the period on screen. (The menu used to push a "download"
+  event that no script listened for, so nothing happened.)
+  """
+  def export_url(assigns, format) do
+    query =
+      case determine_period(assigns) do
+        {:date_range, from, to} ->
+          %{"from" => Date.to_iso8601(from), "to" => Date.to_iso8601(to)}
 
-    rows = [
-      "Total Sent,#{metrics.total_sent || 0}",
-      "Delivered,#{metrics.delivered || 0}",
-      "Bounced,#{metrics.bounced || 0}",
-      "Delivery Rate,#{metrics.delivery_rate || 0}%",
-      "Bounce Rate,#{metrics.bounce_rate || 0}%",
-      "Open Rate,#{metrics.open_rate || 0}%",
-      "Click Rate,#{metrics.click_rate || 0}%"
-    ]
+        period ->
+          %{"period" => Atom.to_string(period)}
+      end
 
-    headers <> Enum.join(rows, "\n")
+    Emails.Paths.export_metrics(format) <> "?" <> URI.encode_query(query)
   end
 end

@@ -80,6 +80,10 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   alias PhoenixKit.Utils.Date, as: UtilsDate
   import Ecto.Query
 
+  # The statuses a log carries after a delivery problem (`Log` writes
+  # "complaint", "hard_bounced", "soft_bounced"; there is no "complained").
+  @error_statuses ["bounced", "hard_bounced", "soft_bounced", "failed", "rejected", "complaint"]
+
   ## --- Body Compression ---
 
   @doc """
@@ -345,7 +349,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
 
     if preserve_errors do
       query
-      |> where([l], l.status not in ["bounced", "failed", "complained"])
+      |> where([l], l.status not in @error_statuses)
     else
       query
     end
@@ -805,7 +809,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
     # which has no `:status` key — `struct[:status]` raises KeyError, so the
     # Access form only ever worked for plain maps / %Log{}.
     cond do
-      Map.get(email_attrs, :status) in ["bounced", "failed", "complained"] ->
+      Map.get(email_attrs, :status) in @error_statuses ->
         true
 
       String.contains?(Map.get(email_attrs, :subject) || "", ["password", "reset", "verify"]) ->

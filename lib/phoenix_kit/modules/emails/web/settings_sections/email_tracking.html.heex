@@ -240,6 +240,11 @@
     <p class="text-xs text-base-content/70">
       {gettext("Percentage of emails to fully track for analytics (0-100%)")}
     </p>
+    <p class="text-xs text-base-content/70">
+      {gettext(
+        "Always logged whatever the rate: account mail (confirmation, password reset, magic link, login alerts), mail sent as system mail, and mail whose subject mentions an error, bounce, failure, alert, warning or critical."
+      )}
+    </p>
   </fieldset>
 
   <.section_header icon="hero-archive-box" title={gettext("Data Retention")} />
@@ -268,6 +273,12 @@
         type="button"
         phx-click="run_cleanup_now"
         phx-target={@myself}
+        data-confirm={
+          gettext(
+            "Permanently delete every email log older than %{days} days, with its events? This cannot be undone.",
+            days: @email_retention_days
+          )
+        }
         class={["btn btn-warning btn-sm", if(@running_cleanup, do: "loading", else: "")]}
         disabled={@running_cleanup}
       >
@@ -279,8 +290,36 @@
       </button>
     </div>
     <p class="text-xs text-base-content/70">
-      {gettext("How long to keep emails data before automatic cleanup (1-365 days)")}
+      {gettext(
+        "How long to keep email data (1-365 days). Older logs are deleted when Run Cleanup Now is used, or every night if the box below is ticked."
+      )}
     </p>
+    <div class="mt-2">
+      <.checkbox
+        name="email_tracking[auto_cleanup]"
+        checked={@email_auto_cleanup}
+        phx-click="toggle_auto_cleanup"
+        phx-target={@myself}
+        label={gettext("Delete old email logs automatically")}
+      >
+        <:description>
+          {gettext(
+            "Off by default. When on, email logs (and their events) older than %{days} days are deleted every night.",
+            days: @email_retention_days
+          )}
+        </:description>
+      </.checkbox>
+    </div>
+    <%= if @email_auto_cleanup and @email_archive_to_s3 and @email_s3_bucket == "" do %>
+      <div class="alert alert-warning mt-2">
+        <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+        <p class="text-sm">
+          {gettext(
+            "Automatic cleanup is paused: S3 archival is on but no bucket is set, so nothing could be archived before it is deleted. Set a bucket or switch archival off."
+          )}
+        </p>
+      </div>
+    <% end %>
   </fieldset>
 
   <div class="divider"></div>
@@ -289,11 +328,12 @@
     <%!-- Compress Body After Days --%>
     <fieldset class="fieldset">
       <%!-- The hint used to sit inside the <legend>, where it became part of
-           the group's accessible name ("Compress Email Bodies After
-           Auto-saves when you click outside the input field"). Below the
-           field instead, like the SES section next door. --%>
+           the group's accessible name. Below the field instead, like the
+           SES section next door. The setting is still called
+           email_compress_body, but what it does is remove the stored body:
+           the words say so. --%>
       <legend class="fieldset-legend text-lg font-semibold">
-        {gettext("Compress Email Bodies After")}
+        {gettext("Remove Stored Bodies After")}
       </legend>
       <div class="flex gap-2 items-center">
         <label class={[
@@ -305,8 +345,8 @@
           <input
             name="compress_days"
             type="number"
-            placeholder={gettext("Enter compression days")}
-            aria-label={gettext("Compress Email Bodies After")}
+            placeholder={gettext("Enter days")}
+            aria-label={gettext("Remove Stored Bodies After")}
             value={@email_compress_body}
             min="7"
             max="365"
@@ -319,14 +359,20 @@
           type="button"
           phx-click="run_compression_now"
           phx-target={@myself}
+          data-confirm={
+            gettext(
+              "Permanently remove the stored full body of every email older than %{days} days? Previews are kept, and so are the bodies of failed, rejected, bounced and complaint emails (Run Cleanup Now still removes those logs at the end of the retention period). This cannot be undone.",
+              days: @email_compress_body
+            )
+          }
           class={["btn btn-info btn-sm", if(@running_compression, do: "loading", else: "")]}
           disabled={@running_compression}
         >
           <%= if @running_compression do %>
-            {gettext("Compressing...")}
+            {gettext("Removing...")}
           <% else %>
-            <.icon name="hero-archive-box-arrow-down" class="w-4 h-4 mr-1" />
-            {gettext("Compress Now")}
+            <.icon name="hero-trash" class="w-4 h-4 mr-1" />
+            {gettext("Remove Old Bodies Now")}
           <% end %>
         </button>
       </div>
@@ -336,9 +382,25 @@
       <p class="text-xs text-base-content/70 flex items-center gap-1">
         <.icon name="hero-information-circle" class="w-3 h-3" />
         {gettext(
-          "Compress old email bodies to save storage space (7-365 days). Changes are saved automatically."
+          "Removes the stored full body of emails older than this (7-365 days) to save storage. Kept: every preview, and the full body of failed, rejected, bounced and complaint emails, which go only with their log at cleanup."
         )}
       </p>
+      <div class="mt-2">
+        <.checkbox
+          name="email_tracking[auto_body_removal]"
+          checked={@email_auto_body_removal}
+          phx-click="toggle_auto_body_removal"
+          phx-target={@myself}
+          label={gettext("Remove old stored bodies automatically")}
+        >
+          <:description>
+            {gettext(
+              "Off by default. When on, the stored bodies of email logs older than %{days} days are removed every night (failed, rejected, bounced and complaint bodies are kept, as with the button).",
+              days: @email_compress_body
+            )}
+          </:description>
+        </.checkbox>
+      </div>
     </fieldset>
 
     <div class="divider"></div>
@@ -410,7 +472,7 @@
       <.icon name="hero-clock" class="w-5 h-5" />
       <p class="text-sm">
         {gettext(
-          "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on, retention cleanup keeps rows that have not been archived yet."
+          "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
         )}
       </p>
     </div>
@@ -422,7 +484,7 @@
       <h3 class="font-bold">{gettext("Data Privacy Notice")}</h3>
       <p class="text-sm mt-1">
         {gettext(
-          "Email data will be automatically deleted after the retention period expires. This helps maintain privacy compliance and reduces storage requirements."
+          "Email data is not deleted automatically unless you tick a box above. Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used, or every night when automatic deletion is ticked."
         )}
       </p>
     </div>

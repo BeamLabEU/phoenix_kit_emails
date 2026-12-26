@@ -3,7 +3,7 @@
 [![Elixir](https://img.shields.io/badge/Elixir-~%3E_1.18-4B275F)](https://elixir-lang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
-Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit). Drop-in email logging, delivery event tracking, engagement metrics, templating, rate limiting, and an admin dashboard.
+Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit). Drop-in email logging, delivery event tracking, engagement metrics, templating, a recipient blocklist, and an admin dashboard.
 
 ## Features
 
@@ -11,11 +11,11 @@ Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://gith
 - **AWS SES integration** — SQS-based event polling for delivery, bounce, complaint, open, and click events
 - **Analytics & metrics** — system stats, engagement rates, campaign performance, and provider comparison
 - **Email templates** — file-based now (`phoenix_kit_templates`); this package keeps only the one-time export of legacy database rows
-- **Rate limiting** — configurable protection against abuse and spam via [Hammer](https://github.com/ExHammer/hammer)
+- **Recipient blocklist** — every outgoing email is checked against the blocklist (bounces, complaints, manual blocks). The hourly, per-recipient and per-sender limits in `RateLimiter.check_limits/1` are not applied by the send path; a host that wants them calls that function itself
 - **Blocklist** — manage blocked email addresses
 - **Queue management** — view and manage outgoing email queue
-- **Archival** — automatic cleanup, body compression, and S3 archival of old email data
-- **Webhook processing** — process incoming delivery/bounce/complaint webhooks
+- **Archival** — retention cleanup and stored-body removal (run by hand from the settings page, by calling `cleanup_old_logs/1` / `compress_old_bodies/1`, or nightly by `RetentionWorker` when its box is ticked), and S3 archival of old email data (hourly `ArchiveWorker`). **Nothing is deleted automatically unless an admin ticks "Delete old email logs automatically" or "Remove old stored bodies automatically"**: both are off on every install and stay off on upgrade
+- **Webhook processing** — process incoming delivery/bounce/complaint webhooks. The SNS endpoint accepts a notice whose signature verifies for up to 1 hour 5 minutes after SNS published it (SNS keeps that timestamp across its retries), an unverified one (signature checking off) for 5 minutes; a database error while recording an event is answered 503 so SNS retries
 - **CSV export** — export email logs via controller endpoint
 - **Email open/click tracking** — pixel tracking and link rewriting for engagement metrics
 - **Admin dashboard** — LiveView pages for logs, metrics, queue, blocklist, and settings
@@ -261,12 +261,19 @@ events = Emails.list_events_for_log(log_uuid)
 # Clean up old logs (by retention days)
 {deleted_count, _} = Emails.cleanup_old_logs(90)
 
-# Compress old email bodies to save storage
+# Remove the stored full body of emails older than 30 days (not compression:
+# body_full is cleared for good, body_preview kept; failed, rejected, bounced
+# and complaint logs keep theirs)
 Emails.compress_old_bodies(30)
 
 # Archive old data to S3
 Emails.archive_to_s3(180)
 ```
+
+`RetentionWorker` runs both of the first two every night at 03:30 on the
+`default` queue, each only when its own switch is on (both off by default).
+`mix phoenix_kit.install` / `mix phoenix_kit.update` add its crontab entry
+(declared through `oban_crons/0`); the entry does nothing until a box is ticked.
 
 ## Settings
 
@@ -280,12 +287,15 @@ Settings are managed through the PhoenixKit Settings API and can be configured v
 | `email_ses_events` | boolean | `false` | Manage AWS SES delivery events |
 | `email_retention_days` | integer | `90` | Days to keep email logs |
 | `aws_ses_configuration_set` | string | — | AWS SES configuration set name |
-| `email_compress_body` | integer | — | Compress body after N days |
+| `email_compress_body` | integer | — | Remove the stored full body after N days ("Remove Old Bodies Now"; not compression) |
+| `email_auto_cleanup_enabled` | boolean | `false` | Delete logs (and their events) older than `email_retention_days` every night (`RetentionWorker`). Paused while S3 archival is on without a bucket |
+| `email_auto_body_removal_enabled` | boolean | `false` | Remove stored bodies older than `email_compress_body` days every night (`RetentionWorker`); failed, rejected, bounced and complaint bodies are kept |
 | `email_archive_to_s3` | boolean | `false` | Enable S3 archival |
 | `email_s3_bucket` | string | — | S3 bucket archives are written to |
 | `email_s3_integration` | string | — | Integrations UUID that signs uploads (unset = ExAws chain) |
 | `email_sampling_rate` | integer | — | Percentage of emails to fully log |
 | `email_create_placeholder_logs` | boolean | `false` | Create placeholder logs for orphaned events |
+| `email_blocklist_enabled` | boolean | `true` | Apply the recipient blocklist to outgoing mail. No UI. Checked on every send **even while the Emails module is disabled**, so hard-bounced, complaining and manually blocked addresses stay suppressed; the Blocklist page itself needs the module enabled |
 
 ## Permissions
 
@@ -313,7 +323,7 @@ lib/
     metrics.ex                           # Analytics and metrics queries
     paths.ex                             # Centralized URL path helpers
     provider.ex                          # Provider behaviour
-    rate_limiter.ex                      # Rate limiting via Hammer
+    rate_limiter.ex                      # Recipient blocklist (+ unapplied check_limits/1)
     sqs_polling_job.ex                   # Oban job for SQS polling
     sqs_polling_manager.ex               # SQS polling lifecycle management
     sqs_processor.ex                     # SQS message processing

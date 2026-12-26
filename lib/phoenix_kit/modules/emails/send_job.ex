@@ -4,7 +4,8 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
 
   `PhoenixKit.Modules.Emails.Queue` enqueues the serialized `Swoosh.Email`; this
   worker rebuilds it and hands it back to `PhoenixKit.Mailer.deliver_email/2`
-  with `skip_queue: true` and `already_intercepted: true`, so the real send takes
+  (or to `deliver_via_integration/3` on the connection it was queued from, when
+  the job carries an `integration_uuid`) with `skip_queue: true` and `already_intercepted: true`, so the real send takes
   the ordinary path — recipient blocklist, integration-or-static-mailer choice,
   post-send tracking — without being offered back to the queue it just came from
   and without being run through interception a second time.
@@ -52,7 +53,7 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
 
     send_opts = opts |> Keyword.put(:skip_queue, true) |> Keyword.put(:already_intercepted, true)
 
-    case PhoenixKit.Mailer.deliver_email(email, send_opts) do
+    case deliver(email, Keyword.get(opts, :integration_uuid), send_opts) do
       {:ok, _result} ->
         :ok
 
@@ -71,11 +72,23 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
         {:cancel, :recipient_blocked}
 
       {:error, reason} ->
-        # Return the error so Oban records it and retries with backoff; the log
-        # row is updated by the tracking interceptor's after-send hook, which
-        # ran inside deliver_email/2.
-        Logger.warning("[Emails.SendJob] delivery failed: #{inspect(reason)}")
-        {:error, reason}
+        case permanent_failure(reason) do
+          nil ->
+            # Return the error so Oban records it and retries with backoff. A
+            # failed send has updated the log row through the after-send hook;
+            # an error raised before the send (a connection that is not set up
+            # yet) has not, so the last attempt closes a row still "queued".
+            Logger.warning("[Emails.SendJob] delivery failed: #{inspect(reason)}")
+            if last_attempt?(job), do: fail_queued_log(args, "Not sent: #{inspect(reason)}")
+            {:error, reason}
+
+          sentence ->
+            # Fails the same way on every retry, and nothing has touched the
+            # log row: cancel and close it now.
+            Logger.warning("[Emails.SendJob] cannot be sent, cancelling: #{inspect(reason)}")
+            fail_log(args, sentence)
+            {:cancel, reason}
+        end
     end
   rescue
     error ->
@@ -97,6 +110,42 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     # times against the same malformed args.
     Logger.error("[Emails.SendJob] malformed job args: #{inspect(args)}")
     {:cancel, :malformed_args}
+  end
+
+  # A message queued from `deliver_via_integration/3` goes out on that same
+  # connection. No fallback to the default: a connection that is gone fails the
+  # job (see permanent_failure/1), it does not send through another account.
+  defp deliver(email, uuid, send_opts) when is_binary(uuid) and uuid != "",
+    do: PhoenixKit.Mailer.deliver_via_integration(email, uuid, send_opts)
+
+  defp deliver(email, _uuid, send_opts), do: PhoenixKit.Mailer.deliver_email(email, send_opts)
+
+  # Errors core returns before anything was sent that no retry can change.
+  defp permanent_failure(:deleted),
+    do: "The connection this message was queued for no longer exists"
+
+  defp permanent_failure({:smtp_endpoint_refused, _}),
+    do: "The connection's SMTP server is refused by the send policy"
+
+  defp permanent_failure({:unsupported_provider, _}),
+    do: "The connection's provider cannot send email"
+
+  defp permanent_failure(:unsupported_provider),
+    do: "The connection's provider cannot send email"
+
+  defp permanent_failure(_reason), do: nil
+
+  defp fail_queued_log(args, reason) do
+    with log_uuid when is_binary(log_uuid) <- args_log_uuid(args),
+         %Emails.Log{status: "queued"} = log <- Emails.get_log(log_uuid) do
+      Interceptor.update_after_failure(log, reason)
+    end
+
+    :ok
+  rescue
+    error ->
+      Logger.warning("[Emails.SendJob] could not close the log row: #{Exception.message(error)}")
+      :ok
   end
 
   # This job will not run again, and the log row written before the hop is still

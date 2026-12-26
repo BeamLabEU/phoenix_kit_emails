@@ -202,7 +202,13 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         process.()
 
       {event_type, block_reason, recipients} ->
-        replay? = event_recorded?(get_in(event_data, ["mail", "messageId"]), event_type)
+        replay? =
+          event_recorded?(
+            get_in(event_data, ["mail", "messageId"]),
+            event_type,
+            event_data[event_type]
+          )
+
         result = process.()
 
         if not replay? do
@@ -459,17 +465,20 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
       {:ok, log} ->
         # Update headers if empty
         update_log_headers_if_empty(log, mail_data)
-        # Update status to delivered
-        update_attrs = %{
-          status: "delivered",
-          delivered_at: parse_timestamp(delivery_timestamp)
-        }
+        # To "delivered" only from a status that precedes it: a late or
+        # repeated notice must not take an opened, complained or bounced log
+        # back (the open and click handlers guard the same way).
+        update_attrs = Log.delivery_changes(log, parse_timestamp(delivery_timestamp))
 
         case Log.update_log(log, update_attrs) do
           {:ok, updated_log} ->
-            # Create event record
-            create_delivery_event(updated_log, delivery_data)
-            maybe_update_newsletters_delivery(message_id, "Delivery", updated_log.delivered_at)
+            # Create event record. A newsletter broadcast's counter moves only
+            # with a notice recorded now, not with one seen before.
+            created = create_delivery_event(updated_log, delivery_data)
+
+            if new_event?(created, is_nil(log.delivered_at)) do
+              maybe_update_newsletters_delivery(message_id, "Delivery", updated_log.delivered_at)
+            end
 
             Logger.info("Email delivered", %{
               log_uuid: updated_log.uuid,
@@ -560,7 +569,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         nil
       )
 
-    if match?({:ok, _}, result) do
+    # Not for a notice of a bounce already recorded: the broadcast's counter
+    # is a bare increment.
+    if match?({:ok, %{new_event: true}}, result) do
       maybe_update_newsletters_delivery(message_id, "Bounce", UtilsDate.utc_now())
     end
 
@@ -598,25 +609,82 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   end
 
   defp blocklist_target("complaint", %{"complaint" => %{} = complaint}) do
-    if String.downcase(complaint["complaintFeedbackType"] || "") != "not-spam",
+    feedback_type =
+      case complaint["complaintFeedbackType"] do
+        type when is_binary(type) -> String.downcase(type)
+        _ -> ""
+      end
+
+    if feedback_type != "not-spam",
       do: {"complaint", "complaint", complaint["complainedRecipients"]}
   end
 
   defp blocklist_target(_type, _event_data), do: nil
 
-  # Whether an event of this type is already recorded for the email, i.e. this
-  # delivery is a replay. Without a matching log there is nothing to compare
-  # against, so the event counts as new.
-  defp event_recorded?(message_id, event_type) when is_binary(message_id) do
+  # Whether THIS event is already recorded for the email, i.e. this delivery is
+  # a replay. Without a matching log there is nothing to compare against, so
+  # the event counts as new.
+  #
+  # "This event", not "an event of this type": one message can bounce twice
+  # (a soft bounce, then the hard one) or be reported per recipient, and only
+  # one row per (log, type) is stored. Keyed on type alone, the later hard
+  # bounce read as a replay of the soft one and its recipients were never
+  # blocklisted. SES gives every bounce and complaint notice its own
+  # `feedbackId`; the stored row's payload is compared on that, then on the
+  # notice's `timestamp`, and only when neither side carries either does an
+  # existing row of the type count as the same event (the old rule).
+  defp event_recorded?(message_id, event_type, payload) when is_binary(message_id) do
     with {:error, _} <- Emails.get_log_by_message_id(message_id),
          {:error, _} <- Log.find_by_aws_message_id(message_id) do
       false
     else
-      {:ok, log} -> Event.event_exists?(log.uuid, event_type)
+      {:ok, log} ->
+        case Event.get_event_data(log.uuid, event_type) do
+          nil -> false
+          recorded -> same_notice?(notice_of(recorded, event_type), payload)
+        end
     end
   end
 
-  defp event_recorded?(_message_id, _event_type), do: false
+  defp event_recorded?(_message_id, _event_type, _payload), do: false
+
+  # The SQS path stores the notice itself (`event_data: bounce_data`), the SNS
+  # webhook the whole envelope (`event_data: webhook_data`, the notice under
+  # its type).
+  defp notice_of(%{} = recorded, event_type) do
+    case recorded[event_type] do
+      %{} = notice -> notice
+      _ -> recorded
+    end
+  end
+
+  @doc false
+  def same_notice?(recorded, payload) when is_map(recorded) and is_map(payload) do
+    # A different bounce type is a different notice whatever else matches: a
+    # Brevo soft bounce and hard bounce carry no feedbackId and can share a
+    # timestamp to the second.
+    if differs?(recorded, payload, "bounceType") do
+      false
+    else
+      # The first key both sides carry decides, either way (`Enum.find_value/3`
+      # would skip a `false` and fall through to the default).
+      Enum.reduce_while(["feedbackId", "timestamp"], true, fn key, default ->
+        case {recorded[key], payload[key]} do
+          {a, b} when is_binary(a) and is_binary(b) -> {:halt, a == b}
+          _ -> {:cont, default}
+        end
+      end)
+    end
+  end
+
+  def same_notice?(_recorded, _payload), do: true
+
+  defp differs?(recorded, payload, key) do
+    case {recorded[key], payload[key]} do
+      {a, b} when is_binary(a) and is_binary(b) -> a != b
+      _ -> false
+    end
+  end
 
   # Best-effort: a blocklist failure is logged but never fails event processing
   # (the log/status update has already happened or been attempted).
@@ -648,7 +716,12 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
     message_id = get_in(event_data, ["mail", "messageId"])
     mail_data = event_data["mail"] || %{}
     complaint_data = with_provenance(event_data["complaint"], event_data)
-    complaint_type = get_in(complaint_data, ["complaintFeedbackType"])
+    # A provider could send anything here; only a string is a feedback type.
+    complaint_type =
+      case get_in(complaint_data, ["complaintFeedbackType"]) do
+        type when is_binary(type) -> type
+        _ -> nil
+      end
 
     update_attrs = %{
       status: "complaint",
@@ -700,9 +773,17 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
         case Log.update_log(log, status_update) do
           {:ok, updated_log} ->
-            # Create event record
-            create_open_event(updated_log, open_data, open_timestamp)
-            maybe_update_newsletters_delivery(message_id, "Open", parse_timestamp(open_timestamp))
+            # Create event record. A broadcast counts a recipient's first
+            # open only, and not a notice seen before.
+            created = create_open_event(updated_log, open_data, open_timestamp)
+
+            if is_nil(log.opened_at) and new_event?(created, true) do
+              maybe_update_newsletters_delivery(
+                message_id,
+                "Open",
+                parse_timestamp(open_timestamp)
+              )
+            end
 
             {:ok, %{type: "open", log_uuid: updated_log.uuid, updated: true}}
 
@@ -1115,14 +1196,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
          extra_log_data,
          placeholder_opts
        ) do
-    Logger.warning(
-      "#{event_type} event for unknown email - attempting to create placeholder log",
-      %{message_id: message_id}
-    )
-
-    case create_placeholder_log_from_event(
+    case create_placeholder_if_enabled(
            placeholder_opts[:event_data],
-           placeholder_opts[:status]
+           placeholder_opts[:status],
+           event_type,
+           message_id
          ) do
       {:ok, log} ->
         case Log.update_log(log, update_attrs) do
@@ -1151,6 +1229,10 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason}
         end
 
+      {:error, :placeholder_logs_disabled} ->
+        Logger.warning("#{event_type} event for unknown email", %{message_id: message_id})
+        {:error, :email_log_not_found}
+
       {:error, reason} ->
         Logger.error("Failed to create placeholder log for #{event_type} event", %{
           message_id: message_id,
@@ -1170,18 +1252,30 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
          message_id,
          extra_log_data
        ) do
+    # A bounce is guarded like on the webhook path: it never takes back a
+    # complaint or a hard bounce, and the first bounce time is kept.
+    update_attrs =
+      if event_type == "bounce", do: Log.bounce_changes(log, update_attrs), else: update_attrs
+
     case Log.update_log(log, update_attrs) do
       {:ok, updated_log} ->
-        handle_event_creation(
-          updated_log,
-          event_data,
-          event_type,
-          create_event_fn,
-          message_id,
-          extra_log_data
-        )
+        created =
+          handle_event_creation(
+            updated_log,
+            event_data,
+            event_type,
+            create_event_fn,
+            message_id,
+            extra_log_data
+          )
 
-        {:ok, %{type: event_type, log_uuid: updated_log.uuid, updated: true}}
+        {:ok,
+         %{
+           type: event_type,
+           log_uuid: updated_log.uuid,
+           updated: true,
+           new_event: new_event?(created, is_nil(log.bounced_at))
+         }}
 
       {:error, reason} ->
         Logger.error("Failed to update #{event_type} status", %{
@@ -1201,7 +1295,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
          message_id,
          extra_log_data
        ) do
-    case create_event_fn.(log, event_data) do
+    created = create_event_fn.(log, event_data)
+
+    case created do
       {:ok, :duplicate_event} ->
         log_level = if event_type in ["bounce", "complaint", "reject"], do: :warning, else: :info
 
@@ -1211,7 +1307,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           Map.merge(%{log_uuid: log.uuid, message_id: message_id}, extra_log_data)
         )
 
-      {:ok, _event} ->
+      {:ok, %Event{}} ->
         log_level = if event_type in ["rendering_failure"], do: :error, else: :info
 
         Logger.log(
@@ -1220,13 +1316,29 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           Map.merge(%{log_uuid: log.uuid, message_id: message_id}, extra_log_data)
         )
 
+      # Events are not being recorded (the setting is off).
+      {:ok, _not_recorded} ->
+        :ok
+
       {:error, reason} ->
         Logger.error("Failed to create #{event_type} event", %{
           log_uuid: log.uuid,
           reason: inspect(reason)
         })
     end
+
+    created
   end
+
+  # Whether a `create_*_event` call was for a notice not seen before: it stored
+  # a row now (as opposed to finding the notice already recorded, or failing).
+  #
+  # `first?` decides when no rows are stored at all. `email_ses_events` gates the
+  # events of every provider, so a site that polls Brevo with it off records
+  # none; there the log itself says whether it already had this kind of notice.
+  defp new_event?({:ok, %Event{}}, _first?), do: true
+  defp new_event?({:ok, :skipped}, first?), do: first?
+  defp new_event?(_result, _first?), do: false
 
   ## --- Helper Functions ---
 
@@ -1374,7 +1486,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         event_type: "complaint",
         event_data: complaint_data,
         occurred_at: parse_timestamp(get_in(complaint_data, ["timestamp"])),
-        complaint_type: get_in(complaint_data, ["complaintFeedbackType"])
+        complaint_type:
+          case get_in(complaint_data, ["complaintFeedbackType"]) do
+            type when is_binary(type) -> type
+            _ -> nil
+          end
       }
 
       Emails.create_event(event_attrs)
@@ -1544,10 +1660,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   # Creates placeholder email log from event data for cases
   # when we receive events without a pre-created log
   # `email_create_placeholder_logs` gates every placeholder creation. The
-  # delivery_delay and subscription paths used to call
-  # `create_placeholder_log_from_event/2` directly, so they created placeholder
-  # logs even with the setting off (the default) — the exact behavior the
-  # setting exists to suppress. Route every path through here instead.
+  # delivery_delay and subscription paths, and then the complaint, reject and
+  # rendering-failure ones, used to call `create_placeholder_log_from_event/2`
+  # directly, so they created placeholder logs even with the setting off (the
+  # default) — the exact behavior the setting exists to suppress. Route every
+  # path through here instead.
   defp create_placeholder_if_enabled(event_data, status, event_type, message_id) do
     if Emails.placeholder_logs_enabled?() do
       create_placeholder_log_from_event(event_data, status)
