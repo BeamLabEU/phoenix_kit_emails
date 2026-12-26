@@ -55,7 +55,8 @@ defmodule PhoenixKit.Modules.Emails.Queue do
   refused, no running Oban). For anything else the queue looks for the job by
   the reference it put into the args: not there means send inline, there (or
   the lookup fails too) means it was handed off — logged as an error, never sent
-  twice.
+  twice. The one exception is an insert that never got a connection from the pool
+  (the database is down): that wrote nothing, so the message is sent inline.
   """
 
   import Ecto.Query, only: [from: 2]
@@ -206,17 +207,22 @@ defmodule PhoenixKit.Modules.Emails.Queue do
     # Anything else raised — a dropped connection, a pool error — may have
     # happened after the row was committed.
     error ->
-      after_unclear_insert(email, ref, Exception.message(error))
+      after_unclear_insert(email, ref, Exception.message(error), never_connected?(error))
   catch
     # DBConnection timeouts and ownership errors exit rather than raise: the
     # same "may have been written" case.
     :exit, reason ->
-      after_unclear_insert(email, ref, inspect(reason))
+      after_unclear_insert(email, ref, inspect(reason), false)
   end
+
+  # The pool never handed out a connection, so this insert reached no database.
+  # It is what a database that is down looks like from here.
+  defp never_connected?(%DBConnection.ConnectionError{reason: :queue_timeout}), do: true
+  defp never_connected?(_error), do: false
 
   # The insert failed in a way that does not say whether the job row exists.
   # Sending inline when it does exist sends the message twice; so look first.
-  defp after_unclear_insert(email, ref, detail) do
+  defp after_unclear_insert(email, ref, detail, never_connected?) do
     case job_written?(ref) do
       false ->
         Logger.error("[Emails.Queue] enqueue failed (#{detail}), no job written, sending inline")
@@ -225,6 +231,13 @@ defmodule PhoenixKit.Modules.Emails.Queue do
       true ->
         Logger.error("[Emails.Queue] enqueue reported a failure (#{detail}) but the job exists")
         {:queued, log_uuid(email) || "job-ref-#{ref}"}
+
+      :unknown when never_connected? ->
+        # The database is unreachable: the lookup failed for the same reason
+        # the insert did. Reporting a hand-off here would drop every message
+        # sent during the outage while telling its caller it was queued.
+        Logger.error("[Emails.Queue] no database connection (#{detail}), sending inline")
+        :continue
 
       :unknown ->
         # Neither answer can be trusted. A message sent twice cannot be taken

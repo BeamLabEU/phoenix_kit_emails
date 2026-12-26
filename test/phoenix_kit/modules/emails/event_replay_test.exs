@@ -12,6 +12,7 @@ defmodule PhoenixKit.Modules.Emails.EventReplayTest do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.SQSProcessor
   alias PhoenixKitEmails.Test.Repo
 
@@ -323,6 +324,25 @@ defmodule PhoenixKit.Modules.Emails.EventReplayTest do
     end
   end
 
+  describe "a database failure half way through a webhook notice" do
+    # The webhook answers 503 and SNS delivers the notice again. The event row
+    # is written before the log: kept on its own, it made the retry a replay.
+    test "leaves nothing behind, so the retry updates the log and blocklists" do
+      id = message_id()
+      log = log_with(id)
+
+      Repo.exit_on(:update)
+      assert catch_exit(Emails.process_webhook_event(bounce(id))) == :noproc
+      Repo.exit_on(nil)
+
+      assert events_of(log, "bounce") == []
+
+      assert {:ok, %Event{}} = Emails.process_webhook_event(bounce(id))
+      assert %{status: "hard_bounced"} = reload(log)
+      assert RateLimiter.is_blocked?("someone@example.com")
+    end
+  end
+
   describe "placeholder logs for a notice about an unknown message" do
     for {name, build} <- [
           {"complaint", quote(do: &complaint/1)},
@@ -390,6 +410,28 @@ defmodule PhoenixKit.Modules.Emails.EventReplayTest do
       log_with(id)
 
       for _ <- 1..2, do: assert({:ok, _} = SQSProcessor.process_email_event(bounce(id)))
+
+      assert counted() == [:bounced_count]
+    end
+
+    # A Brevo-only site can have SES events off; no event rows are stored then,
+    # for any provider.
+    test "count once each with event recording off" do
+      Emails.set_ses_events(false)
+      id = message_id()
+      log_with(id)
+
+      for _ <- 1..2 do
+        assert {:ok, _} = SQSProcessor.process_email_event(delivery(id))
+        assert {:ok, _} = SQSProcessor.process_email_event(open(id, "2026-07-12T12:00:00.000Z"))
+      end
+
+      assert counted() == [:delivered_count, :opened_count]
+
+      bounced_id = message_id()
+      log_with(bounced_id)
+
+      for _ <- 1..2, do: assert({:ok, _} = SQSProcessor.process_email_event(bounce(bounced_id)))
 
       assert counted() == [:bounced_count]
     end

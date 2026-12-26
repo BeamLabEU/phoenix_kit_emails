@@ -38,6 +38,25 @@ defmodule PhoenixKit.Modules.Emails.QueueIntegrationSendTest do
     def insert(_changeset), do: exit({:timeout, {DBConnection.Holder, :checkout, []}})
   end
 
+  defmodule DatabaseDown do
+    @moduledoc false
+    # No connection to be had: the insert fails in the pool, and so does
+    # every query after it.
+    def insert(_changeset) do
+      Repo.exit_on(:all)
+      raise DBConnection.ConnectionError.exception("request dropped from queue", :queue_timeout)
+    end
+  end
+
+  defmodule LostReply do
+    @moduledoc false
+    # The connection broke mid-insert and the jobs table cannot be read.
+    def insert(_changeset) do
+      Repo.exit_on(:all)
+      raise DBConnection.ConnectionError, "connection closed"
+    end
+  end
+
   setup do
     start_supervised!({Oban, repo: Repo, testing: :manual, queues: [], plugins: false})
 
@@ -168,5 +187,21 @@ defmodule PhoenixKit.Modules.Emails.QueueIntegrationSendTest do
     end)
 
     assert send_jobs() == []
+  end
+
+  test "with the database down the message is sent inline, not reported as queued" do
+    Application.put_env(:phoenix_kit_emails, :queue_inserter, DatabaseDown)
+
+    capture_log(fn -> assert Queue.maybe_enqueue(email(), []) == :continue end)
+  after
+    Repo.exit_on(nil)
+  end
+
+  test "a lost reply that cannot be checked is not sent inline" do
+    Application.put_env(:phoenix_kit_emails, :queue_inserter, LostReply)
+
+    capture_log(fn -> assert {:queued, "job-ref-" <> _} = Queue.maybe_enqueue(email(), []) end)
+  after
+    Repo.exit_on(nil)
   end
 end

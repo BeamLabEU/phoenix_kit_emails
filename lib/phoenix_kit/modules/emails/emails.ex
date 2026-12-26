@@ -2959,8 +2959,20 @@ defmodule PhoenixKit.Modules.Emails do
       get_in(webhook_data, ["mail", "commonHeaders", "messageId"])
   end
 
-  # Process a specific event for an email log
+  # Process a specific event for an email log.
+  #
+  # One transaction: the webhook answers a database error with a 503 so that SNS
+  # delivers the notice again. Were the event row kept when the log update after
+  # it failed, that retry would read as a replay — the log never updated, and a
+  # hard bounce or complaint never blocklisted (`SQSProcessor.with_blocklisting/2`).
   defp process_event_for_log(email_log, webhook_data) do
+    {:ok, result} =
+      repo().transaction(fn -> record_event_for_log(email_log, webhook_data) end)
+
+    result
+  end
+
+  defp record_event_for_log(email_log, webhook_data) do
     case Event.create_from_ses_webhook(email_log, webhook_data) do
       {:ok, :duplicate_event} = duplicate ->
         # One row per (log, type): a hard bounce after a soft one of the same
@@ -2986,7 +2998,8 @@ defmodule PhoenixKit.Modules.Emails do
          %{"bounce" => %{"bounceType" => "Permanent"}}
        )
        when status in ["soft_bounced", "bounced"] do
-    Log.update_log(email_log, %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()})
+    changes = %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()}
+    Log.update_log(email_log, Log.bounce_changes(email_log, changes))
     :ok
   end
 

@@ -474,7 +474,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:ok, updated_log} ->
             # Create event record. A newsletter broadcast's counter moves only
             # with a notice recorded now, not with one seen before.
-            if new_event?(create_delivery_event(updated_log, delivery_data)) do
+            created = create_delivery_event(updated_log, delivery_data)
+
+            if new_event?(created, is_nil(log.delivered_at)) do
               maybe_update_newsletters_delivery(message_id, "Delivery", updated_log.delivered_at)
             end
 
@@ -569,7 +571,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
     # Not for a notice of a bounce already recorded: the broadcast's counter
     # is a bare increment.
-    if match?({:ok, %{event_recorded: true}}, result) do
+    if match?({:ok, %{new_event: true}}, result) do
       maybe_update_newsletters_delivery(message_id, "Bounce", UtilsDate.utc_now())
     end
 
@@ -775,7 +777,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             # open only, and not a notice seen before.
             created = create_open_event(updated_log, open_data, open_timestamp)
 
-            if is_nil(log.opened_at) and new_event?(created) do
+            if is_nil(log.opened_at) and new_event?(created, true) do
               maybe_update_newsletters_delivery(
                 message_id,
                 "Open",
@@ -1257,7 +1259,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
     case Log.update_log(log, update_attrs) do
       {:ok, updated_log} ->
-        event_recorded =
+        created =
           handle_event_creation(
             updated_log,
             event_data,
@@ -1272,7 +1274,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
            type: event_type,
            log_uuid: updated_log.uuid,
            updated: true,
-           event_recorded: event_recorded
+           new_event: new_event?(created, is_nil(log.bounced_at))
          }}
 
       {:error, reason} ->
@@ -1293,7 +1295,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
          message_id,
          extra_log_data
        ) do
-    case create_event_fn.(log, event_data) do
+    created = create_event_fn.(log, event_data)
+
+    case created do
       {:ok, :duplicate_event} ->
         log_level = if event_type in ["bounce", "complaint", "reject"], do: :warning, else: :info
 
@@ -1302,8 +1306,6 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           "#{event_type} event (duplicate skipped)",
           Map.merge(%{log_uuid: log.uuid, message_id: message_id}, extra_log_data)
         )
-
-        false
 
       {:ok, %Event{}} ->
         log_level = if event_type in ["rendering_failure"], do: :error, else: :info
@@ -1314,26 +1316,29 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           Map.merge(%{log_uuid: log.uuid, message_id: message_id}, extra_log_data)
         )
 
-        true
-
       # Events are not being recorded (the setting is off).
       {:ok, _not_recorded} ->
-        false
+        :ok
 
       {:error, reason} ->
         Logger.error("Failed to create #{event_type} event", %{
           log_uuid: log.uuid,
           reason: inspect(reason)
         })
-
-        false
     end
+
+    created
   end
 
-  # Whether a `create_*_event` call stored a row now (as opposed to finding
-  # the notice already recorded, or failing).
-  defp new_event?({:ok, %Event{}}), do: true
-  defp new_event?(_result), do: false
+  # Whether a `create_*_event` call was for a notice not seen before: it stored
+  # a row now (as opposed to finding the notice already recorded, or failing).
+  #
+  # `first?` decides when no rows are stored at all. `email_ses_events` gates the
+  # events of every provider, so a site that polls Brevo with it off records
+  # none; there the log itself says whether it already had this kind of notice.
+  defp new_event?({:ok, %Event{}}, _first?), do: true
+  defp new_event?({:ok, :skipped}, first?), do: first?
+  defp new_event?(_result, _first?), do: false
 
   ## --- Helper Functions ---
 
