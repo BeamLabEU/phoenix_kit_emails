@@ -948,8 +948,11 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   defp drop_message(queue_url, receipt_handle, aws_config, message_id, :subscription_confirmation) do
     Logger.warning(
       "SQS Polling Job: the queue received an SNS SubscriptionConfirmation, which the poller " <>
-        "does not confirm. If the subscription shows as pending in AWS, confirm it there " <>
-        "(or subscribe the queue from its own account). Deleting the message",
+        "does not confirm. Until the subscription is confirmed this queue gets no events " <>
+        "from that topic. To recover, either recreate the subscription from the AWS account " <>
+        "that owns the queue (a subscription within one account needs no confirmation), or " <>
+        "confirm the pending subscription in the SNS console of the account that owns the " <>
+        "topic. Deleting the message",
       %{message_id: message_id, queue_url: queue_url}
     )
 

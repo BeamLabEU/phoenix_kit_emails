@@ -138,6 +138,22 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingMessagesTest do
              ~w(processed subscription unknown-type unsubscribe validation)
   end
 
+  test "a deleted SubscriptionConfirmation is logged with how to recover", %{account: account} do
+    messages = [
+      message("subscription", %{
+        "Type" => "SubscriptionConfirmation",
+        "TopicArn" => "arn:aws:sns:eu-central-1:123456789012:topic",
+        "SubscribeURL" => "https://sns.eu-central-1.amazonaws.com/?Action=ConfirmSubscription"
+      })
+    ]
+
+    log =
+      capture_log(fn -> assert deleted_in_cycle(account, messages) == ["subscription"] end)
+
+    assert log =~ "recreate the subscription from the AWS account that owns the queue"
+    assert log =~ "confirm the pending subscription in the SNS console"
+  end
+
   test "a message whose processing raises does not end the cycle", %{account: account} do
     messages = [
       # `Message` is a string in every real notification.
