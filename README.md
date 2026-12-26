@@ -288,6 +288,7 @@ Settings are managed through the PhoenixKit Settings API and can be configured v
 | `email_s3_integration` | string | — | Integrations UUID that signs uploads (unset = ExAws chain) |
 | `email_sampling_rate` | integer | — | Percentage of emails to fully log |
 | `email_create_placeholder_logs` | boolean | `false` | Create placeholder logs for orphaned events |
+| `email_blocklist_enabled` | boolean | `true` | Apply the recipient blocklist to outgoing mail. No UI. Checked on every send **even while the Emails module is disabled**, so hard-bounced, complaining and manually blocked addresses stay suppressed; the Blocklist page itself needs the module enabled |
 
 ## Permissions
 

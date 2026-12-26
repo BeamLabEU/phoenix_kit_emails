@@ -56,7 +56,9 @@ defmodule PhoenixKit.Modules.Emails.RateLimiter do
 
   - `email_rate_limit_per_recipient` - Max emails per recipient per hour (default: 100)
   - `email_rate_limit_global` - Global max emails per hour (default: 10_000)
-  - `email_blocklist_enabled` - Enable automatic blocklisting (default: true)
+  - `email_blocklist_enabled` - Apply the blocklist to outgoing mail (default:
+    true; no UI). Read on every send whether the Emails module is enabled or
+    not: blocked addresses stay suppressed while the module is off.
 
   User-specific settings (stored as JSON):
   - `user_rate_limits_<user_uuid>` - Temporary reduced limits for specific users

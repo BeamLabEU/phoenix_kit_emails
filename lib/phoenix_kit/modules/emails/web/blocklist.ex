@@ -118,9 +118,17 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
 
       {:ok, socket}
     else
+      # Core keeps checking the blocklist on every send while the module is
+      # off (a hard-bounced or complaining address must stay suppressed), so
+      # the refusal says so rather than suggesting the list is inactive.
       {:ok,
        socket
-       |> put_flash(:error, gettext("Email is not enabled"))
+       |> put_flash(
+         :error,
+         gettext(
+           "Email is not enabled. The recipient blocklist still applies to outgoing mail; enable Emails to manage it."
+         )
+       )
        |> push_navigate(to: Routes.path("/admin"))}
     end
   end
