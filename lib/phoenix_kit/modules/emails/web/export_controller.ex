@@ -12,7 +12,15 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   - **Blocklist Export**: Export blocked email addresses
   - **Single Email Export**: Export individual email details
   - **Filter Support**: Respects all filtering parameters from LiveViews
-  - **Large Dataset Streaming**: Efficient handling of large exports
+
+  ## Size
+
+  Exports are built in memory, not streamed. The logs export is therefore
+  capped at 50,000 rows (newest first; `config :phoenix_kit_emails,
+  :logs_export_limit, n` changes it) and reads only the exported columns:
+  the stored body and headers are never part of it, in CSV or JSON. When the
+  cap cuts an export, the response carries `x-export-truncated: true` and
+  `x-export-limit`; narrow the filters (date range, status) to get the rest.
 
   ## Security
 
@@ -23,6 +31,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   use PhoenixKitWeb, :controller
 
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Users.Permissions
@@ -34,7 +43,11 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   # with the module disabled) cannot pull the export even though it is admin.
   plug(:require_emails_module)
 
-  @export_limit 1_000_000
+  # Overridable for tests and for a host that knows its memory budget:
+  # `config :phoenix_kit_emails, :logs_export_limit, 20_000`.
+  @export_limit 50_000
+
+  defp export_limit, do: Application.get_env(:phoenix_kit_emails, :logs_export_limit, @export_limit)
 
   defp require_emails_module(conn, _opts) do
     scope = conn.assigns[:phoenix_kit_current_scope]
@@ -75,13 +88,23 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   def export_logs(conn, params) do
     if Emails.enabled?() do
       format = params["format"] || "csv"
-      filters = build_export_filters(params) |> Map.put(:limit, @export_limit)
+      # Lift the list's default 50-row pagination cap (an export of the first
+      # page only is worse than none) up to @export_limit; one row more tells
+      # whether the cap cut it.
+      limit = export_limit()
+      filters = build_export_filters(params) |> Map.put(:limit, limit + 1)
 
-      # Lift the list's default 50-row pagination cap: an export that silently
-      # truncates to the first page is worse than no export.
-      logs = Emails.list_logs(filters)
+      {logs, rest} = filters |> Log.list_logs_for_export() |> Enum.split(limit)
+      truncated? = rest != []
 
-      send_export(conn, format, "email_logs_#{Date.utc_today()}", generate_logs_csv(logs), logs)
+      conn
+      |> maybe_mark_truncated(truncated?, limit)
+      |> send_export(
+        format,
+        "email_logs_#{Date.utc_today()}",
+        fn -> generate_logs_csv(logs) end,
+        fn -> logs end
+      )
     else
       conn
       |> put_flash(:error, "Email management is not enabled")
@@ -214,13 +237,26 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   # Send an export in the requested format. `csv_content` is always built (it
   # is cheap and defines the canonical columns); `json_value` is encoded for
   # "json". Anything else is a 400, not a silent CSV.
+  defp maybe_mark_truncated(conn, false, _limit), do: conn
+
+  defp maybe_mark_truncated(conn, true, limit) do
+    conn
+    |> put_resp_header("x-export-truncated", "true")
+    |> put_resp_header("x-export-limit", Integer.to_string(limit))
+  end
+
+  # The CSV and JSON bodies may be given as zero-arity functions, so only the
+  # requested format is built.
   defp send_export(conn, format, filename_base, csv_content, json_value) do
+    csv_content = fn -> if is_function(csv_content, 0), do: csv_content.(), else: csv_content end
+    json_value = fn -> if is_function(json_value, 0), do: json_value.(), else: json_value end
+
     case format do
       "csv" ->
         conn
         |> put_resp_content_type("text/csv")
         |> put_resp_header("content-disposition", "attachment; filename=\"#{filename_base}.csv\"")
-        |> send_resp(200, csv_content)
+        |> send_resp(200, csv_content.())
 
       "json" ->
         conn
@@ -229,7 +265,7 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
           "content-disposition",
           "attachment; filename=\"#{filename_base}.json\""
         )
-        |> send_resp(200, JSON.encode!(json_value))
+        |> send_resp(200, JSON.encode!(json_value.()))
 
       other ->
         conn

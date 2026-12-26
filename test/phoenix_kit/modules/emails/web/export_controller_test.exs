@@ -116,6 +116,44 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportControllerTest do
         refute conn.resp_body =~ "System mail"
       end
     end
+
+    test "the JSON export carries the exported columns, not the stored body or headers" do
+      log_with(%{
+        subject: "Body mail",
+        body_full: "<p>SECRET BODY</p>",
+        headers: %{"X-Secret" => "SECRET HEADER"}
+      })
+
+      conn = ExportController.export_logs(conn(), %{"format" => "json"})
+
+      assert conn.status == 200
+      refute conn.resp_body =~ "SECRET BODY"
+      refute conn.resp_body =~ "SECRET HEADER"
+
+      rows = JSON.decode!(conn.resp_body)
+      assert row = Enum.find(rows, &(&1["subject"] == "Body mail"))
+      refute Map.has_key?(row, "body_full")
+      refute Map.has_key?(row, "headers")
+      assert row["status"] == "sent"
+    end
+
+    test "an export cut by the row cap says so in its headers" do
+      Application.put_env(:phoenix_kit_emails, :logs_export_limit, 1)
+      on_exit(fn -> Application.delete_env(:phoenix_kit_emails, :logs_export_limit) end)
+
+      conn = ExportController.export_logs(conn(), %{"format" => "csv"})
+
+      assert conn.status == 200
+      assert Plug.Conn.get_resp_header(conn, "x-export-truncated") == ["true"]
+      assert Plug.Conn.get_resp_header(conn, "x-export-limit") == ["1"]
+      # header line + one row
+      assert conn.resp_body |> String.trim() |> String.split("\n") |> length() == 2
+    end
+
+    test "an export under the cap is not marked" do
+      conn = ExportController.export_logs(conn(), %{"format" => "csv"})
+      assert Plug.Conn.get_resp_header(conn, "x-export-truncated") == []
+    end
   end
 
   describe "export_blocklist/2" do

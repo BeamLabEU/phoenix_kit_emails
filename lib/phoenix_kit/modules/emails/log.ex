@@ -388,6 +388,43 @@ defmodule PhoenixKit.Modules.Emails.Log do
     |> repo().all()
   end
 
+  # The columns the logs export writes. The stored body and headers are left
+  # out: they are the bulk of a row, and the details page shows them.
+  @export_fields [
+    :uuid,
+    :message_id,
+    :to,
+    :from,
+    :subject,
+    :status,
+    :message_tags,
+    :provider,
+    :sent_at,
+    :delivered_at,
+    :opened_at,
+    :clicked_at,
+    :bounced_at,
+    :campaign_id,
+    :template_name,
+    :size_bytes,
+    :retry_count,
+    :error_message
+  ]
+
+  @doc """
+  Lists logs for an export: the same filters, paging and ordering as
+  `list_logs/1`, but each row is a map of the exported columns only (no
+  `body_full`, `headers` or other bulky fields).
+  """
+  def list_logs_for_export(filters \\ %{}) do
+    base_query()
+    |> apply_filters(filters)
+    |> apply_pagination(filters)
+    |> apply_ordering(filters)
+    |> select([log: l], map(l, ^@export_fields))
+    |> repo().all()
+  end
+
   @doc """
   Counts emails with optional filtering (without loading all records).
 
