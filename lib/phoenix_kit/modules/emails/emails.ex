@@ -507,11 +507,11 @@ defmodule PhoenixKit.Modules.Emails do
 
   defp filter_search_accounts(accounts, _uuid), do: accounts
 
+  # No global aws_configured?() check here or in fetch_dlq_events_from/3:
+  # aws_config is this account's own, resolved by search_targets/1, and the
+  # globally selected connection may have no keys on a multi-account site.
   defp fetch_sqs_events_from(message_id, queue_url, aws_config) do
     cond do
-      not aws_configured?() ->
-        []
-
       is_nil(queue_url) or queue_url == "" ->
         Logger.warning("SQS queue URL not configured", %{
           setting: "aws_sqs_queue_url",
@@ -611,7 +611,7 @@ defmodule PhoenixKit.Modules.Emails do
   defp account_dlq_url(_account), do: Settings.get_setting("aws_sqs_dlq_url")
 
   defp fetch_dlq_events_from(message_id, dlq_url, aws_config) do
-    if dlq_url && aws_configured?() do
+    if dlq_url do
       try do
         # Poll multiple batches to find the target message (don't delete from DLQ)
         found_events = poll_dlq_for_message(dlq_url, message_id, [], 0, 5, aws_config)
