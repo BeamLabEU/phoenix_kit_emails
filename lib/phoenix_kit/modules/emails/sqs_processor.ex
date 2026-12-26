@@ -1250,6 +1250,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
          message_id,
          extra_log_data
        ) do
+    # A bounce is guarded like on the webhook path: it never takes back a
+    # complaint or a hard bounce, and the first bounce time is kept.
+    update_attrs =
+      if event_type == "bounce", do: Log.bounce_changes(log, update_attrs), else: update_attrs
+
     case Log.update_log(log, update_attrs) do
       {:ok, updated_log} ->
         event_recorded =

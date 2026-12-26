@@ -143,6 +143,56 @@ defmodule PhoenixKit.Modules.Emails.EventReplayTest do
     end
   end
 
+  describe "a Bounce notice on the SQS path" do
+    defp soft_bounce(message_id) do
+      event("Bounce", message_id, "bounce", %{
+        "bounceType" => "Transient",
+        "bouncedRecipients" => [%{"emailAddress" => "someone@example.com"}],
+        "timestamp" => "2026-07-12T12:00:00.000Z"
+      })
+    end
+
+    test "a soft bounce after a complaint leaves the log at complaint" do
+      id = message_id()
+      log = log_with(id, %{status: "complaint", error_message: "Spam complaint: abuse"})
+
+      assert {:ok, _} = SQSProcessor.process_email_event(soft_bounce(id))
+
+      assert %{status: "complaint", error_message: "Spam complaint: abuse"} = reload(log)
+    end
+
+    test "a soft bounce after a hard one leaves it hard, and the first bounce time stays" do
+      id = message_id()
+      first = ~U[2026-07-01 08:00:00Z]
+      log = log_with(id, %{status: "hard_bounced", bounced_at: first})
+
+      assert {:ok, _} = SQSProcessor.process_email_event(soft_bounce(id))
+
+      assert %{status: "hard_bounced", bounced_at: ^first} = reload(log)
+    end
+
+    test "a hard bounce after a soft one moves the log to hard_bounced" do
+      id = message_id()
+      log = log_with(id, %{status: "soft_bounced"})
+
+      assert {:ok, _} = SQSProcessor.process_email_event(bounce(id))
+
+      assert %{status: "hard_bounced"} = reload(log)
+    end
+  end
+
+  describe "Log.bounce_changes/2" do
+    test "keeps complaint and hard_bounced, and the first bounced_at" do
+      at = ~U[2026-07-12 10:00:00Z]
+      changes = %{status: "soft_bounced", bounced_at: at, error_message: "x"}
+
+      assert Log.bounce_changes(%Log{status: "complaint"}, changes) == %{bounced_at: at}
+      assert Log.bounce_changes(%Log{status: "hard_bounced", bounced_at: at}, changes) == %{}
+      assert Log.bounce_changes(%Log{status: "delivered"}, changes) == changes
+      assert Log.bounce_changes(%Log{status: "soft_bounced"}, %{status: "bounced"}) == %{}
+    end
+  end
+
   describe "the SNS webhook path" do
     test "an open is stored once, at the time SES gives" do
       id = message_id()

@@ -2952,14 +2952,10 @@ defmodule PhoenixKit.Modules.Emails do
         _ -> "bounced"
       end
 
-    changes =
-      cond do
-        email_log.status in ["complaint", "hard_bounced"] -> %{}
-        status == "bounced" and email_log.status == "soft_bounced" -> %{}
-        true -> %{status: status}
-      end
-
-    Log.update_log(email_log, put_first(changes, :bounced_at, email_log.bounced_at, event))
+    Log.update_log(
+      email_log,
+      Log.bounce_changes(email_log, %{status: status, bounced_at: event.occurred_at})
+    )
   end
 
   # Opened only from a status that precedes it; the first open's time is kept

@@ -681,6 +681,30 @@ defmodule PhoenixKit.Modules.Emails.Log do
   def delivery_changes(%__MODULE__{}, _delivered_at), do: %{}
 
   @doc """
+  The changes a bounce notice may make to a log, from the changes it would
+  make (`:status`, `:bounced_at`, optionally `:error_message`). Shared by the
+  SQS and SNS webhook paths.
+
+  - A log at `complaint` or `hard_bounced` keeps its status (and error
+    message): a later soft or untyped bounce does not take it back.
+  - An untyped `bounced` does not replace `soft_bounced`.
+  - The first bounce's `bounced_at` is kept.
+  """
+  @spec bounce_changes(t(), map()) :: map()
+  def bounce_changes(%__MODULE__{} = log, %{} = changes) do
+    changes =
+      if keep_bounce_status?(log.status, Map.get(changes, :status)),
+        do: Map.drop(changes, [:status, :error_message]),
+        else: changes
+
+    if is_nil(log.bounced_at), do: changes, else: Map.delete(changes, :bounced_at)
+  end
+
+  defp keep_bounce_status?(current, _new) when current in ["complaint", "hard_bounced"], do: true
+  defp keep_bounce_status?("soft_bounced", "bounced"), do: true
+  defp keep_bounce_status?(_current, _new), do: false
+
+  @doc """
   Marks an email as bounced with type and reason.
 
   ## Examples
