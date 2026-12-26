@@ -76,4 +76,22 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
     assert Log.get_log(hard.uuid).body_full == @body
     assert Log.get_log(complaint.uuid).body_full == @body
   end
+
+  test "removing old stored bodies keeps those of failed, bounced and complaint mail" do
+    # Log.compress_old_bodies/1 (the settings page's "Remove Old Bodies Now")
+    # clears body_full for good; it used to clear the bodies an operator opens
+    # to find out what went wrong as well.
+    old = DateTime.add(DateTime.utc_now(), -90 * 86_400)
+    kept = for status <- ~w(failed rejected hard_bounced soft_bounced complaint),
+               do: log_with_status(status, nil, old)
+
+    delivered = log_with_status("delivered", nil, old)
+    recent = log_with_status("delivered", nil)
+
+    assert {1, _} = Log.compress_old_bodies(30)
+
+    assert Log.get_log(delivered.uuid).body_full == nil
+    assert Log.get_log(recent.uuid).body_full == @body
+    for log <- kept, do: assert(Log.get_log(log.uuid).body_full == @body, log.status)
+  end
 end

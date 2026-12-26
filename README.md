@@ -261,7 +261,9 @@ events = Emails.list_events_for_log(log_uuid)
 # Clean up old logs (by retention days)
 {deleted_count, _} = Emails.cleanup_old_logs(90)
 
-# Compress old email bodies to save storage
+# Remove the stored full body of emails older than 30 days (not compression:
+# body_full is cleared for good, body_preview kept; failed, rejected, bounced
+# and complaint logs keep theirs)
 Emails.compress_old_bodies(30)
 
 # Archive old data to S3
@@ -280,7 +282,7 @@ Settings are managed through the PhoenixKit Settings API and can be configured v
 | `email_ses_events` | boolean | `false` | Manage AWS SES delivery events |
 | `email_retention_days` | integer | `90` | Days to keep email logs |
 | `aws_ses_configuration_set` | string | — | AWS SES configuration set name |
-| `email_compress_body` | integer | — | Compress body after N days |
+| `email_compress_body` | integer | — | Remove the stored full body after N days ("Remove Old Bodies Now"; not compression) |
 | `email_archive_to_s3` | boolean | `false` | Enable S3 archival |
 | `email_s3_bucket` | string | — | S3 bucket archives are written to |
 | `email_s3_integration` | string | — | Integrations UUID that signs uploads (unset = ExAws chain) |

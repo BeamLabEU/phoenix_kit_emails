@@ -74,14 +74,28 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       assert html =~ ~s|phx-click="run_cleanup_now"|
     end
 
-    test "compression only shows up while bodies are being saved" do
-      refute render_section() =~ "Compress Now"
+    test "both destructive buttons ask before they run" do
+      {:ok, _} = Emails.set_save_body(true)
+      html = render_section()
+
+      assert [cleanup] = Regex.run(~r|<button[^>]*phx-click="run_cleanup_now"[^>]*>|, html)
+      assert cleanup =~ "data-confirm="
+      assert cleanup =~ "Permanently delete every email log older than"
+
+      assert [removal] = Regex.run(~r|<button[^>]*phx-click="run_compression_now"[^>]*>|, html)
+      assert removal =~ "data-confirm="
+      assert removal =~ "Permanently remove the stored full body"
+    end
+
+    test "body removal only shows up while bodies are being saved, under its real name" do
+      refute render_section() =~ "Remove Old Bodies Now"
 
       {:ok, _} = Emails.set_save_body(true)
       html = render_section()
 
-      assert html =~ "Compress Email Bodies After"
-      assert html =~ "Compress Now"
+      assert html =~ "Remove Stored Bodies After"
+      assert html =~ "Remove Old Bodies Now"
+      refute html =~ "Compress Now"
       assert html =~ ~s|name="compress_days"|
       assert html =~ ~s|phx-blur="update_compress_days"|
     end
@@ -148,7 +162,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       # screen reader.
       assert html =~ ~s|aria-label="Emails Sampling Rate"|
       assert html =~ ~s|aria-label="Email Retention Period"|
-      assert html =~ ~s|aria-label="Compress Email Bodies After"|
+      assert html =~ ~s|aria-label="Remove Stored Bodies After"|
     end
 
     test "unit suffixes use the input/label idiom, not a half-styled join" do

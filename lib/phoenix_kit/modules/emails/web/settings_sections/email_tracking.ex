@@ -266,7 +266,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
               |> put_flash(
                 :info,
                 "✅ " <>
-                  gettext("Compression setting updated to %{days} days", days: compress_days)
+                  gettext("Stored bodies will be removed after %{days} days", days: compress_days)
               )
 
             {:noreply, socket}
@@ -275,7 +275,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
             socket =
               socket
               |> assign(:updating_compress_days, false)
-              |> put_flash(:error, "❌ " <> gettext("Failed to update compression days"))
+              |> put_flash(:error, "❌ " <> gettext("Failed to update the days after which bodies are removed"))
 
             {:noreply, socket}
         end
@@ -352,24 +352,14 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
     task = Task.async(fn -> Emails.compress_old_bodies(compress_days) end)
 
     case Task.yield(task, 60_000) || Task.shutdown(task) do
-      {:ok, {compressed_count, bytes_saved}} ->
+      {:ok, {removed_count, _}} ->
         compression_message =
-          if is_number(bytes_saved) do
-            size_mb = Float.round(bytes_saved / 1024 / 1024, 2)
-
-            "✅ " <>
-              gettext(
-                "Compression completed! Compressed %{count} email bodies, saved ~%{size} MB of storage.",
-                count: compressed_count,
-                size: size_mb
-              )
-          else
-            "✅ " <>
-              gettext(
-                "Compression completed! Compressed %{count} email bodies and freed up storage space.",
-                count: compressed_count
-              )
-          end
+          "✅ " <>
+            gettext(
+              "Removed the stored full body of %{count} emails older than %{days} days. Previews are kept.",
+              count: removed_count,
+              days: compress_days
+            )
 
         socket =
           socket
@@ -386,7 +376,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
             :error,
             "⚠️ " <>
               gettext(
-                "Compression operation timed out. Please try again or run it manually via mix task."
+                "Removing old bodies timed out. Please try again."
               )
           )
 
@@ -398,7 +388,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
           |> assign(:running_compression, false)
           |> put_flash(
             :error,
-            "❌ " <> gettext("Failed to run compression. Please check logs for details.")
+            "❌ " <> gettext("Failed to remove old bodies. Please check logs for details.")
           )
 
         {:noreply, socket}

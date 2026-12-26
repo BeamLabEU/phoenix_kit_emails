@@ -25,7 +25,7 @@ defmodule PhoenixKit.Modules.Emails do
   - `email_ses_events` - Manage AWS SES delivery events
   - `email_retention_days` - Days to keep emails (default: 90)
   - `aws_ses_configuration_set` - AWS SES configuration set name
-  - `email_compress_body` - Compress body after N days
+  - `email_compress_body` - Remove the stored full body after N days
   - `email_archive_to_s3` - Enable S3 archival
   - `email_s3_bucket` - S3 bucket archives are written to
   - `email_s3_integration` - Integrations connection that signs uploads (unset = ExAws chain)
@@ -61,7 +61,7 @@ defmodule PhoenixKit.Modules.Emails do
 
   ### Maintenance
   - `cleanup_old_logs/1` - Remove old logs
-  - `compress_old_bodies/1` - Compress storage
+  - `compress_old_bodies/1` - Remove old stored bodies (not compression)
   - `archive_to_s3/1` - Archive to S3
 
   ## Usage Examples
@@ -2823,15 +2823,18 @@ defmodule PhoenixKit.Modules.Emails do
   end
 
   @doc """
-  Compresses body_full field for old emails to save storage.
+  Removes the stored full body of emails older than N days (default: the
+  `email_compress_body` setting). Not compression: `body_full` is cleared for
+  good and `body_preview` kept; failed, rejected, bounced and complaint logs
+  keep theirs. See `PhoenixKit.Modules.Emails.Log.compress_old_bodies/1`.
 
   ## Examples
 
       iex> PhoenixKit.Modules.Emails.compress_old_bodies()
-      {25, nil}  # Compressed 25 records
+      {25, nil}  # 25 stored bodies removed
 
       iex> PhoenixKit.Modules.Emails.compress_old_bodies(60)
-      {40, nil}  # Compressed 40 records older than 60 days
+      {40, nil}  # 40 removed from emails older than 60 days
   """
   def compress_old_bodies(days_old \\ nil) do
     if enabled?() do

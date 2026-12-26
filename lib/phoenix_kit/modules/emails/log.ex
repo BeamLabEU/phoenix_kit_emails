@@ -174,6 +174,10 @@ defmodule PhoenixKit.Modules.Emails.Log do
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @template_sources ~w(db file module)
 
+  # Statuses whose stored body is kept by compress_old_bodies/1 (same list as
+  # the Archiver's preserve_errors).
+  @error_statuses ["bounced", "hard_bounced", "soft_bounced", "failed", "rejected", "complaint"]
+
   # Every status a bounce leaves on a log.
   @bounced_statuses ["bounced", "hard_bounced", "soft_bounced"]
 
@@ -1101,19 +1105,24 @@ defmodule PhoenixKit.Modules.Emails.Log do
   defp maybe_require_archived(query, true), do: where(query, [l], not is_nil(l.archived_at))
 
   @doc """
-  Compresses body_full field for logs older than specified days.
-  Sets body_full to nil to save storage space while keeping body_preview.
+  Removes the stored full body (`body_full`) of logs older than `days_old` days.
+
+  Despite the name this is not compression: `body_full` is set to `nil` for
+  good; `body_preview` is kept. Logs whose status is an error (failed,
+  rejected, bounced, complaint) keep their body, since those are the ones an
+  operator opens to find out what went wrong.
 
   ## Examples
 
       iex> PhoenixKit.Modules.Emails.Log.compress_old_bodies(30)
-      {12, nil}  # Compressed 12 records
+      {12, nil}  # 12 stored bodies removed
   """
   def compress_old_bodies(days_old \\ 30) when is_integer(days_old) and days_old > 0 do
     cutoff_date = UtilsDate.utc_now() |> DateTime.add(-days_old, :day)
 
     from(l in __MODULE__,
       where: l.sent_at < ^cutoff_date and not is_nil(l.body_full),
+      where: l.status not in @error_statuses,
       update: [set: [body_full: nil]]
     )
     |> repo().update_all([])
