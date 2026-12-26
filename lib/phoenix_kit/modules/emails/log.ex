@@ -1128,7 +1128,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
   ## --- System Maintenance Functions ---
 
   @doc """
-  Removes emails older than specified number of days.
+  Removes emails older than specified number of days (their events go with them:
+  the foreign key cascades).
+
+  Deletes in batches of `:batch_size` rows (default 2,000), so a backlog is not
+  one statement that holds its locks, and its statement timeout, for the whole
+  table. `:max_batches` bounds one call (default: no bound); the nightly
+  `RetentionWorker` sets it and leaves the rest for the next night.
 
   ## Examples
 
@@ -1140,9 +1146,14 @@ defmodule PhoenixKit.Modules.Emails.Log do
   def cleanup_old_logs(days_old, opts) when is_integer(days_old) and days_old > 0 do
     cutoff_date = UtilsDate.utc_now() |> DateTime.add(-days_old, :day)
 
-    from(l in __MODULE__, where: l.sent_at < ^cutoff_date)
-    |> maybe_require_archived(Keyword.get(opts, :require_archived, false))
-    |> repo().delete_all()
+    candidates =
+      from(l in __MODULE__, where: l.sent_at < ^cutoff_date)
+      |> maybe_require_archived(Keyword.get(opts, :require_archived, false))
+
+    in_batches(opts, fn batch_size ->
+      batch = from(l in candidates, select: l.uuid, limit: ^batch_size)
+      repo().delete_all(from(l in __MODULE__, where: l.uuid in subquery(batch)))
+    end)
   end
 
   # The retention setting is clamped to >= 1 by `Emails.set_retention_days/1`,
@@ -1178,15 +1189,51 @@ defmodule PhoenixKit.Modules.Emails.Log do
       iex> PhoenixKit.Modules.Emails.Log.compress_old_bodies(30)
       {12, nil}  # 12 stored bodies removed
   """
-  def compress_old_bodies(days_old \\ 30) when is_integer(days_old) and days_old > 0 do
+  def compress_old_bodies(days_old \\ 30, opts \\ [])
+      when is_integer(days_old) and days_old > 0 do
     cutoff_date = UtilsDate.utc_now() |> DateTime.add(-days_old, :day)
 
-    from(l in __MODULE__,
-      where: l.sent_at < ^cutoff_date and not is_nil(l.body_full),
-      where: l.status not in @error_statuses,
-      update: [set: [body_full: nil]]
-    )
-    |> repo().update_all([])
+    candidates =
+      from(l in __MODULE__,
+        where: l.sent_at < ^cutoff_date and not is_nil(l.body_full),
+        where: l.status not in @error_statuses
+      )
+
+    # Batched like cleanup_old_logs/2; the same options.
+    in_batches(opts, fn batch_size ->
+      batch = from(l in candidates, select: l.uuid, limit: ^batch_size)
+
+      repo().update_all(
+        from(l in __MODULE__, where: l.uuid in subquery(batch)),
+        set: [body_full: nil]
+      )
+    end)
+  end
+
+  @default_batch_size 2_000
+
+  # Runs `step` (which handles at most `batch_size` rows and returns
+  # `{count, _}`) until a batch comes back short or `:max_batches` is reached.
+  # Each step selects afresh, so rows handled by the previous one never
+  # match again. Returns `{total, nil}`, the shape `delete_all` / `update_all`
+  # return.
+  defp in_batches(opts, step) do
+    batch_size = Keyword.get(opts, :batch_size, @default_batch_size)
+    max_batches = Keyword.get(opts, :max_batches, :infinity)
+    {in_batches(step, batch_size, max_batches, 0), nil}
+  end
+
+  defp in_batches(_step, _batch_size, 0, total), do: total
+
+  defp in_batches(step, batch_size, batches_left, total) do
+    {count, _} = step.(batch_size)
+    total = total + count
+
+    cond do
+      count < batch_size -> total
+      batches_left == :infinity -> in_batches(step, batch_size, :infinity, total)
+      true -> in_batches(step, batch_size, batches_left - 1, total)
+    end
   end
 
   @doc """

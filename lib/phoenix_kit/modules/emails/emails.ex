@@ -26,6 +26,8 @@ defmodule PhoenixKit.Modules.Emails do
   - `email_retention_days` - Days to keep emails (default: 90)
   - `aws_ses_configuration_set` - AWS SES configuration set name
   - `email_compress_body` - Remove the stored full body after N days
+  - `email_auto_cleanup_enabled` - Nightly deletion of logs past the retention period (default: false)
+  - `email_auto_body_removal_enabled` - Nightly removal of bodies past `email_compress_body` (default: false)
   - `email_archive_to_s3` - Enable S3 archival
   - `email_s3_bucket` - S3 bucket archives are written to
   - `email_s3_integration` - Integrations connection that signs uploads (unset = ExAws chain)
@@ -1093,6 +1095,13 @@ defmodule PhoenixKit.Modules.Emails do
   @impl PhoenixKit.Module
   def css_sources, do: [:phoenix_kit_emails]
 
+  # Written into the host's crontab by `mix phoenix_kit.install` / `update`, so
+  # the two automatic-deletion switches on the settings page are the thing that
+  # runs: no hand-added cron line between "ticked" and "happens". The worker does
+  # nothing unless the system is on and a switch is ticked (both off by default).
+  @impl PhoenixKit.Module
+  def oban_crons, do: [{"30 3 * * *", PhoenixKit.Modules.Emails.RetentionWorker}]
+
   @impl PhoenixKit.Module
   def route_module, do: PhoenixKit.Modules.Emails.Web.Routes
 
@@ -1371,6 +1380,55 @@ defmodule PhoenixKit.Modules.Emails do
       "email_system"
     )
   end
+
+  @doc """
+  Whether the nightly `RetentionWorker` deletes logs (and their events) older
+  than the retention period — `email_auto_cleanup_enabled`, default **false**.
+
+  Off on every install until an admin ticks it: a retention period on its own
+  deletes nothing, only Run Cleanup Now does.
+  """
+  @spec auto_cleanup_enabled? :: boolean()
+  def auto_cleanup_enabled?, do: Settings.get_boolean_setting("email_auto_cleanup_enabled", false)
+
+  @doc "Sets `email_auto_cleanup_enabled`."
+  def set_auto_cleanup_enabled(enabled) when is_boolean(enabled) do
+    Settings.update_boolean_setting_with_module(
+      "email_auto_cleanup_enabled",
+      enabled,
+      "email_system"
+    )
+  end
+
+  @doc """
+  Whether the nightly `RetentionWorker` removes stored bodies older than the
+  `email_compress_body` days — `email_auto_body_removal_enabled`, default
+  **false**. Independent of `auto_cleanup_enabled?/0`: agreeing to delete old
+  logs is not agreeing to strip younger ones of their bodies.
+  """
+  @spec auto_body_removal_enabled? :: boolean()
+  def auto_body_removal_enabled?,
+    do: Settings.get_boolean_setting("email_auto_body_removal_enabled", false)
+
+  @doc "Sets `email_auto_body_removal_enabled`."
+  def set_auto_body_removal_enabled(enabled) when is_boolean(enabled) do
+    Settings.update_boolean_setting_with_module(
+      "email_auto_body_removal_enabled",
+      enabled,
+      "email_system"
+    )
+  end
+
+  @doc """
+  True when S3 archival is switched on but no bucket is set.
+
+  Run Cleanup Now still deletes in that state (a half-configured archival must
+  not stop a cleanup someone asked for), but the automatic run pauses: deleting
+  unarchived rows every night while the page says "archive to S3" would lose
+  exactly what the operator meant to keep.
+  """
+  @spec archival_missing_bucket? :: boolean()
+  def archival_missing_bucket?, do: s3_archival_enabled?() and get_s3_bucket() == nil
 
   @doc """
   Gets the AWS SES configuration set name.
@@ -2263,6 +2321,8 @@ defmodule PhoenixKit.Modules.Emails do
       sampling_rate: get_sampling_rate(),
       ses_configuration_set: get_ses_configuration_set(),
       compress_after_days: get_compress_after_days(),
+      auto_cleanup: auto_cleanup_enabled?(),
+      auto_body_removal: auto_body_removal_enabled?(),
       archive_to_s3: s3_archival_enabled?(),
       # AWS SQS Configuration
       sns_topic_arn: get_sns_topic_arn(),
@@ -2779,7 +2839,7 @@ defmodule PhoenixKit.Modules.Emails do
       iex> PhoenixKit.Modules.Emails.cleanup_old_logs(180)
       {75, nil}   # Deleted 75 records older than 180 days
   """
-  def cleanup_old_logs(days_old \\ nil) do
+  def cleanup_old_logs(days_old \\ nil, opts \\ []) do
     if enabled?() do
       days = days_old || get_retention_days()
       # While archival is RUNNABLE, a row it has not shipped yet is not
@@ -2793,7 +2853,7 @@ defmodule PhoenixKit.Modules.Emails do
       # bound while the settings page reports a retention period it is no
       # longer enforcing. A half-configured feature must not disable a working
       # one.
-      Log.cleanup_old_logs(days, require_archived: archival_runnable?())
+      Log.cleanup_old_logs(days, Keyword.put(opts, :require_archived, archival_runnable?()))
     else
       {0, nil}
     end
@@ -2840,10 +2900,10 @@ defmodule PhoenixKit.Modules.Emails do
       iex> PhoenixKit.Modules.Emails.compress_old_bodies(60)
       {40, nil}  # 40 removed from emails older than 60 days
   """
-  def compress_old_bodies(days_old \\ nil) do
+  def compress_old_bodies(days_old \\ nil, opts \\ []) do
     if enabled?() do
       days = days_old || get_compress_after_days()
-      Log.compress_old_bodies(days)
+      Log.compress_old_bodies(days, opts)
     else
       {0, nil}
     end
