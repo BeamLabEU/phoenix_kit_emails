@@ -118,6 +118,32 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
     end
   end
 
+  describe "the no-SNS-topic warning" do
+    # The webhook refuses every notification from a topic not configured
+    # here, so with none set it loses every event, silently on this page.
+    test "shows while SES events are on and no topic is set anywhere" do
+      {:ok, _} = Emails.enable_system()
+      Emails.set_ses_events(true)
+
+      assert render_section() =~ "No SNS topic is configured"
+    end
+
+    test "goes once a topic is set" do
+      {:ok, _} = Emails.enable_system()
+      Emails.set_ses_events(true)
+      {:ok, _} = Emails.set_sns_topic_arn("arn:aws:sns:eu-north-1:123456789012:events")
+
+      refute render_section() =~ "No SNS topic is configured"
+    end
+
+    test "does not show while SES events are off" do
+      {:ok, _} = Emails.enable_system()
+      Emails.set_ses_events(false)
+
+      refute render_section() =~ "No SNS topic is configured"
+    end
+  end
+
   describe "the section renders" do
     test "with no AWS pipeline settings at all" do
       html = render_section()
@@ -394,7 +420,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
       legacy_queue_url: nil,
       unassigned_connections: [],
       setting_up_account: nil,
-      core_send_connection: nil
+      core_send_connection: nil,
+      no_sns_topic?: false
     })
   end
 

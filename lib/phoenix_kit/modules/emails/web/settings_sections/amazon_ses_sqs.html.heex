@@ -138,6 +138,22 @@
       </p>
     </div>
 
+    <%!-- The webhook accepts only the SNS topics configured here (verify_topic
+         in WebhookController), whether signature checking is on or off. With
+         none set, every notice the webhook gets is refused with 403 and its
+         events are lost, which nothing else on the page shows. --%>
+    <div :if={@no_sns_topic?} class="alert alert-warning text-sm">
+      <.icon name="hero-exclamation-triangle" class="w-5 h-5 shrink-0" />
+      <div>
+        <h4 class="font-semibold">{gettext("No SNS topic is configured")}</h4>
+        <p class="mt-1">
+          {gettext(
+            "The SNS webhook refuses every notification until an account below has its SNS Topic ARN set. Events collected from the SQS queue are not affected."
+          )}
+        </p>
+      </div>
+    </div>
+
     <%!-- Active senders with no queue of their own. Polling has NOT stopped —
          SQSPollingJob falls back to the single global queue — but only one
          account's events are arriving, which is invisible from the tracking

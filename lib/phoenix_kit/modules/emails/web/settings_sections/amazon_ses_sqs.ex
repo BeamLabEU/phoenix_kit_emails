@@ -318,6 +318,10 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
     socket
     |> assign(:aws_ses_connections, connections)
     |> assign(:accounts_awaiting_configuration, awaiting)
+    |> assign(
+      :no_sns_topic?,
+      Emails.ses_events_enabled?() and Emails.configured_sns_topic_arns() == []
+    )
     |> assign(:tracking_accounts, rows)
     |> assign(:legacy_queue_url, legacy_queue_url())
     |> assign(
