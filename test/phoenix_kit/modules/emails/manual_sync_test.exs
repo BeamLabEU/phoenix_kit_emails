@@ -134,7 +134,11 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
   test "a log on an account is synced when the globally selected connection has no keys" do
     # The sync used to refuse ("AWS credentials not configured") unless the
     # global selection had keys, though it searches the log's own account.
-    {:ok, _} = PhoenixKit.Settings.update_setting("emails_aws_integration_uuid", "")
+    # Here the selection points at a second connection that has none.
+    {:ok, %{uuid: keyless}} =
+      Integrations.add_connection("aws_ses", "Keyless #{System.unique_integer([:positive])}")
+
+    {:ok, _} = PhoenixKit.Settings.update_setting("emails_aws_integration_uuid", keyless)
     Emails.invalidate_aws_credentials_cache()
     refute Emails.aws_configured?()
 

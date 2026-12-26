@@ -279,10 +279,7 @@ defmodule PhoenixKit.Modules.Emails do
     Logger.info("Starting email status sync", %{message_id: message_id})
 
     if enabled?() do
-      # Some account must have credentials. Not only the globally selected
-      # connection: on a multi-account site the log names its own account,
-      # and search_targets/1 resolves each account's credentials itself.
-      if aws_configured?() or search_targets() != [] do
+      if sync_credentials_available?() do
         try do
           # Determine the search strategy based on message ID type
           {existing_log, aws_message_id, search_strategy} = determine_search_strategy(message_id)
@@ -415,6 +412,11 @@ defmodule PhoenixKit.Modules.Emails do
       {:error, "Email system is disabled. Please enable it in settings."}
     end
   end
+
+  # Some account must have credentials. Not only the globally selected
+  # connection: on a multi-account site the log names its own account, and
+  # search_targets/1 resolves each account's credentials itself.
+  defp sync_credentials_available?, do: aws_configured?() or search_targets() != []
 
   @doc """
   Fetch SES events from main SQS queue for specific message ID.
