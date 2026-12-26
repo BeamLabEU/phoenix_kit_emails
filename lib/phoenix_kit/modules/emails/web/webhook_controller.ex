@@ -11,7 +11,14 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   - **SNS Signature Verification**: Validates authentic AWS requests
   - **IP Whitelist**: Restricts access to AWS IP ranges
   - **Rate Limiting**: Prevents abuse with configurable limits
-  - **Replay Attack Protection**: Timestamp verification (max 5 minutes)
+  - **Replay Attack Protection**: Timestamp window. 5 minutes for a request
+    whose signature is not verified (verification off); for a verified one up
+    to 1 hour 5 minutes old, because SNS keeps the publish `Timestamp` across
+    its delivery retries, which run for up to an hour. A timestamp more than
+    5 minutes in the future is refused either way.
+  - **Retries**: a transient failure while recording the event (a database
+    error) is answered 503 so SNS delivers the notice again; a bad signature,
+    a foreign topic or a malformed body stay 4xx.
   - **Request Size Limits**: Prevents oversized payloads
   - **Automatic Subscription Confirmation**: Handles SNS subscription setup
 
@@ -87,8 +94,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   # Rate limiting: max 100 requests per 60 seconds per IP
   @rate_limit_max 100
   @rate_limit_window_ms :timer.seconds(60)
-  # 5 minutes
+  # 5 minutes: the window for an unverified request, and the clock skew
+  # allowed into the future.
   @max_request_age_seconds 300
+  # A verified notice may be older: SNS keeps the publish Timestamp across
+  # retries, and its default HTTP/S delivery policy retries for about an hour.
+  @max_verified_age_seconds 3600 + 300
   # 50KB
   @max_payload_size 50_000
 
@@ -133,12 +144,14 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
       end
 
     with {:ok, params} <- message,
-         :ok <- verify_request_age(params),
          {:ok, sns_message} <- parse_sns_message(params),
          # The topic first: it is a settings read, while the signature check
          # fetches a certificate — nothing from a foreign topic gets that far.
          :ok <- verify_topic(sns_message),
-         :ok <- verify_sns_signature(sns_message),
+         {:ok, verified?} <- verify_sns_signature(sns_message),
+         # After the signature: how old a notice may be depends on whether it
+         # was verified (see @max_verified_age_seconds).
+         :ok <- verify_request_age(params, verified?),
          {:ok, result} <- process_sns_message(sns_message) do
       # Log successful processing
       processing_time = System.monotonic_time(:microsecond) - start_time
@@ -196,6 +209,13 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         conn
         |> put_resp_content_type("text/plain")
         |> send_resp(403, "Invalid Signature")
+
+      # SNS retries a 5xx (and gives up on most 4xx): a notice that failed for
+      # a reason that may pass is answered so it comes again.
+      {:error, :transient_failure} ->
+        conn
+        |> put_resp_content_type("text/plain")
+        |> send_resp(503, "Service Unavailable")
 
       {:error, reason} ->
         Logger.error("Webhook processing failed", %{
@@ -337,7 +357,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   end
 
   # Verify request timestamp is recent
-  defp verify_request_age(params) do
+  defp verify_request_age(params, verified?) do
     timestamp = params["Timestamp"] || params["timestamp"]
 
     case timestamp do
@@ -354,7 +374,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
             # signature verification is off, while sub-second clock skew makes
             # a fresh request read as -1s — so accept a symmetric window
             # rather than `age >= 0`.
-            if abs(age_seconds) <= @max_request_age_seconds do
+            max_age = if verified?, do: @max_verified_age_seconds, else: @max_request_age_seconds
+
+            if age_seconds >= -@max_request_age_seconds and age_seconds <= max_age do
               :ok
             else
               {:error, :request_too_old}
@@ -381,14 +403,16 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   end
 
   # Verify SNS message signature
+  # `{:ok, true}` when the signature was checked and holds, `{:ok, false}`
+  # when checking is off.
   defp verify_sns_signature(sns_message) do
     if signature_verification_enabled?() do
       case verify_aws_sns_signature(sns_message) do
-        :ok -> :ok
+        :ok -> {:ok, true}
         :error -> {:error, :invalid_signature}
       end
     else
-      :ok
+      {:ok, false}
     end
   end
 
@@ -499,8 +523,22 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
-  # Process individual email event
+  # Process individual email event. A database error while recording it
+  # (connection lost, timeout, the table briefly unavailable) is transient:
+  # answered 503 so SNS delivers the notice again rather than losing it.
   defp process_email_event(event_data) do
+    do_process_email_event(event_data)
+  rescue
+    error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      Logger.error("Webhook event not recorded, asking SNS to retry", %{
+        error: Exception.message(error),
+        event_type: event_data["eventType"]
+      })
+
+      {:error, :transient_failure}
+  end
+
+  defp do_process_email_event(event_data) do
     if Emails.enabled?() and Emails.ses_events_enabled?() do
       case Emails.process_webhook_event(event_data) do
         {:ok, :skipped} ->
@@ -648,7 +686,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
-  # Parse ISO8601 timestamp. Callers (verify_request_age/1) guard `is_binary`
+  # Parse ISO8601 timestamp. Callers (verify_request_age/2) guard `is_binary`
   # before calling, so a non-binary `"Timestamp": 123` is rejected there as
   # :invalid_timestamp rather than raising inside `DateTime.from_iso8601/1`.
   defp parse_timestamp(timestamp_str) when is_binary(timestamp_str) do

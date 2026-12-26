@@ -15,7 +15,7 @@ Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://gith
 - **Blocklist** — manage blocked email addresses
 - **Queue management** — view and manage outgoing email queue
 - **Archival** — retention cleanup and stored-body removal (run by hand from the settings page, or by calling `cleanup_old_logs/1` / `compress_old_bodies/1`), and S3 archival of old email data (hourly `ArchiveWorker`)
-- **Webhook processing** — process incoming delivery/bounce/complaint webhooks
+- **Webhook processing** — process incoming delivery/bounce/complaint webhooks. The SNS endpoint accepts a notice whose signature verifies for up to 1 hour 5 minutes after SNS published it (SNS keeps that timestamp across its retries), an unverified one (signature checking off) for 5 minutes; a database error while recording an event is answered 503 so SNS retries
 - **CSV export** — export email logs via controller endpoint
 - **Email open/click tracking** — pixel tracking and link rewriting for engagement metrics
 - **Admin dashboard** — LiveView pages for logs, metrics, queue, blocklist, and settings

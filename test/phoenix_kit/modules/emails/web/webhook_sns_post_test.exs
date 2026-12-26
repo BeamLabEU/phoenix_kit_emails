@@ -54,7 +54,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
         Keyword.get_lazy(opts, :message, fn ->
           JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-msg-1"}})
         end),
-      "Timestamp" => DateTime.utc_now() |> DateTime.to_iso8601(),
+      "Timestamp" =>
+        DateTime.utc_now()
+        |> DateTime.add(-Keyword.get(opts, :age, 0), :second)
+        |> DateTime.to_iso8601(),
       "SignatureVersion" => "2",
       "SigningCertURL" => Keyword.get(opts, :cert_url, @cert_url)
     }
@@ -91,6 +94,67 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
     assert conn.status == 200
     assert conn.resp_body == "OK"
+  end
+
+  describe "the age window" do
+    # SNS keeps the publish Timestamp across its delivery retries (about an
+    # hour by default), so a 5-minute window refused every retry after a
+    # short outage, and the notice was lost.
+    test "a verified notice 20 minutes old is accepted", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 20 * 60))).status == 200
+    end
+
+    test "a verified notice older than an hour and five minutes is refused", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 70 * 60))).status == 400
+    end
+
+    test "a verified notice from more than five minutes in the future is refused", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: -6 * 60))).status == 400
+    end
+
+    test "with signature checking off a notice 6 minutes old is still refused", %{key: key} do
+      Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 6 * 60))).status == 400
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 60))).status == 200
+    end
+  end
+
+  test "a database error while recording the event is a 503, so SNS retries", %{key: key} do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, _} =
+      Log.create_log(%{
+        message_id: "ses-db-down",
+        aws_message_id: "ses-db-down",
+        to: "someone@example.com",
+        from: "sender@example.com",
+        provider: "aws_ses",
+        status: "sent"
+      })
+
+    # Inside the test's sandbox transaction, so it is undone at the end: the
+    # event insert now fails with an undefined-table error.
+    PhoenixKitEmails.Test.Repo.query!(
+      "ALTER TABLE phoenix_kit_email_events RENAME TO phoenix_kit_email_events_gone"
+    )
+
+    message =
+      JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-db-down"}})
+
+    capture_log(fn ->
+      conn = post_like_sns(JSON.encode!(notification(key, @topic, message: message)))
+      assert conn.status == 503
+    end)
   end
 
   test "a topic configured on an SES account's tracking row is accepted", %{key: key} do
