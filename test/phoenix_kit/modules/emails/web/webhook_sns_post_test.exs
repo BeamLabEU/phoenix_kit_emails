@@ -22,6 +22,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Web.WebhookController
   alias PhoenixKit.Settings
+  alias PhoenixKitEmails.Test.Repo
 
   @topic "arn:aws:sns:eu-north-1:123456789012:site-email-events"
   @foreign_topic "arn:aws:sns:eu-north-1:999999999999:someone-elses-topic"
@@ -144,7 +145,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
     # Inside the test's sandbox transaction, so it is undone at the end: the
     # event insert now fails with an undefined-table error.
-    PhoenixKitEmails.Test.Repo.query!(
+    Repo.query!(
       "ALTER TABLE phoenix_kit_email_events RENAME TO phoenix_kit_email_events_gone"
     )
 
