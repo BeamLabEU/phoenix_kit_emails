@@ -23,8 +23,13 @@ defmodule PhoenixKit.Modules.Emails.InterceptorSamplingTest do
   end
 
   test "the sender address no longer exempts mail from the rate" do
-    for from <- ["noreply@example.com", "no-reply@example.com", "system@example.com",
-                 "admin@example.com", "alerts@example.com"] do
+    for from <- [
+          "noreply@example.com",
+          "no-reply@example.com",
+          "system@example.com",
+          "admin@example.com",
+          "alerts@example.com"
+        ] do
       refute Interceptor.should_log_email?(mail(from, "Your weekly summary"), []), from
     end
   end

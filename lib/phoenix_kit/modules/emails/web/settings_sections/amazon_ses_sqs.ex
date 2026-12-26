@@ -269,7 +269,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
         {:noreply, socket}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update the SES credentials for the static mailer"))}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Failed to update the SES credentials for the static mailer")
+         )}
     end
   end
 

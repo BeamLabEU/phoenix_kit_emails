@@ -275,7 +275,10 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
             socket =
               socket
               |> assign(:updating_compress_days, false)
-              |> put_flash(:error, "❌ " <> gettext("Failed to update the days after which bodies are removed"))
+              |> put_flash(
+                :error,
+                "❌ " <> gettext("Failed to update the days after which bodies are removed")
+              )
 
             {:noreply, socket}
         end
@@ -375,9 +378,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
           |> put_flash(
             :error,
             "⚠️ " <>
-              gettext(
-                "Removing old bodies timed out. Please try again."
-              )
+              gettext("Removing old bodies timed out. Please try again.")
           )
 
         {:noreply, socket}

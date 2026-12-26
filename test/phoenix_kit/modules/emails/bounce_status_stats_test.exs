@@ -82,8 +82,10 @@ defmodule PhoenixKit.Modules.Emails.BounceStatusStatsTest do
     # clears body_full for good; it used to clear the bodies an operator opens
     # to find out what went wrong as well.
     old = DateTime.add(DateTime.utc_now(), -90 * 86_400)
-    kept = for status <- ~w(failed rejected hard_bounced soft_bounced complaint),
-               do: log_with_status(status, nil, old)
+
+    kept =
+      for status <- ~w(failed rejected hard_bounced soft_bounced complaint),
+          do: log_with_status(status, nil, old)
 
     delivered = log_with_status("delivered", nil, old)
     recent = log_with_status("delivered", nil)

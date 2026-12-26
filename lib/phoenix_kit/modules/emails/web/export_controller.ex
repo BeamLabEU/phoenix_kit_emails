@@ -47,7 +47,8 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   # `config :phoenix_kit_emails, :logs_export_limit, 20_000`.
   @export_limit 50_000
 
-  defp export_limit, do: Application.get_env(:phoenix_kit_emails, :logs_export_limit, @export_limit)
+  defp export_limit,
+    do: Application.get_env(:phoenix_kit_emails, :logs_export_limit, @export_limit)
 
   defp require_emails_module(conn, _opts) do
     scope = conn.assigns[:phoenix_kit_current_scope]
