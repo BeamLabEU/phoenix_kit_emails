@@ -47,6 +47,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqsTest do
 
       assert socket.assigns.selected_aws_integration_uuid == uuid
       assert Settings.get_setting("emails_aws_integration_uuid") == uuid
+      # Named after the control's own legend.
+      assert socket.assigns.flash["info"] == "SES credentials for the static mailer updated"
     end
 
     test "can be switched back to legacy (empty uuid)" do

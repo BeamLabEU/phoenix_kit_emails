@@ -264,12 +264,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
           socket
           |> assign(:selected_aws_integration_uuid, uuid)
           |> assign_tracking_accounts()
-          |> put_flash(:info, gettext("SES credentials source updated"))
+          |> put_flash(:info, gettext("SES credentials for the static mailer updated"))
 
         {:noreply, socket}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update SES credentials source"))}
+        {:noreply, put_flash(socket, :error, gettext("Failed to update the SES credentials for the static mailer"))}
     end
   end
 
