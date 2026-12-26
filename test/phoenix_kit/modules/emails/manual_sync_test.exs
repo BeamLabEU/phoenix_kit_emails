@@ -130,4 +130,25 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
 
     assert opens == [~U[2026-07-12 12:00:00Z], ~U[2026-07-12 15:00:00Z]]
   end
+
+  test "a log on an account is synced when the globally selected connection has no keys" do
+    # The sync used to refuse ("AWS credentials not configured") unless the
+    # global selection had keys, though it searches the log's own account.
+    {:ok, _} = PhoenixKit.Settings.update_setting("emails_aws_integration_uuid", "")
+    Emails.invalidate_aws_credentials_cache()
+    refute Emails.aws_configured?()
+
+    messages = [message("open-1", open_at("2026-07-12T12:00:00.000Z"))]
+
+    AwsHttpRecorder.install(fn {_method, _url, headers, _body} ->
+      case List.keyfind(headers, "x-amz-target", 0) do
+        {_, "AmazonSQS.ReceiveMessage"} -> {200, JSON.encode!(%{"Messages" => messages})}
+        _ -> {200, "{}"}
+      end
+    end)
+
+    capture_log(fn ->
+      assert {:ok, %{events_processed: 1}} = Emails.sync_email_status(@known)
+    end)
+  end
 end
