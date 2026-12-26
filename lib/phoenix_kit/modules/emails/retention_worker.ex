@@ -2,7 +2,7 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorker do
   @moduledoc """
   The nightly, opt-in half of email data retention.
 
-  Declared through `PhoenixKit.Modules.Emails.oban_crons/0`, so
+  Declared through the module's `c:PhoenixKit.Module.oban_crons/0`, so
   `mix phoenix_kit.install` / `mix phoenix_kit.update` put it into the host's
   crontab (03:30, the core `default` queue).
 
