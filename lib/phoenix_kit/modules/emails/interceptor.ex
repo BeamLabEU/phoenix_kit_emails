@@ -172,17 +172,28 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
 
   Considers sampling rate, system enablement, and email characteristics.
 
+  Mail that is always logged, whatever the sampling rate:
+
+  - mail sent with `category: "system"` or with `campaign_id:
+    "authentication"` / `"password_recovery"` (core's account mail:
+    confirmation, password reset, magic link, login alerts);
+  - mail whose subject contains error, bounce, failure, alert, warning or
+    critical.
+
+  The sender address plays no part: a default `noreply@` sender used to make
+  every email "system" mail, so the sampling rate never applied.
+
   ## Examples
 
       iex> PhoenixKit.Modules.Emails.Interceptor.should_log_email?(email)
       true
   """
-  def should_log_email?(%Email{} = email, _opts \\ []) do
+  def should_log_email?(%Email{} = email, opts \\ []) do
     cond do
       not Emails.enabled?() ->
         false
 
-      system_email?(email) ->
+      system_email?(email, opts) ->
         # Always log system emails (errors, bounces, etc.)
         true
 
@@ -825,14 +836,18 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
     end
   end
 
-  # Check if this is a system/critical email
-  defp system_email?(%Email{} = email) do
-    subject = String.downcase(email.subject || "")
-    sender = String.downcase(extract_sender(email.from))
+  # Account and system mail, tagged by its sender's opts.
+  @always_logged_campaigns ["authentication", "password_recovery"]
 
-    # System emails are always logged
-    String.contains?(subject, ["error", "bounce", "failure", "alert", "warning", "critical"]) or
-      String.contains?(sender, ["noreply", "no-reply", "system", "admin", "alert"])
+  # Check if this is a system/critical email (always logged). Decided from
+  # the tags the sender gives and the subject, never from the sender address.
+  defp system_email?(%Email{} = email, opts) do
+    subject = String.downcase(email.subject || "")
+    opts = if Keyword.keyword?(opts), do: opts, else: []
+
+    Keyword.get(opts, :category) == "system" or
+      Keyword.get(opts, :campaign_id) in @always_logged_campaigns or
+      String.contains?(subject, ["error", "bounce", "failure", "alert", "warning", "critical"])
   end
 
   @doc false
