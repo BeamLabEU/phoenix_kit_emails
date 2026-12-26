@@ -262,7 +262,8 @@ events = Emails.list_events_for_log(log_uuid)
 {deleted_count, _} = Emails.cleanup_old_logs(90)
 
 # Remove the stored full body of emails older than 30 days (not compression:
-# body_full is cleared for good, body_preview kept)
+# body_full is cleared for good, body_preview kept; failed, rejected, bounced
+# and complaint logs keep theirs)
 Emails.compress_old_bodies(30)
 
 # Archive old data to S3

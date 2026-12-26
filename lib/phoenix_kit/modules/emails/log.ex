@@ -174,6 +174,10 @@ defmodule PhoenixKit.Modules.Emails.Log do
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @template_sources ~w(db file module)
 
+  # Statuses whose stored body is kept by compress_old_bodies/1 (same list as
+  # the Archiver's preserve_errors).
+  @error_statuses ["bounced", "hard_bounced", "soft_bounced", "failed", "rejected", "complaint"]
+
   # Every status a bounce leaves on a log.
   @bounced_statuses ["bounced", "hard_bounced", "soft_bounced"]
 
@@ -1165,9 +1169,9 @@ defmodule PhoenixKit.Modules.Emails.Log do
   Removes the stored full body (`body_full`) of logs older than `days_old` days.
 
   Despite the name this is not compression: `body_full` is set to `nil` for
-  good; `body_preview` is kept. Every log older than the cutoff is affected,
-  whatever its status: the operator asked for bodies older than N days to go,
-  and keeping some would hold them with no deadline.
+  good; `body_preview` is kept. Logs whose status is an error (failed,
+  rejected, bounced, complaint) keep their body, since those are the ones an
+  operator opens to find out what went wrong.
 
   ## Examples
 
@@ -1179,6 +1183,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
 
     from(l in __MODULE__,
       where: l.sent_at < ^cutoff_date and not is_nil(l.body_full),
+      where: l.status not in @error_statuses,
       update: [set: [body_full: nil]]
     )
     |> repo().update_all([])
