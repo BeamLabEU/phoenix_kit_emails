@@ -148,4 +148,40 @@ defmodule PhoenixKit.Modules.Emails.Web.RelatedAndFailedTest do
       assert socket.assigns.failed_count == 0
     end
   end
+
+  describe "the queue page is read-only" do
+    # Retry used to flip the log to "queued", bump retry_count and wipe the
+    # error with no job behind it: the row read "queued" for ever and the
+    # failure reason was lost. A log does not hold the message, so there is
+    # nothing to re-send from here.
+    test "a failed email is listed with its error and no Retry or bulk control" do
+      failed =
+        log_with(%{
+          status: "failed",
+          sent_at: nil,
+          failed_at: DateTime.utc_now(),
+          error_message: "Mailbox unavailable"
+        })
+
+      {:ok, socket} = Queue.mount(%{}, %{}, socket())
+
+      html =
+        render_component(&Queue.render/1, Map.delete(socket.assigns, :__changed__),
+          endpoint: PhoenixKitEmails.Test.StubEndpoint
+        )
+
+      assert html =~ "Mailbox unavailable"
+      refute html =~ "retry_email"
+      refute html =~ "set_bulk_action"
+      refute html =~ "Global Hourly Limit"
+
+      assert_raise FunctionClauseError, fn ->
+        Queue.handle_event("retry_email", %{"email_uuid" => failed.uuid}, socket)
+      end
+
+      reloaded = Repo.get!(Log, failed.uuid)
+      assert reloaded.status == "failed"
+      assert reloaded.error_message == "Mailbox unavailable"
+    end
+  end
 end

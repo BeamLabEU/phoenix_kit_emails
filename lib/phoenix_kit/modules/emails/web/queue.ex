@@ -1,18 +1,20 @@
 defmodule PhoenixKit.Modules.Emails.Web.Queue do
   @moduledoc """
-  LiveView for email queue monitoring and rate limit management.
+  LiveView for email queue monitoring.
 
-  Provides real-time monitoring of email sending activity, rate limiting status,
-  and queue management functionality for the email system.
+  Provides real-time monitoring of email sending activity, recent failures and
+  the recipient blocklist.
 
   ## Features
 
   - **Real-time Activity**: Live updates of recent email sending activity
-  - **Rate Limit Monitoring**: Current rate limit status and usage
-  - **Failed Email Management**: Retry and management of failed emails
-  - **Bulk Operations**: Pause/resume email sending, bulk retry
-  - **Provider Status**: Monitor email provider health and performance
-  - **Alert Management**: Configure alerts for rate limits and failures
+  - **Recipient blocklist**: active blocks and those expired today
+  - **Failed emails**: the last 24 hours' failures, each linking to its details
+
+  The page is read-only. It offers no Retry: a log row does not hold the
+  message (attachments and text part are never stored, the body only when
+  `email_save_body` is on), so a failed email is re-sent from the app that
+  sent it.
 
   ## Route
 
@@ -36,10 +38,8 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
   import PhoenixKitWeb.Components.Core.Button
   import PhoenixKitWeb.Components.Core.TableDefault
 
-  require Logger
-
   alias PhoenixKit.Modules.Emails
-  alias PhoenixKit.Modules.Emails.{Log, RateLimiter}
+  alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.Number, as: UtilsNumber
   alias PhoenixKit.Utils.Routes
@@ -70,8 +70,6 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
         |> assign(:failed_emails, [])
         |> assign(:failed_count, 0)
         |> assign(:system_status, %{})
-        |> assign(:selected_emails, [])
-        |> assign(:bulk_action, nil)
         |> assign(:last_updated, UtilsDate.utc_now())
         |> load_queue_data()
 
@@ -97,8 +95,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
   @impl true
   def handle_event("view_details", %{"uuid" => email_uuid}, socket) when is_binary(email_uuid) do
     # Row click navigates to the email Details page (same target as the Emails
-    # list). Action controls inside the row (checkbox, Retry) have their own
-    # phx-click and are handled by their dedicated events.
+    # list).
     {:noreply,
      socket
      |> push_navigate(to: Routes.path("/admin/emails/email/#{email_uuid}"))}
@@ -106,82 +103,6 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
 
   @impl true
   def handle_event("view_details", _params, socket), do: {:noreply, socket}
-
-  @impl true
-  def handle_event("retry_email", %{"email_uuid" => email_uuid}, socket) do
-    case retry_failed_email(email_uuid) do
-      {:ok, _log} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("Email queued for retry"))
-         |> load_queue_data()}
-
-      {:error, reason} ->
-        {:noreply,
-         socket
-         |> put_flash(:error, gettext("Failed to retry email: %{reason}", reason: reason))}
-    end
-  end
-
-  @impl true
-  def handle_event("toggle_email_selection", %{"email_uuid" => email_uuid}, socket)
-      when is_binary(email_uuid) do
-    selected = socket.assigns.selected_emails
-
-    new_selected =
-      if email_uuid in selected do
-        List.delete(selected, email_uuid)
-      else
-        [email_uuid | selected]
-      end
-
-    {:noreply, assign(socket, :selected_emails, new_selected)}
-  end
-
-  # A crafted uuid that is not a string would sit in the selection until a bulk
-  # action interpolated it into a log line and raised there. Ignore it.
-  @impl true
-  def handle_event("toggle_email_selection", _params, socket), do: {:noreply, socket}
-
-  @impl true
-  def handle_event("select_all_failed", _params, socket) do
-    all_failed_ids = Enum.map(socket.assigns.failed_emails, & &1.uuid)
-
-    {:noreply,
-     socket
-     |> assign(:selected_emails, all_failed_ids)}
-  end
-
-  @impl true
-  def handle_event("clear_selection", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:selected_emails, [])
-     |> assign(:bulk_action, nil)}
-  end
-
-  @impl true
-  def handle_event("set_bulk_action", %{"action" => action}, socket) do
-    {:noreply,
-     socket
-     |> assign(:bulk_action, action)}
-  end
-
-  @impl true
-  def handle_event("execute_bulk_action", _params, socket) do
-    case socket.assigns.bulk_action do
-      "retry" ->
-        execute_bulk_retry(socket)
-
-      "delete" ->
-        execute_bulk_delete(socket)
-
-      _ ->
-        {:noreply,
-         socket
-         |> put_flash(:error, gettext("Invalid bulk action"))}
-    end
-  end
 
   @impl true
   def handle_info(:refresh_queue, socket) do
@@ -240,92 +161,5 @@ defmodule PhoenixKit.Modules.Emails.Web.Queue do
       %{total_sent: count} -> count
       _ -> 0
     end
-  end
-
-  defp retry_failed_email(email_uuid) do
-    # Get the email log
-    log = Emails.get_log!(email_uuid)
-
-    # Update status to "queued" for retry and increment retry_count
-    Emails.update_log_status(log, "queued")
-
-    # Also update retry count
-    Log.update_log(log, %{
-      retry_count: (log.retry_count || 0) + 1,
-      error_message: nil
-    })
-  rescue
-    Ecto.NoResultsError ->
-      {:error, :not_found}
-
-    error ->
-      Logger.error("Failed to retry email #{email_uuid}: #{inspect(error)}")
-      {:error, :retry_failed}
-  end
-
-  defp execute_bulk_retry(socket) do
-    selected_ids = socket.assigns.selected_emails
-
-    success_count =
-      Enum.reduce(selected_ids, 0, fn id, acc ->
-        case retry_failed_email(id) do
-          {:ok, _} -> acc + 1
-          _ -> acc
-        end
-      end)
-
-    message =
-      gettext("Retried %{success} of %{total} emails",
-        success: success_count,
-        total: length(selected_ids)
-      )
-
-    {:noreply,
-     socket
-     |> assign(:selected_emails, [])
-     |> assign(:bulk_action, nil)
-     |> put_flash(:info, message)
-     |> load_queue_data()}
-  end
-
-  defp execute_bulk_delete(socket) do
-    selected_ids = socket.assigns.selected_emails
-
-    success_count =
-      Enum.reduce(selected_ids, 0, fn id, acc ->
-        try do
-          log = Emails.get_log!(id)
-
-          case Emails.delete_log(log) do
-            {:ok, _} ->
-              acc + 1
-
-            {:error, reason} ->
-              Logger.error("Failed to delete email #{id}: #{inspect(reason)}")
-              acc
-          end
-        rescue
-          Ecto.NoResultsError ->
-            Logger.warning("Email log #{id} not found for deletion")
-            acc
-
-          error ->
-            Logger.error("Error deleting email #{id}: #{inspect(error)}")
-            acc
-        end
-      end)
-
-    message =
-      gettext("Deleted %{success} of %{total} emails",
-        success: success_count,
-        total: length(selected_ids)
-      )
-
-    {:noreply,
-     socket
-     |> assign(:selected_emails, [])
-     |> assign(:bulk_action, nil)
-     |> put_flash(:info, message)
-     |> load_queue_data()}
   end
 end
