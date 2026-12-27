@@ -69,14 +69,14 @@ defmodule PhoenixKitEmails.MixProject do
     [
       # Core
       {:hackney, "~> 4.0"},
-      # PhoenixKit core. Floor 3.13.0, the core this module is built and tested
+      # PhoenixKit core. Floor 3.14.1, the core this module is built and tested
       # against: the admin dropdowns close through its `data-pk-blur` listener,
       # and it has `PhoenixKitWeb.CSP` (both since 3.10.0). Core 3.x no
       # longer calls this module's template provider callbacks (the database
       # layer for email templates was retired in 3.0), so no 2.x core can run
       # it. Patch-precise floor in the compound form, so the ceiling stays open
       # through every core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.13.0 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.14.1 and < 4.0.0"),
       {:gettext, "~> 1.0"},
       {:phoenix_live_view, "~> 1.1"},
       {:oban, "~> 2.20"},
@@ -104,13 +104,6 @@ defmodule PhoenixKitEmails.MixProject do
       # called directly here, declared explicitly since we do call
       # ExAws.S3.put_object (archiver.ex).
       {:sweet_xml, "~> 0.7"},
-
-      # Utils
-      # Our own code uses the built-in JSON module (Elixir 1.18+) directly —
-      # optional here, named because ex_aws hardcodes Jason as its default
-      # :json_codec (ex_aws/lib/ex_aws/config/defaults.ex), so every S3/SQS
-      # request still goes through it under the hood.
-      {:jason, "~> 1.4", optional: true},
       {:hammer, "~> 7.1"},
       {:nimble_csv, "~> 1.2"},
 

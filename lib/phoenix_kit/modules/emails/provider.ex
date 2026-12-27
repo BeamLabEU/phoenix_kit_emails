@@ -91,8 +91,7 @@ defmodule PhoenixKit.Modules.Emails.Provider do
   def send_test_tracking_email(recipient_email, user_uuid) do
     # Core's sender resolution, so the test mail is sent from the address every
     # other kit email uses: the Sender Identity setting, then the config, then
-    # core's built-in default. (Whether a field saved BLANK falls back too is
-    # core's to decide; 3.13 falls back only for one never set.)
+    # core's built-in default. (A field saved BLANK falls back too.)
     from_email = PhoenixKit.Mailer.get_from_email()
     from_name = PhoenixKit.Mailer.get_from_name()
     timestamp = DateTime.utc_now() |> Calendar.strftime("%Y-%m-%d %H:%M:%S UTC")

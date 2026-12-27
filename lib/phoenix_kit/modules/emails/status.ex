@@ -105,7 +105,7 @@ defmodule PhoenixKit.Modules.Emails.Status do
            PhoenixKit.Settings.get_setting("default_email_integration_uuid"),
          # `:system`: a personal connection stored as the default is not what
          # the site's mail should go through (core's mailer scopes its check
-         # the same way from the release after 3.13).
+         # the same way).
          true <- PhoenixKit.Integrations.connected?(uuid, owner: :system),
          {:ok, integration} <- PhoenixKit.Integrations.get_integration_by_uuid(uuid, :system) do
       {:ok, uuid, present(integration[:name] || integration["name"])}

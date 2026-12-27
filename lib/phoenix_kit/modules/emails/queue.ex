@@ -40,11 +40,7 @@ defmodule PhoenixKit.Modules.Emails.Queue do
   before the job runs, the job is cancelled and the log row closed as failed.
 
   `queues_integration_sends?/0` on `PhoenixKit.Modules.Emails.Provider` tells core
-  this package does that, so core may offer such sends to the queue at all. A core
-  that does not pass the uuid (3.13.0 and earlier) still offers them with only a
-  `:provider` string, and the job then goes out on the default connection — on
-  those versions, a caller that picks its own connection should pass
-  `queue: false`.
+  this package does that, so core may offer such sends to the queue at all.
 
   ## An enqueue that may or may not have happened
 
