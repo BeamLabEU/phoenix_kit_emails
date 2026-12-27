@@ -62,9 +62,15 @@ defmodule PhoenixKit.Modules.Emails.CodeReviewIntegrationTest do
     :ok
   end
 
+  @topic "arn:aws:sns:eu-north-1:123456789012:site-events"
+
+  # From the site's own topic, so the payload checks are what is tested (a
+  # message from a topic the site does not know is refused first).
   defp post_webhook(params) do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
     Plug.Test.conn(:post, "/phoenix_kit/webhooks/ses")
-    |> Map.put(:params, params)
+    |> Map.put(:params, Map.put_new(params, "TopicArn", @topic))
     |> TestRouter.call(TestRouter.init([]))
   end
 

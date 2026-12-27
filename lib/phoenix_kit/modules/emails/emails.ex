@@ -13,7 +13,7 @@ defmodule PhoenixKit.Modules.Emails do
   - **Analytics**: Detailed metrics and engagement analysis
   - **System Settings**: Configurable options for system behavior
   - **Rate Limiting**: Protection against abuse and spam
-  - **Archival**: Automatic cleanup and archival of old data
+  - **Archival**: cleanup of old data (run by hand) and S3 archival
 
   ## System Settings
 
@@ -25,7 +25,9 @@ defmodule PhoenixKit.Modules.Emails do
   - `email_ses_events` - Manage AWS SES delivery events
   - `email_retention_days` - Days to keep emails (default: 90)
   - `aws_ses_configuration_set` - AWS SES configuration set name
-  - `email_compress_body` - Compress body after N days
+  - `email_compress_body` - Remove the stored full body after N days
+  - `email_auto_cleanup_enabled` - Nightly deletion of logs past the retention period (default: false)
+  - `email_auto_body_removal_enabled` - Nightly removal of bodies past `email_compress_body` (default: false)
   - `email_archive_to_s3` - Enable S3 archival
   - `email_s3_bucket` - S3 bucket archives are written to
   - `email_s3_integration` - Integrations connection that signs uploads (unset = ExAws chain)
@@ -61,7 +63,7 @@ defmodule PhoenixKit.Modules.Emails do
 
   ### Maintenance
   - `cleanup_old_logs/1` - Remove old logs
-  - `compress_old_bodies/1` - Compress storage
+  - `compress_old_bodies/1` - Remove old stored bodies (not compression)
   - `archive_to_s3/1` - Archive to S3
 
   ## Usage Examples
@@ -279,8 +281,7 @@ defmodule PhoenixKit.Modules.Emails do
     Logger.info("Starting email status sync", %{message_id: message_id})
 
     if enabled?() do
-      # Check AWS configuration first
-      if aws_configured?() do
+      if sync_credentials_available?() do
         try do
           # Determine the search strategy based on message ID type
           {existing_log, aws_message_id, search_strategy} = determine_search_strategy(message_id)
@@ -303,15 +304,16 @@ defmodule PhoenixKit.Modules.Emails do
                 []
             end
 
-          sqs_events = fetch_sqs_events_for_message(aws_message_id, search_opts)
+          # The main queue's messages stay on the queue until their event is
+          # processed (see below); `sqs_matches` carries what deleting needs.
+          sqs_matches = find_sqs_matches_for_message(aws_message_id, search_opts)
+          sqs_events = Enum.map(sqs_matches, & &1.event)
           dlq_events = fetch_dlq_events_for_message(aws_message_id, search_opts)
 
-          # Deduplicate events from both queues by message ID + event type
-          all_events =
-            (sqs_events ++ dlq_events)
-            |> Enum.uniq_by(fn event ->
-              {get_in(event, ["mail", "messageId"]), event["eventType"]}
-            end)
+          # Every event is processed, not one per (message, event type): one
+          # mail has many opens and clicks, and the events table's unique
+          # indexes already drop a notice that is recorded twice.
+          all_events = sqs_events ++ dlq_events
 
           Logger.info("Event search results", %{
             message_id: message_id,
@@ -339,14 +341,19 @@ defmodule PhoenixKit.Modules.Emails do
                message: message
              }}
           else
-            # Process events through SQS processor
+            # Process events through SQS processor. A main-queue message is
+            # deleted only once its event is processed: one that fails stays
+            # on the queue, and the poller gets it when its visibility timeout
+            # ends. (DLQ messages are never deleted here.)
             results =
-              Enum.with_index(all_events, 1)
-              |> Enum.map(fn {event, index} ->
+              (Enum.map(sqs_matches, &{&1.event, &1}) ++ Enum.map(dlq_events, &{&1, nil}))
+              |> Enum.with_index(1)
+              |> Enum.map(fn {{event, sqs_match}, index} ->
                 result = SQSProcessor.process_email_event(event)
 
                 case result do
                   {:ok, _} ->
+                    if sqs_match, do: delete_sqs_matches([sqs_match])
                     result
 
                   {:error, reason} ->
@@ -408,6 +415,11 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
+  # Some account must have credentials. Not only the globally selected
+  # connection: on a multi-account site the log names its own account, and
+  # search_targets/1 resolves each account's credentials itself.
+  defp sync_credentials_available?, do: aws_configured?() or search_targets() != []
+
   @doc """
   Fetch SES events from main SQS queue for specific message ID.
 
@@ -424,10 +436,30 @@ defmodule PhoenixKit.Modules.Emails do
 
   """
   def fetch_sqs_events_for_message(message_id, opts \\ []) do
+    # As before: the caller of this function gets the events and they leave
+    # the queue. `sync_email_status/1` deletes each one after processing it.
+    matches = find_sqs_matches_for_message(message_id, opts)
+    delete_sqs_matches(matches)
+    Enum.map(matches, & &1.event)
+  end
+
+  # The queue messages that carry an event of `message_id`, still on their
+  # queue: `%{event:, message:, queue_url:, aws_config:}`.
+  defp find_sqs_matches_for_message(message_id, opts) do
     opts
     |> search_targets()
     |> Enum.flat_map(fn %{queue_url: queue_url, aws_config: aws_config} ->
-      fetch_sqs_events_from(message_id, queue_url, aws_config)
+      message_id
+      |> fetch_sqs_events_from(queue_url, aws_config)
+      |> Enum.map(fn {event, message} ->
+        %{event: event, message: message, queue_url: queue_url, aws_config: aws_config}
+      end)
+    end)
+  end
+
+  defp delete_sqs_matches(matches) do
+    Enum.each(matches, fn %{queue_url: queue_url, aws_config: aws_config, message: message} ->
+      delete_sqs_messages(queue_url, aws_config, [message])
     end)
   end
 
@@ -477,11 +509,11 @@ defmodule PhoenixKit.Modules.Emails do
 
   defp filter_search_accounts(accounts, _uuid), do: accounts
 
+  # No global aws_configured?() check here or in fetch_dlq_events_from/3:
+  # aws_config is this account's own, resolved by search_targets/1, and the
+  # globally selected connection may have no keys on a multi-account site.
   defp fetch_sqs_events_from(message_id, queue_url, aws_config) do
     cond do
-      not aws_configured?() ->
-        []
-
       is_nil(queue_url) or queue_url == "" ->
         Logger.warning("SQS queue URL not configured", %{
           setting: "aws_sqs_queue_url",
@@ -581,7 +613,7 @@ defmodule PhoenixKit.Modules.Emails do
   defp account_dlq_url(_account), do: Settings.get_setting("aws_sqs_dlq_url")
 
   defp fetch_dlq_events_from(message_id, dlq_url, aws_config) do
-    if dlq_url && aws_configured?() do
+    if dlq_url do
       try do
         # Poll multiple batches to find the target message (don't delete from DLQ)
         found_events = poll_dlq_for_message(dlq_url, message_id, [], 0, 5, aws_config)
@@ -684,12 +716,10 @@ defmodule PhoenixKit.Modules.Emails do
         # No more messages, stop polling
         found_events
       else
-        # Process this batch
-        {matching_messages, messages_to_delete} =
-          process_sqs_batch(messages, target_message_id)
-
-        # Delete processed messages from queue
-        delete_sqs_messages(queue_url, aws_config, messages_to_delete)
+        # The matches of this batch, each with its queue message. Nothing is
+        # deleted here: a message deleted before its event is processed is
+        # lost when processing fails.
+        matching_messages = process_sqs_batch(messages, target_message_id)
 
         new_found_events = found_events ++ matching_messages
 
@@ -711,15 +741,16 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
-  # Process a batch of SQS messages
+  # The `{event, queue message}` pairs of a batch that carry the target
+  # message's events.
   defp process_sqs_batch(messages, target_message_id) do
-    Enum.reduce(messages, {[], []}, fn message, {matching, to_delete} ->
+    Enum.reduce(messages, [], fn message, matching ->
       case parse_and_check_message_id(message, target_message_id) do
         true ->
           # This message matches our target
           case SQSProcessor.parse_sns_message(message) do
             {:ok, event_data} ->
-              {[event_data | matching], [message | to_delete]}
+              [{event_data, message} | matching]
 
             {:error, reason} ->
               # Never delete a message we could not parse: deleting it here
@@ -730,13 +761,13 @@ defmodule PhoenixKit.Modules.Emails do
                 "Failed to parse matching SQS message; leaving in queue: #{inspect(reason)}"
               )
 
-              {matching, to_delete}
+              matching
           end
 
         false ->
           # This message doesn't match our search, leave it in queue
           # Visibility timeout will expire and normal SQS worker can process it
-          {matching, to_delete}
+          matching
       end
     end)
   end
@@ -1064,6 +1095,13 @@ defmodule PhoenixKit.Modules.Emails do
   @impl PhoenixKit.Module
   def css_sources, do: [:phoenix_kit_emails]
 
+  # Written into the host's crontab by `mix phoenix_kit.install` / `update`, so
+  # the two automatic-deletion switches on the settings page are the thing that
+  # runs: no hand-added cron line between "ticked" and "happens". The worker does
+  # nothing unless the system is on and a switch is ticked (both off by default).
+  @impl PhoenixKit.Module
+  def oban_crons, do: [{"30 3 * * *", PhoenixKit.Modules.Emails.RetentionWorker}]
+
   @impl PhoenixKit.Module
   def route_module, do: PhoenixKit.Modules.Emails.Web.Routes
 
@@ -1342,6 +1380,55 @@ defmodule PhoenixKit.Modules.Emails do
       "email_system"
     )
   end
+
+  @doc """
+  Whether the nightly `RetentionWorker` deletes logs (and their events) older
+  than the retention period — `email_auto_cleanup_enabled`, default **false**.
+
+  Off on every install until an admin ticks it: a retention period on its own
+  deletes nothing, only Run Cleanup Now does.
+  """
+  @spec auto_cleanup_enabled? :: boolean()
+  def auto_cleanup_enabled?, do: Settings.get_boolean_setting("email_auto_cleanup_enabled", false)
+
+  @doc "Sets `email_auto_cleanup_enabled`."
+  def set_auto_cleanup_enabled(enabled) when is_boolean(enabled) do
+    Settings.update_boolean_setting_with_module(
+      "email_auto_cleanup_enabled",
+      enabled,
+      "email_system"
+    )
+  end
+
+  @doc """
+  Whether the nightly `RetentionWorker` removes stored bodies older than the
+  `email_compress_body` days — `email_auto_body_removal_enabled`, default
+  **false**. Independent of `auto_cleanup_enabled?/0`: agreeing to delete old
+  logs is not agreeing to strip younger ones of their bodies.
+  """
+  @spec auto_body_removal_enabled? :: boolean()
+  def auto_body_removal_enabled?,
+    do: Settings.get_boolean_setting("email_auto_body_removal_enabled", false)
+
+  @doc "Sets `email_auto_body_removal_enabled`."
+  def set_auto_body_removal_enabled(enabled) when is_boolean(enabled) do
+    Settings.update_boolean_setting_with_module(
+      "email_auto_body_removal_enabled",
+      enabled,
+      "email_system"
+    )
+  end
+
+  @doc """
+  True when S3 archival is switched on but no bucket is set.
+
+  Run Cleanup Now still deletes in that state (a half-configured archival must
+  not stop a cleanup someone asked for), but the automatic run pauses: deleting
+  unarchived rows every night while the page says "archive to S3" would lose
+  exactly what the operator meant to keep.
+  """
+  @spec archival_missing_bucket? :: boolean()
+  def archival_missing_bucket?, do: s3_archival_enabled?() and get_s3_bucket() == nil
 
   @doc """
   Gets the AWS SES configuration set name.
@@ -2088,6 +2175,24 @@ defmodule PhoenixKit.Modules.Emails do
   end
 
   @doc """
+  Every SNS topic ARN this site is configured with: each SES account's
+  tracking row (`aws_tracking:<uuid>` → `sns_topic_arn`) and the legacy global
+  `aws_sns_topic_arn`. The SNS webhook accepts messages from these topics only.
+  """
+  @spec configured_sns_topic_arns() :: [String.t()]
+  def configured_sns_topic_arns do
+    per_account =
+      @aws_tracking_prefix
+      |> Settings.get_json_settings_by_prefix()
+      |> Enum.map(fn {_key, json} -> is_map(json) && json["sns_topic_arn"] end)
+
+    [get_sns_topic_arn() | per_account]
+    |> Enum.filter(&(is_binary(&1) and String.trim(&1) != ""))
+    |> Enum.map(&String.trim/1)
+    |> Enum.uniq()
+  end
+
+  @doc """
   Deletes one account's stored AWS tracking settings, if any.
 
   ## Examples
@@ -2216,6 +2321,8 @@ defmodule PhoenixKit.Modules.Emails do
       sampling_rate: get_sampling_rate(),
       ses_configuration_set: get_ses_configuration_set(),
       compress_after_days: get_compress_after_days(),
+      auto_cleanup: auto_cleanup_enabled?(),
+      auto_body_removal: auto_body_removal_enabled?(),
       archive_to_s3: s3_archival_enabled?(),
       # AWS SQS Configuration
       sns_topic_arn: get_sns_topic_arn(),
@@ -2643,7 +2750,14 @@ defmodule PhoenixKit.Modules.Emails do
           l.template_name,
           %{
             sent: count(l.uuid),
-            delivered: sum(fragment("CASE WHEN ? = ? THEN 1 ELSE 0 END", l.status, "delivered")),
+            # An opened or clicked mail was delivered too.
+            delivered:
+              sum(
+                fragment(
+                  "CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 ELSE 0 END",
+                  l.status
+                )
+              ),
             opened: sum(fragment("CASE WHEN ? IS NOT NULL THEN 1 ELSE 0 END", l.opened_at)),
             clicked: sum(fragment("CASE WHEN ? IS NOT NULL THEN 1 ELSE 0 END", l.clicked_at))
           }
@@ -2725,7 +2839,7 @@ defmodule PhoenixKit.Modules.Emails do
       iex> PhoenixKit.Modules.Emails.cleanup_old_logs(180)
       {75, nil}   # Deleted 75 records older than 180 days
   """
-  def cleanup_old_logs(days_old \\ nil) do
+  def cleanup_old_logs(days_old \\ nil, opts \\ []) do
     if enabled?() do
       days = days_old || get_retention_days()
       # While archival is RUNNABLE, a row it has not shipped yet is not
@@ -2739,7 +2853,7 @@ defmodule PhoenixKit.Modules.Emails do
       # bound while the settings page reports a retention period it is no
       # longer enforcing. A half-configured feature must not disable a working
       # one.
-      Log.cleanup_old_logs(days, require_archived: archival_runnable?())
+      Log.cleanup_old_logs(days, Keyword.put(opts, :require_archived, archival_runnable?()))
     else
       {0, nil}
     end
@@ -2773,20 +2887,23 @@ defmodule PhoenixKit.Modules.Emails do
   end
 
   @doc """
-  Compresses body_full field for old emails to save storage.
+  Removes the stored full body of emails older than N days (default: the
+  `email_compress_body` setting). Not compression: `body_full` is cleared for
+  good and `body_preview` kept; failed, rejected, bounced and complaint logs
+  keep theirs. See `PhoenixKit.Modules.Emails.Log.compress_old_bodies/1`.
 
   ## Examples
 
       iex> PhoenixKit.Modules.Emails.compress_old_bodies()
-      {25, nil}  # Compressed 25 records
+      {25, nil}  # 25 stored bodies removed
 
       iex> PhoenixKit.Modules.Emails.compress_old_bodies(60)
-      {40, nil}  # Compressed 40 records older than 60 days
+      {40, nil}  # 40 removed from emails older than 60 days
   """
-  def compress_old_bodies(days_old \\ nil) do
+  def compress_old_bodies(days_old \\ nil, opts \\ []) do
     if enabled?() do
       days = days_old || get_compress_after_days()
-      Log.compress_old_bodies(days)
+      Log.compress_old_bodies(days, opts)
     else
       {0, nil}
     end
@@ -2842,9 +2959,28 @@ defmodule PhoenixKit.Modules.Emails do
       get_in(webhook_data, ["mail", "commonHeaders", "messageId"])
   end
 
-  # Process a specific event for an email log
+  # Process a specific event for an email log.
+  #
+  # One transaction: the webhook answers a database error with a 503 so that SNS
+  # delivers the notice again. Were the event row kept when the log update after
+  # it failed, that retry would read as a replay — the log never updated, and a
+  # hard bounce or complaint never blocklisted (`SQSProcessor.with_blocklisting/2`).
   defp process_event_for_log(email_log, webhook_data) do
+    {:ok, result} =
+      repo().transaction(fn -> record_event_for_log(email_log, webhook_data) end)
+
+    result
+  end
+
+  defp record_event_for_log(email_log, webhook_data) do
     case Event.create_from_ses_webhook(email_log, webhook_data) do
+      {:ok, :duplicate_event} = duplicate ->
+        # One row per (log, type): a hard bounce after a soft one of the same
+        # message is not stored, but the log must still read hard-bounced, as
+        # it does on the SQS path (which updates the log before the event).
+        maybe_upgrade_to_hard_bounce(email_log, webhook_data)
+        duplicate
+
       {:ok, event} ->
         # Update email log status based on event
         update_log_status_from_event(email_log, event)
@@ -2855,36 +2991,121 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
-  # Update email log status based on event type
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "delivery"
-       }) do
-    Log.mark_as_delivered(email_log)
+  # Only from a bounce status: a log already at complaint (or any other
+  # status) keeps it.
+  defp maybe_upgrade_to_hard_bounce(
+         %Log{status: status} = email_log,
+         %{"bounce" => %{"bounceType" => "Permanent"}}
+       )
+       when status in ["soft_bounced", "bounced"] do
+    changes = %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()}
+    Log.update_log(email_log, Log.bounce_changes(email_log, changes))
+    :ok
   end
 
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "bounce",
-         bounce_type: bounce_type
-       }) do
-    Log.mark_as_bounced(email_log, bounce_type)
+  defp maybe_upgrade_to_hard_bounce(_email_log, _webhook_data), do: :ok
+
+  # Update email log status based on event type. The event row is already
+  # stored (`Event.create_from_ses_webhook/2`), so these change the log only,
+  # by the rules of the SQS path (`SQSProcessor`): going through
+  # `Log.mark_as_opened/2` or `mark_as_clicked/3` here stored every open and
+  # click a second time, at the time of processing.
+  defp update_log_status_from_event(email_log, %Event{event_type: "delivery"} = event) do
+    Log.mark_as_delivered(email_log, event.occurred_at)
   end
 
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "open"
-       }) do
-    Log.mark_as_opened(email_log)
+  # The log only (Log.mark_as_bounced/3 also inserted a second bounce event
+  # row and set the status whatever it was). A complaint or a hard bounce is
+  # not taken back by a later soft or untyped bounce; the first bounce's time
+  # is kept.
+  defp update_log_status_from_event(email_log, %Event{event_type: "bounce"} = event) do
+    status =
+      case event.bounce_type do
+        "hard" -> "hard_bounced"
+        "soft" -> "soft_bounced"
+        _ -> "bounced"
+      end
+
+    Log.update_log(
+      email_log,
+      Log.bounce_changes(email_log, %{status: status, bounced_at: event.occurred_at})
+    )
   end
 
-  defp update_log_status_from_event(email_log, %PhoenixKit.Modules.Emails.Event{
-         event_type: "click",
-         link_url: url
-       }) do
-    Log.mark_as_clicked(email_log, url)
+  # Opened only from a status that precedes it; the first open's time is kept
+  # either way.
+  defp update_log_status_from_event(email_log, %Event{event_type: "open"} = event) do
+    changes = if email_log.status in ["sent", "delivered"], do: %{status: "opened"}, else: %{}
+    Log.update_log(email_log, put_first(changes, :opened_at, email_log.opened_at, event))
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "click"} = event) do
+    changes =
+      if email_log.status in ["sent", "delivered", "opened"],
+        do: %{status: "clicked"},
+        else: %{}
+
+    Log.update_log(email_log, put_first(changes, :clicked_at, email_log.clicked_at, event))
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "complaint"} = event) do
+    Log.update_log(email_log, %{
+      status: "complaint",
+      complained_at: event.occurred_at,
+      error_message: "Spam complaint: #{event.complaint_type || "unknown"}"
+    })
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "reject"} = event) do
+    reason = webhook_field(event, "reject", "reason") || "unknown"
+
+    Log.update_log(email_log, %{
+      status: "rejected",
+      rejected_at: event.occurred_at,
+      error_message: "Email rejected by SES: #{reason}"
+    })
+  end
+
+  defp update_log_status_from_event(email_log, %Event{event_type: "rendering_failure"} = event) do
+    error = webhook_field(event, "failure", "errorMessage") || "unknown error"
+
+    message =
+      case webhook_field(event, "failure", "templateName") do
+        nil -> "Template rendering failed: #{error}"
+        template -> "Template rendering failed: #{error} (template: #{template})"
+      end
+
+    Log.update_log(email_log, %{
+      status: "failed",
+      failed_at: event.occurred_at,
+      error_message: message
+    })
+  end
+
+  # A delay says nothing new about a mail that has since arrived or bounced.
+  defp update_log_status_from_event(email_log, %Event{event_type: "delivery_delay"} = event) do
+    if email_log.status in ["queued", "sent", "delayed"] do
+      Log.update_log(email_log, %{status: "delayed", delayed_at: event.occurred_at})
+    else
+      Log.update_log(email_log, %{delayed_at: event.occurred_at})
+    end
   end
 
   defp update_log_status_from_event(_email_log, _event) do
     # No status update needed for other event types
     :ok
+  end
+
+  defp put_first(changes, field, nil, %Event{occurred_at: at}), do: Map.put(changes, field, at)
+  defp put_first(changes, _field, _already_set, _event), do: changes
+
+  # A string field of one section of the stored webhook document; nil when the
+  # section is not a map or the field is not a string.
+  defp webhook_field(%Event{event_data: data}, section, key) do
+    case data do
+      %{^section => %{^key => value}} when is_binary(value) -> value
+      _ -> nil
+    end
   end
 
   # Get compression setting
@@ -3259,9 +3480,13 @@ defmodule PhoenixKit.Modules.Emails do
     # Mirrors PhoenixKit.Mailer's own (private) default_send_integration_uuid/0,
     # including its `connected?/1` gate — the same mirror
     # `PhoenixKit.Modules.Emails.Status` already keeps for the status card.
-    if Integrations.connected?(uuid) do
+    # `owner: :system`: a personal connection stored as the default is not what
+    # the site's mail should go through. Core's mailer scopes its own check the
+    # same way from the release after 3.13 (3.13 still sends through any
+    # owner's connection, so there the two differ for such a default).
+    if Integrations.connected?(uuid, owner: :system) do
       provider =
-        case Integrations.get_integration_by_uuid(uuid) do
+        case Integrations.get_integration_by_uuid(uuid, :system) do
           {:ok, %{provider: provider}} when is_binary(provider) and provider != "" -> provider
           _ -> nil
         end
@@ -3349,10 +3574,12 @@ defmodule PhoenixKit.Modules.Emails do
   end
 
   # Validate SQS queue URL format
-  defp valid_queue_url?(queue_url) when is_binary(queue_url) do
-    # Expected format: https://sqs.{region}.amazonaws.com/{account_id}/{queue_name}
+  @doc false
+  def valid_queue_url?(queue_url) when is_binary(queue_url) do
+    # Expected format: https://sqs.{region}.amazonaws.com/{account_id}/{queue_name},
+    # `.amazonaws.com.cn` in the China partition (as the poller reads it).
     case Regex.run(
-           ~r|^https://sqs\.([a-z0-9-]+)\.amazonaws\.com/(\d+)/([a-zA-Z0-9_-]+)$|,
+           ~r|^https://sqs\.([a-z0-9-]+)\.amazonaws\.com(?:\.cn)?/(\d+)/([a-zA-Z0-9_-]+)$|,
            queue_url
          ) do
       [_full, _region, _account_id, _queue_name] -> true
@@ -3360,5 +3587,5 @@ defmodule PhoenixKit.Modules.Emails do
     end
   end
 
-  defp valid_queue_url?(_), do: false
+  def valid_queue_url?(_), do: false
 end

@@ -1,0 +1,386 @@
+defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
+  @moduledoc """
+  The SNS webhook against a request shaped like the ones SNS really sends: the
+  JSON document as the body with `Content-Type: text/plain; charset=UTF-8`,
+  through a stock Phoenix endpoint's `Plug.Parsers` (which parses only
+  urlencoded, multipart and JSON, and passes everything else on unread), with a
+  real RSA signature over the SNS string-to-sign.
+
+  Before: `params` held no "Type"/"Timestamp", so every request was a 400; with
+  a body that did get through, the certificate's public key was read from the
+  wrong tuple positions, so every signature check failed; and a message from
+  any topic in any AWS account was confirmed and processed.
+  """
+  use PhoenixKitEmails.DataCase, async: false
+
+  import ExUnit.CaptureLog
+
+  require Logger
+
+  alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.RateLimiter
+  alias PhoenixKit.Modules.Emails.Web.WebhookController
+  alias PhoenixKit.Settings
+  alias PhoenixKitEmails.Test.Repo
+
+  @topic "arn:aws:sns:eu-north-1:123456789012:site-email-events"
+  @foreign_topic "arn:aws:sns:eu-north-1:999999999999:someone-elses-topic"
+  @cert_url "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-test.pem"
+
+  setup do
+    Settings.update_boolean_setting("webhook_check_aws_ip", false)
+    Settings.update_boolean_setting("webhook_rate_limit_enabled", false)
+    Settings.update_boolean_setting("webhook_verify_sns_signature", true)
+
+    # A self-signed certificate stands in for SNS's; the controller caches the
+    # PEM it fetched under this key, so no request leaves the test.
+    %{cert: der, key: key} =
+      :public_key.pkix_test_root_cert(~c"SNS test", [{:key, {:rsa, 2048, 65_537}}])
+
+    pem = :public_key.pem_encode([{:Certificate, der, :not_encrypted}])
+    :persistent_term.put({:sns_cert_cache, @cert_url}, pem)
+    on_exit(fn -> :persistent_term.erase({:sns_cert_cache, @cert_url}) end)
+
+    %{key: key}
+  end
+
+  # The fields and order SNS signs for a Notification (signature version 2).
+  defp notification(key, topic, opts \\ []) do
+    message = %{
+      "Type" => "Notification",
+      "MessageId" => Ecto.UUID.generate(),
+      "TopicArn" => topic,
+      "Message" =>
+        Keyword.get_lazy(opts, :message, fn ->
+          JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-msg-1"}})
+        end),
+      "Timestamp" =>
+        DateTime.utc_now()
+        |> DateTime.add(-Keyword.get(opts, :age, 0), :second)
+        |> DateTime.to_iso8601(),
+      "SignatureVersion" => "2",
+      "SigningCertURL" => Keyword.get(opts, :cert_url, @cert_url)
+    }
+
+    signing_string =
+      ["Message", "MessageId", "Timestamp", "TopicArn", "Type"]
+      |> Enum.map_join("", fn field -> "#{field}\n#{message[field]}\n" end)
+
+    signature = :public_key.sign(signing_string, :sha256, key) |> Base.encode64()
+    Map.put(message, "Signature", signature)
+  end
+
+  # What a stock endpoint does before the router: Plug.Parsers with phx.new's
+  # options, then the controller action.
+  defp post_like_sns(body) do
+    parsers =
+      Plug.Parsers.init(
+        parsers: [:urlencoded, :multipart, :json],
+        pass: ["*/*"],
+        json_decoder: Phoenix.json_library()
+      )
+
+    Plug.Test.conn(:post, "/phoenix_kit/webhooks/ses", body)
+    |> Plug.Conn.put_req_header("content-type", "text/plain; charset=UTF-8")
+    |> Plug.Conn.put_req_header("x-amz-sns-message-type", "Notification")
+    |> Plug.Parsers.call(parsers)
+    |> WebhookController.handle(%{})
+  end
+
+  test "a signed notification from the site's topic is accepted", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    conn = post_like_sns(JSON.encode!(notification(key, @topic)))
+
+    assert conn.status == 200
+    assert conn.resp_body == "OK"
+  end
+
+  describe "the age window" do
+    # SNS keeps the publish Timestamp across its delivery retries (about an
+    # hour by default), so a 5-minute window refused every retry after a
+    # short outage, and the notice was lost.
+    test "a verified notice 20 minutes old is accepted", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 20 * 60))).status == 200
+    end
+
+    test "a verified notice older than an hour and five minutes is refused", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 70 * 60))).status == 400
+    end
+
+    test "a verified notice from more than five minutes in the future is refused", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: -6 * 60))).status == 400
+    end
+
+    test "with signature checking off a notice 6 minutes old is still refused", %{key: key} do
+      Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 6 * 60))).status == 400
+      assert post_like_sns(JSON.encode!(notification(key, @topic, age: 60))).status == 200
+    end
+  end
+
+  test "a database error while recording the event is a 503, so SNS retries", %{key: key} do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, _} =
+      Log.create_log(%{
+        message_id: "ses-db-down",
+        aws_message_id: "ses-db-down",
+        to: "someone@example.com",
+        from: "sender@example.com",
+        provider: "aws_ses",
+        status: "sent"
+      })
+
+    # Inside the test's sandbox transaction, so it is undone at the end: the
+    # event insert now fails with an undefined-table error.
+    Repo.query!("ALTER TABLE phoenix_kit_email_events RENAME TO phoenix_kit_email_events_gone")
+
+    message =
+      JSON.encode!(%{"eventType" => "Delivery", "mail" => %{"messageId" => "ses-db-down"}})
+
+    capture_log(fn ->
+      conn = post_like_sns(JSON.encode!(notification(key, @topic, message: message)))
+      assert conn.status == 503
+    end)
+  end
+
+  test "a topic configured on an SES account's tracking row is accepted", %{key: key} do
+    {:ok, _} = Emails.set_aws_tracking(Ecto.UUID.generate(), %{"sns_topic_arn" => @topic})
+
+    assert post_like_sns(JSON.encode!(notification(key, @topic))).status == 200
+  end
+
+  test "a correctly signed message from another topic is refused", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    assert post_like_sns(JSON.encode!(notification(key, @foreign_topic))).status == 403
+  end
+
+  test "an UnsubscribeConfirmation from another topic is refused too", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    # Its string-to-sign has other fields; with the check off, the topic is
+    # the only thing that can refuse it.
+    Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+
+    message =
+      notification(key, @foreign_topic)
+      |> Map.put("Type", "UnsubscribeConfirmation")
+
+    conn = post_like_sns(JSON.encode!(message))
+    assert conn.status == 403
+    refute conn.resp_body == "Invalid Signature"
+  end
+
+  test "with no topic configured anywhere nothing is accepted", %{key: key} do
+    assert post_like_sns(JSON.encode!(notification(key, @topic))).status == 403
+  end
+
+  test "a tampered message fails the signature check", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    tampered = notification(key, @topic) |> Map.put("Message", ~s({"eventType":"Complaint"}))
+
+    conn = post_like_sns(JSON.encode!(tampered))
+    assert conn.status == 403
+    assert conn.resp_body == "Invalid Signature"
+  end
+
+  # A certificate URL the controller would accept only from its cache: the
+  # test PEM is put there, so a pass means the URL itself was accepted.
+  defp cache_cert_at(url) do
+    pem = :persistent_term.get({:sns_cert_cache, @cert_url})
+    :persistent_term.put({:sns_cert_cache, url}, pem)
+    on_exit(fn -> :persistent_term.erase({:sns_cert_cache, url}) end)
+  end
+
+  test "a message from another topic is refused before any certificate is fetched", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    uncached = "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-uncached.pem"
+
+    conn = post_like_sns(JSON.encode!(notification(key, @foreign_topic, cert_url: uncached)))
+
+    # "Forbidden" is the topic check's answer; the signature check (which
+    # would have gone to fetch the certificate) answers "Invalid Signature".
+    assert conn.status == 403
+    assert conn.resp_body == "Forbidden"
+    assert :persistent_term.get({:sns_cert_cache, uncached}, nil) == nil
+  end
+
+  test "a non-string Message is an invalid signature, not a crash", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    message = notification(key, @topic) |> Map.put("Message", %{"eventType" => "Complaint"})
+
+    conn = post_like_sns(JSON.encode!(message))
+    assert conn.status == 403
+    assert conn.resp_body == "Invalid Signature"
+  end
+
+  describe "the signing certificate URL" do
+    test "a China-partition SNS host is accepted", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+      url = "https://sns.cn-north-1.amazonaws.com.cn/SimpleNotificationService-test.pem"
+      cache_cert_at(url)
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, cert_url: url))).status == 200
+    end
+
+    test "a query string, a fragment, dot segments, a port or userinfo is refused", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      for url <- [
+            @cert_url <> "?n=1",
+            @cert_url <> "#x",
+            "https://sns.eu-north-1.amazonaws.com/SimpleNotificationService-1/../SimpleNotificationService-test.pem",
+            "https://sns.eu-north-1.amazonaws.com:8443/SimpleNotificationService-test.pem",
+            "https://u:p@sns.eu-north-1.amazonaws.com/SimpleNotificationService-test.pem"
+          ] do
+        cache_cert_at(url)
+        conn = post_like_sns(JSON.encode!(notification(key, @topic, cert_url: url)))
+        assert conn.status == 403, url
+        assert conn.resp_body == "Invalid Signature", url
+      end
+    end
+  end
+
+  describe "a refusal after the body was read" do
+    # The answer has to go out on the conn `read_body/2` returned: on the one
+    # from before it, the adapter still holds the body as unread (Bandit then
+    # reads it again before the connection's next request).
+    defp unread_body(%Plug.Conn{adapter: {Plug.Adapters.Test.Conn, state}}), do: state.req_body
+
+    test "a foreign topic is answered on the conn that read the body", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      conn = post_like_sns(JSON.encode!(notification(key, @foreign_topic)))
+
+      assert conn.status == 403
+      assert unread_body(conn) == ""
+    end
+
+    test "so is a body over the payload limit, with a 413", %{key: key} do
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+      # No content-length header (a chunked post), so only the read finds out.
+      body = JSON.encode!(notification(key, @topic, message: String.duplicate("x", 60_000)))
+
+      conn = post_like_sns(body)
+
+      assert conn.status == 413
+      assert byte_size(unread_body(conn)) < byte_size(body)
+    end
+  end
+
+  test "the certificate and the SubscribeURL are fetched with the peer verified" do
+    options = WebhookController.http_options()
+
+    assert options[:autoredirect] == false
+    assert options[:ssl][:verify] == :verify_peer
+    assert is_list(options[:ssl][:cacerts]) and options[:ssl][:cacerts] != []
+  end
+
+  test "a SubscriptionConfirmation without a string SubscribeURL is a 400, not a crash" do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+
+    message = %{
+      "Type" => "SubscriptionConfirmation",
+      "TopicArn" => @topic,
+      "SubscribeURL" => 42,
+      "Timestamp" => DateTime.utc_now() |> DateTime.to_iso8601()
+    }
+
+    assert post_like_sns(JSON.encode!(message)).status == 400
+  end
+
+  describe "a notice for a message already holding an event of its type" do
+    setup do
+      {:ok, _} = Emails.enable_system()
+      {:ok, _} = Emails.set_ses_events(true)
+      {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+      message_id = "ses-dup-#{System.unique_integer([:positive])}"
+
+      {:ok, log} =
+        Log.create_log(%{
+          message_id: message_id,
+          aws_message_id: message_id,
+          to: "dup@example.com",
+          from: "sender@example.com",
+          provider: "aws_ses",
+          status: "sent"
+        })
+
+      %{message_id: message_id, log: log}
+    end
+
+    test "a redelivered notice is answered 200, not a crash", %{key: key, message_id: id} do
+      # The crash was in the arguments of a `Logger.info`, which are not
+      # evaluated below that level: log at :info, as production does.
+      level = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: level) end)
+
+      body = bounce_message(id, "Transient", "fb-1")
+
+      capture_log(fn ->
+        assert post_like_sns(JSON.encode!(notification(key, @topic, message: body))).status == 200
+        assert post_like_sns(JSON.encode!(notification(key, @topic, message: body))).status == 200
+      end)
+    end
+
+    test "a duplicate hard bounce does not move a complaint log", %{
+      key: key,
+      message_id: id,
+      log: log
+    } do
+      soft = bounce_message(id, "Transient", "fb-soft")
+      hard = bounce_message(id, "Permanent", "fb-hard")
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: soft))).status == 200
+      {:ok, _} = Log.update_log(Log.get_log(log.uuid), %{status: "complaint"})
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: hard))).status == 200
+
+      assert %Log{status: "complaint"} = Log.get_log(log.uuid)
+    end
+
+    test "a hard bounce after a soft one leaves the log hard-bounced",
+         %{key: key, message_id: id, log: log} do
+      soft = bounce_message(id, "Transient", "fb-soft")
+      hard = bounce_message(id, "Permanent", "fb-hard")
+
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: soft))).status == 200
+      refute RateLimiter.is_blocked?("dup@example.com")
+      assert post_like_sns(JSON.encode!(notification(key, @topic, message: hard))).status == 200
+
+      assert %Log{status: "hard_bounced"} = Log.get_log(log.uuid)
+      # The stored soft notice is the webhook's envelope (the notice under
+      # "bounce"): read as it is, the hard one would pass for its replay.
+      assert RateLimiter.is_blocked?("dup@example.com")
+    end
+  end
+
+  defp bounce_message(message_id, bounce_type, feedback_id) do
+    JSON.encode!(%{
+      "eventType" => "Bounce",
+      "mail" => %{"messageId" => message_id, "destination" => ["dup@example.com"]},
+      "bounce" => %{
+        "bounceType" => bounce_type,
+        "bounceSubType" => "General",
+        "feedbackId" => feedback_id,
+        "bouncedRecipients" => [%{"emailAddress" => "dup@example.com"}],
+        "timestamp" => DateTime.utc_now() |> DateTime.to_iso8601()
+      }
+    })
+  end
+end

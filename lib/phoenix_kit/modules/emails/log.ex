@@ -174,7 +174,21 @@ defmodule PhoenixKit.Modules.Emails.Log do
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @template_sources ~w(db file module)
 
+  # Statuses whose stored body is kept by compress_old_bodies/1 (same list as
+  # the Archiver's preserve_errors).
+  @error_statuses ["bounced", "hard_bounced", "soft_bounced", "failed", "rejected", "complaint"]
+
+  # Every status a bounce leaves on a log.
+  @bounced_statuses ["bounced", "hard_bounced", "soft_bounced"]
+
+  # The statuses a delivery notice moves on from.
+  @pre_delivery_statuses ["queued", "sent", "delayed"]
+
   @primary_key {:uuid, UUIDv7, autogenerate: true}
+
+  @doc "Every status a bounce leaves on a log."
+  @spec bounced_statuses() :: [String.t()]
+  def bounced_statuses, do: @bounced_statuses
 
   @type t :: %__MODULE__{}
 
@@ -371,6 +385,43 @@ defmodule PhoenixKit.Modules.Emails.Log do
     |> apply_pagination(filters)
     |> apply_ordering(filters)
     |> preload(^preloads)
+    |> repo().all()
+  end
+
+  # The columns the logs export writes. The stored body and headers are left
+  # out: they are the bulk of a row, and the details page shows them.
+  @export_fields [
+    :uuid,
+    :message_id,
+    :to,
+    :from,
+    :subject,
+    :status,
+    :message_tags,
+    :provider,
+    :sent_at,
+    :delivered_at,
+    :opened_at,
+    :clicked_at,
+    :bounced_at,
+    :campaign_id,
+    :template_name,
+    :size_bytes,
+    :retry_count,
+    :error_message
+  ]
+
+  @doc """
+  Lists logs for an export: the same filters, paging and ordering as
+  `list_logs/1`, but each row is a map of the exported columns only (no
+  `body_full`, `headers` or other bulky fields).
+  """
+  def list_logs_for_export(filters \\ %{}) do
+    base_query()
+    |> apply_filters(filters)
+    |> apply_pagination(filters)
+    |> apply_ordering(filters)
+    |> select([log: l], map(l, ^@export_fields))
     |> repo().all()
   end
 
@@ -610,13 +661,52 @@ defmodule PhoenixKit.Modules.Emails.Log do
       {:ok, %PhoenixKit.Modules.Emails.Log{}}
   """
   def mark_as_delivered(%__MODULE__{} = email_log, delivered_at \\ nil) do
-    delivered_at = delivered_at || UtilsDate.utc_now()
-
-    update_log(email_log, %{
-      status: "delivered",
-      delivered_at: delivered_at
-    })
+    update_log(email_log, delivery_changes(email_log, delivered_at || UtilsDate.utc_now()))
   end
+
+  @doc """
+  The changes a delivery notice makes to a log.
+
+  A log moves to "delivered" only from a status that precedes delivery
+  (#{Enum.join(@pre_delivery_statuses, ", ")}). A notice that arrives late or
+  again (an SQS redelivery, Brevo's re-read of yesterday's events) finds the
+  log already at opened, clicked, complaint or a bounce, and must not take it
+  back to "delivered": it then only fills `delivered_at` when that is empty.
+  """
+  @spec delivery_changes(t(), DateTime.t()) :: map()
+  def delivery_changes(%__MODULE__{status: status}, delivered_at)
+      when status in @pre_delivery_statuses do
+    %{status: "delivered", delivered_at: delivered_at}
+  end
+
+  def delivery_changes(%__MODULE__{delivered_at: nil}, delivered_at),
+    do: %{delivered_at: delivered_at}
+
+  def delivery_changes(%__MODULE__{}, _delivered_at), do: %{}
+
+  @doc """
+  The changes a bounce notice may make to a log, from the changes it would
+  make (`:status`, `:bounced_at`, optionally `:error_message`). Shared by the
+  SQS and SNS webhook paths.
+
+  - A log at `complaint` or `hard_bounced` keeps its status (and error
+    message): a later soft or untyped bounce does not take it back.
+  - An untyped `bounced` does not replace `soft_bounced`.
+  - The first bounce's `bounced_at` is kept.
+  """
+  @spec bounce_changes(t(), map()) :: map()
+  def bounce_changes(%__MODULE__{} = log, %{} = changes) do
+    changes =
+      if keep_bounce_status?(log.status, Map.get(changes, :status)),
+        do: Map.drop(changes, [:status, :error_message]),
+        else: changes
+
+    if is_nil(log.bounced_at), do: changes, else: Map.delete(changes, :bounced_at)
+  end
+
+  defp keep_bounce_status?(current, _new) when current in ["complaint", "hard_bounced"], do: true
+  defp keep_bounce_status?("soft_bounced", "bounced"), do: true
+  defp keep_bounce_status?(_current, _new), do: false
 
   @doc """
   Marks an email as bounced with type and reason.
@@ -870,7 +960,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
           count(
             fragment("CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 END", l.status)
           ),
-        bounced: count(fragment("CASE WHEN ? = 'bounced' THEN 1 END", l.status)),
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
+          ),
         complained: count(fragment("CASE WHEN ? = 'complaint' THEN 1 END", l.status)),
         opened: count(fragment("CASE WHEN ? IN ('opened', 'clicked') THEN 1 END", l.status)),
         clicked: count(fragment("CASE WHEN ? = 'clicked' THEN 1 END", l.status)),
@@ -903,7 +999,10 @@ defmodule PhoenixKit.Modules.Emails.Log do
       repo().aggregate(from(l in base_query, where: l.status in ["opened", "clicked"]), :count)
 
     clicked = repo().aggregate(from(l in base_query, where: l.status == "clicked"), :count)
-    bounced = repo().aggregate(from(l in base_query, where: l.status == "bounced"), :count)
+    # The SES and Brevo paths record "hard_bounced" / "soft_bounced", never a
+    # bare "bounced"; counting only that one read every bounce rate as 0%.
+    bounced =
+      repo().aggregate(from(l in base_query, where: l.status in @bounced_statuses), :count)
 
     %{
       total_sent: total,
@@ -974,7 +1073,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
         end),
       bounced:
         Enum.map(daily_stats, fn stat ->
-          stat.total_sent - stat.delivered
+          stat.bounced
         end),
       total_sent:
         Enum.map(daily_stats, fn stat ->
@@ -1004,7 +1103,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
           count(
             fragment("CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 END", l.status)
           ),
-        bounced: count(fragment("CASE WHEN ? = 'bounced' THEN 1 END", l.status)),
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
+          ),
         failed: count(fragment("CASE WHEN ? = 'failed' THEN 1 END", l.status))
       }
     )
@@ -1023,7 +1128,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
   ## --- System Maintenance Functions ---
 
   @doc """
-  Removes emails older than specified number of days.
+  Removes emails older than specified number of days (their events go with them:
+  the foreign key cascades).
+
+  Deletes in batches of `:batch_size` rows (default 2,000), so a backlog is not
+  one statement that holds its locks, and its statement timeout, for the whole
+  table. `:max_batches` bounds one call (default: no bound); the nightly
+  `RetentionWorker` sets it and leaves the rest for the next night.
 
   ## Examples
 
@@ -1035,9 +1146,14 @@ defmodule PhoenixKit.Modules.Emails.Log do
   def cleanup_old_logs(days_old, opts) when is_integer(days_old) and days_old > 0 do
     cutoff_date = UtilsDate.utc_now() |> DateTime.add(-days_old, :day)
 
-    from(l in __MODULE__, where: l.sent_at < ^cutoff_date)
-    |> maybe_require_archived(Keyword.get(opts, :require_archived, false))
-    |> repo().delete_all()
+    candidates =
+      from(l in __MODULE__, where: l.sent_at < ^cutoff_date)
+      |> maybe_require_archived(Keyword.get(opts, :require_archived, false))
+
+    in_batches(opts, fn batch_size ->
+      batch = from(l in candidates, select: l.uuid, limit: ^batch_size)
+      repo().delete_all(from(l in __MODULE__, where: l.uuid in subquery(batch)))
+    end)
   end
 
   # The retention setting is clamped to >= 1 by `Emails.set_retention_days/1`,
@@ -1061,22 +1177,63 @@ defmodule PhoenixKit.Modules.Emails.Log do
   defp maybe_require_archived(query, true), do: where(query, [l], not is_nil(l.archived_at))
 
   @doc """
-  Compresses body_full field for logs older than specified days.
-  Sets body_full to nil to save storage space while keeping body_preview.
+  Removes the stored full body (`body_full`) of logs older than `days_old` days.
+
+  Despite the name this is not compression: `body_full` is set to `nil` for
+  good; `body_preview` is kept. Logs whose status is an error (failed,
+  rejected, bounced, complaint) keep their body, since those are the ones an
+  operator opens to find out what went wrong.
 
   ## Examples
 
       iex> PhoenixKit.Modules.Emails.Log.compress_old_bodies(30)
-      {12, nil}  # Compressed 12 records
+      {12, nil}  # 12 stored bodies removed
   """
-  def compress_old_bodies(days_old \\ 30) when is_integer(days_old) and days_old > 0 do
+  def compress_old_bodies(days_old \\ 30, opts \\ [])
+      when is_integer(days_old) and days_old > 0 do
     cutoff_date = UtilsDate.utc_now() |> DateTime.add(-days_old, :day)
 
-    from(l in __MODULE__,
-      where: l.sent_at < ^cutoff_date and not is_nil(l.body_full),
-      update: [set: [body_full: nil]]
-    )
-    |> repo().update_all([])
+    candidates =
+      from(l in __MODULE__,
+        where: l.sent_at < ^cutoff_date and not is_nil(l.body_full),
+        where: l.status not in @error_statuses
+      )
+
+    # Batched like cleanup_old_logs/2; the same options.
+    in_batches(opts, fn batch_size ->
+      batch = from(l in candidates, select: l.uuid, limit: ^batch_size)
+
+      repo().update_all(
+        from(l in __MODULE__, where: l.uuid in subquery(batch)),
+        set: [body_full: nil]
+      )
+    end)
+  end
+
+  @default_batch_size 2_000
+
+  # Runs `step` (which handles at most `batch_size` rows and returns
+  # `{count, _}`) until a batch comes back short or `:max_batches` is reached.
+  # Each step selects afresh, so rows handled by the previous one never
+  # match again. Returns `{total, nil}`, the shape `delete_all` / `update_all`
+  # return.
+  defp in_batches(opts, step) do
+    batch_size = Keyword.get(opts, :batch_size, @default_batch_size)
+    max_batches = Keyword.get(opts, :max_batches, :infinity)
+    {in_batches(step, batch_size, max_batches, 0), nil}
+  end
+
+  defp in_batches(_step, _batch_size, 0, total), do: total
+
+  defp in_batches(step, batch_size, batches_left, total) do
+    {count, _} = step.(batch_size)
+    total = total + count
+
+    cond do
+      count < batch_size -> total
+      batches_left == :infinity -> in_batches(step, batch_size, :infinity, total)
+      true -> in_batches(step, batch_size, batches_left - 1, total)
+    end
   end
 
   @doc """
@@ -1195,6 +1352,11 @@ defmodule PhoenixKit.Modules.Emails.Log do
 
       {:to_date, to_date}, query ->
         where(query, [log: l], l.sent_at <= ^to_date)
+
+      # When a send failed: `failed_at`, or `inserted_at` for a failed row
+      # without one.
+      {:failed_since, %DateTime{} = since}, query ->
+        where(query, [log: l], coalesce(l.failed_at, l.inserted_at) >= ^since)
 
       {:recipient, email}, query when is_binary(email) ->
         where(query, [log: l], ilike(l.to, ^"%#{email}%"))
@@ -1321,6 +1483,13 @@ defmodule PhoenixKit.Modules.Emails.Log do
         delivered:
           count(
             fragment("CASE WHEN ? IN ('delivered', 'opened', 'clicked') THEN 1 END", l.status)
+          ),
+        bounced:
+          count(
+            fragment(
+              "CASE WHEN ? IN ('bounced', 'hard_bounced', 'soft_bounced') THEN 1 END",
+              l.status
+            )
           ),
         opened: count(fragment("CASE WHEN ? IN ('opened', 'clicked') THEN 1 END", l.status)),
         clicked: count(fragment("CASE WHEN ? = 'clicked' THEN 1 END", l.status))
