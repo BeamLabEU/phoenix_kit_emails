@@ -47,6 +47,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
   alias PhoenixKit.Modules.Emails.Paths
   alias PhoenixKit.Modules.Emails.TableColumns
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Utils.Routes
 
@@ -452,7 +453,9 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
          |> assign(:test_email_sending, false)
          |> put_flash(
            :error,
-           gettext("Failed to send test email: %{reason}", reason: inspect(reason))
+           gettext("Failed to send test email: %{reason}",
+             reason: SendErrorMessage.message(reason)
+           )
          )}
     end
   rescue
@@ -470,7 +473,9 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
        |> assign(:test_email_sending, false)
        |> put_flash(
          :error,
-         gettext("Error sending test email: %{message}", message: Exception.message(error))
+         gettext("Error sending test email: %{message}",
+           message: SendErrorMessage.message(error)
+         )
        )}
   end
 
