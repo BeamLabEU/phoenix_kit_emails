@@ -144,6 +144,49 @@ defmodule PhoenixKit.Modules.Emails.EventReplayTest do
     end
   end
 
+  # Only one event row is kept per log and type, so a hard bounce after a soft
+  # one leaves the soft one's row: the hard notice has to be known by itself.
+  describe "a hard bounce after a soft one, seen again" do
+    for path <- [:sqs, :webhook] do
+      test "does not put back an address an admin unblocked (#{path})" do
+        process =
+          case unquote(path) do
+            :sqs -> &SQSProcessor.process_email_event/1
+            :webhook -> &Emails.process_webhook_event/1
+          end
+
+        id = message_id()
+        log = log_with(id)
+
+        soft =
+          event("Bounce", id, "bounce", %{
+            "bounceType" => "Transient",
+            "bouncedRecipients" => [%{"emailAddress" => "someone@example.com"}],
+            "timestamp" => "2026-07-12T09:00:00.000Z"
+          })
+
+        assert {:ok, _} = process.(soft)
+        refute RateLimiter.is_blocked?("someone@example.com")
+
+        assert {:ok, _} = process.(bounce(id))
+        assert RateLimiter.is_blocked?("someone@example.com")
+
+        RateLimiter.remove_from_blocklist("someone@example.com")
+        assert {:ok, _} = process.(bounce(id))
+        refute RateLimiter.is_blocked?("someone@example.com")
+
+        # The soft bounce's own row is still the one that is kept.
+        assert [%{event_data: data}] = events_of(log, "bounce")
+        assert (data["bounce"] || data)["bounceType"] == "Transient"
+
+        # A later hard bounce of the same message is new.
+        again = put_in(bounce(id), ["bounce", "timestamp"], "2026-07-13T10:00:00.000Z")
+        assert {:ok, _} = process.(again)
+        assert RateLimiter.is_blocked?("someone@example.com")
+      end
+    end
+  end
+
   describe "a Bounce notice on the SQS path" do
     defp soft_bounce(message_id) do
       event("Bounce", message_id, "bounce", %{

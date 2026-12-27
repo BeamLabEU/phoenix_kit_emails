@@ -202,18 +202,17 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         process.()
 
       {event_type, block_reason, recipients} ->
-        replay? =
-          event_recorded?(
-            get_in(event_data, ["mail", "messageId"]),
-            event_type,
-            event_data[event_type]
-          )
-
+        payload = event_data[event_type]
+        seen = notice_state(get_in(event_data, ["mail", "messageId"]), event_type, payload)
         result = process.()
 
-        if not replay? do
+        if seen != :replay do
           recipients |> List.wrap() |> Enum.each(&blocklist_recipient(&1, block_reason))
         end
+
+        # The log already has a row of this type for another notice, and only
+        # one is kept: note this one on it, or every repeat would read as new.
+        with {:new, log_uuid} <- seen, do: remember_notice(log_uuid, event_type, payload)
 
         result
     end
@@ -621,9 +620,10 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
   defp blocklist_target(_type, _event_data), do: nil
 
-  # Whether THIS event is already recorded for the email, i.e. this delivery is
-  # a replay. Without a matching log there is nothing to compare against, so
-  # the event counts as new.
+  # Whether THIS event is already recorded for the email: `:replay` when it is,
+  # `:new` when nothing of its type is, `{:new, log_uuid}` when the log has a row
+  # of its type for a different notice. Without a matching log there is nothing
+  # to compare against, so the event counts as new.
   #
   # "This event", not "an event of this type": one message can bounce twice
   # (a soft bounce, then the hard one) or be reported per recipient, and only
@@ -632,21 +632,40 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   # blocklisted. SES gives every bounce and complaint notice its own
   # `feedbackId`; the stored row's payload is compared on that, then on the
   # notice's `timestamp`, and only when neither side carries either does an
-  # existing row of the type count as the same event (the old rule).
-  defp event_recorded?(message_id, event_type, payload) when is_binary(message_id) do
+  # existing row of the type count as the same event (the old rule). The
+  # notices noted on the row since (`remember_notice/3`) are compared too.
+  defp notice_state(message_id, event_type, payload) when is_binary(message_id) do
     with {:error, _} <- Emails.get_log_by_message_id(message_id),
          {:error, _} <- Log.find_by_aws_message_id(message_id) do
-      false
+      :new
     else
       {:ok, log} ->
         case Event.get_event_data(log.uuid, event_type) do
-          nil -> false
-          recorded -> same_notice?(notice_of(recorded, event_type), payload)
+          nil ->
+            :new
+
+          recorded ->
+            known = [notice_of(recorded, event_type) | Event.later_notices(recorded)]
+            if Enum.any?(known, &same_notice?(&1, payload)), do: :replay, else: {:new, log.uuid}
         end
     end
   end
 
-  defp event_recorded?(_message_id, _event_type, _payload), do: false
+  defp notice_state(_message_id, _event_type, _payload), do: :new
+
+  # Best-effort, like the blocklist write before it: the notice is processed.
+  defp remember_notice(log_uuid, event_type, payload) do
+    Event.add_later_notice(log_uuid, event_type, payload)
+    :ok
+  rescue
+    error ->
+      Logger.warning("Could not note a repeated #{event_type} notice", %{
+        log_uuid: log_uuid,
+        exception: inspect(error.__struct__)
+      })
+
+      :ok
+  end
 
   # The SQS path stores the notice itself (`event_data: bounce_data`), the SNS
   # webhook the whole envelope (`event_data: webhook_data`, the notice under

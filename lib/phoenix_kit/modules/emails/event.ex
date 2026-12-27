@@ -377,6 +377,57 @@ defmodule PhoenixKit.Modules.Emails.Event do
     end
   end
 
+  # Where a stored event's payload keeps the notices of its type that came after
+  # it, and how many: a message sees a handful at most.
+  @later_notices_key "laterNotices"
+  @max_later_notices 20
+
+  @doc """
+  The later notices noted on a stored payload by `add_later_notice/3`.
+  """
+  @spec later_notices(map()) :: [map()]
+  def later_notices(event_data) when is_map(event_data) do
+    case event_data[@later_notices_key] do
+      notices when is_list(notices) -> Enum.filter(notices, &is_map/1)
+      _ -> []
+    end
+  end
+
+  @doc """
+  Notes a later notice on the email log's stored event of the given type.
+
+  Only one event per log and type is kept, so a hard bounce that follows a soft
+  one has no row of its own. What identifies it (`feedbackId`, `timestamp`,
+  `bounceType`; no recipient) goes into the kept row's payload, so that the same
+  notice delivered again is known.
+  """
+  @spec add_later_notice(String.t(), String.t(), map()) :: :ok
+  def add_later_notice(email_log_uuid, event_type, notice)
+      when is_binary(email_log_uuid) and is_binary(event_type) and is_map(notice) do
+    noted = Map.take(notice, ["feedbackId", "timestamp", "bounceType"])
+
+    from(e in __MODULE__,
+      where: e.email_log_uuid == ^email_log_uuid and e.event_type == ^event_type,
+      order_by: [asc: e.inserted_at],
+      limit: 1
+    )
+    |> repo().one()
+    |> case do
+      nil ->
+        :ok
+
+      event ->
+        data = event.event_data || %{}
+        notices = Enum.take([noted | later_notices(data)], @max_later_notices)
+
+        event
+        |> Ecto.Changeset.change(event_data: Map.put(data, @later_notices_key, notices))
+        |> repo().update!()
+
+        :ok
+    end
+  end
+
   @doc """
   Returns true if an event of the given type AND `occurred_at` already exists for
   the email log.
