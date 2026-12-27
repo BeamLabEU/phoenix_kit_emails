@@ -2816,7 +2816,7 @@ msgstr "Eemalda vana salvestatud sisu automaatselt"
 msgid "An internal error occurred and the message was not sent. Details are in the server log."
 msgstr "Tekkis sisemine viga ja kirja ei saadetud. Üksikasjad on serveri logis."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:123
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:107
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred. Details are in the server log."
 msgstr "Tekkis sisemine viga. Üksikasjad on serveri logis."
@@ -2826,7 +2826,7 @@ msgstr "Tekkis sisemine viga. Üksikasjad on serveri logis."
 msgid "CA certificate"
 msgstr "CA sertifikaat"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:155
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:157
 #, elixir-autogen, elixir-format
 msgid "Could not connect to the mail server. Check its address and port."
 msgstr "Meiliserveriga ei õnnestunud ühendust luua. Kontrollige aadressi ja porti."
@@ -2841,12 +2841,12 @@ msgstr "Sellele saajale saatmine on blokeeritud."
 msgid "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
 msgstr "Swooshil puudub HTTP-klient: teie seadistus lülitab Swooshi API-kliendi välja (phx.new teeb seda failis config/dev.exs). Määrake Swoosh.ApiClient.Finch ja taaskäivitage."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:161
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:163
 #, elixir-autogen, elixir-format
 msgid "The SMTP connection has an invalid setting: %{setting}."
 msgstr "SMTP-ühendusel on vigane säte: %{setting}."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:131
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:133
 #, elixir-autogen, elixir-format
 msgid "The TLS connection to the mail server failed."
 msgstr "TLS-ühendus meiliserveriga ebaõnnestus."
@@ -2856,22 +2856,22 @@ msgstr "TLS-ühendus meiliserveriga ebaõnnestus."
 msgid "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
 msgstr "Meiliadapter andis vea. Kiri võis olla saadetud või mitte. Üksikasjad on serveri logis."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:169
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:171
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message."
 msgstr "E-posti teenusepakkuja lükkas kirja tagasi."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:172
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:174
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message: %{reply}"
 msgstr "E-posti teenusepakkuja lükkas kirja tagasi: %{reply}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:164
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:166
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials."
 msgstr "E-posti teenusepakkuja ei võtnud sisselogimisandmeid vastu."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:152
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:154
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."
 msgstr "Meiliserver ei vastanud õigel ajal."
@@ -2881,22 +2881,22 @@ msgstr "Meiliserver ei vastanud õigel ajal."
 msgid "The mail server did not answer in time. The message may still have been sent; check before trying again."
 msgstr "Meiliserver ei vastanud õigel ajal. Kiri võis siiski teele minna; kontrollige enne uuesti proovimist."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:140
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:142
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required TLS."
 msgstr "Meiliserver ei paku nõutavat TLS-i."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:137
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:139
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required authentication."
 msgstr "Meiliserver ei paku nõutavat autentimist."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:145
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:147
 #, elixir-autogen, elixir-format
 msgid "The mail server sent an unexpected response."
 msgstr "Meiliserver saatis ootamatu vastuse."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:158
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:160
 #, elixir-autogen, elixir-format
 msgid "The provider of this send integration is not supported."
 msgstr "Selle saatmisintegratsiooni teenusepakkujat ei toetata."
@@ -2931,7 +2931,7 @@ msgstr "Serveris puuduvad süsteemi CA sertifikaadid, seega ei saa meiliserverit
 msgid "This SMTP server is not allowed for this connection."
 msgstr "See SMTP-server pole selle ühenduse puhul lubatud."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:126
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:128
 #, elixir-autogen, elixir-format
 msgid "Unknown error. Details are in the server log."
 msgstr "Tundmatu viga. Üksikasjad on serveri logis."
@@ -2961,7 +2961,7 @@ msgstr "port"
 msgid "timeout"
 msgstr "ajalõpp"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:167
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:169
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials (%{code})."
 msgstr "E-posti teenusepakkuja ei võtnud sisselogimisandmeid vastu (%{code})."

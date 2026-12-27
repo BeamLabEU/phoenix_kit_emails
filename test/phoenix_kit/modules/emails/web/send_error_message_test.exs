@@ -10,6 +10,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
   alias PhoenixKit.Modules.Emails.Web.Emails, as: EmailsLive
   alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
 
+  # An exception that happens to carry the fields of an SES error answer.
+  defmodule CodedError do
+    @moduledoc false
+    defexception [:code, :message]
+  end
+
   defmodule StubProvider do
     @moduledoc false
     def send_test_tracking_email(_recipient, _user_uuid) do
@@ -107,6 +113,13 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       end
     end
 
+    test "never quotes an exception, even one shaped like a provider answer" do
+      message = SendErrorMessage.message(%CodedError{code: "x", message: "config: hunter2"})
+
+      assert message =~ "internal error"
+      refute message =~ "hunter2"
+    end
+
     test "cuts an over-long provider reply short" do
       message = SendErrorMessage.message({500, %{"message" => String.duplicate("é", 5_000)}})
 
@@ -159,6 +172,13 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       assert flash =~ "Failed to send test email"
       assert flash =~ "host"
       refute flash =~ @elixir_term
+    end
+
+    test "does not quote a raised exception that has a code and a message" do
+      flash = flash_after({:raise, %CodedError{code: "x", message: "config: hunter2"}})
+
+      assert flash =~ "server log"
+      refute flash =~ "hunter2"
     end
 
     test "does not show the text of an exception raised while sending" do

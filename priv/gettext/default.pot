@@ -2814,7 +2814,7 @@ msgstr ""
 msgid "An internal error occurred and the message was not sent. Details are in the server log."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:123
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:107
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred. Details are in the server log."
 msgstr ""
@@ -2824,7 +2824,7 @@ msgstr ""
 msgid "CA certificate"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:155
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:157
 #, elixir-autogen, elixir-format
 msgid "Could not connect to the mail server. Check its address and port."
 msgstr ""
@@ -2839,12 +2839,12 @@ msgstr ""
 msgid "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:161
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:163
 #, elixir-autogen, elixir-format
 msgid "The SMTP connection has an invalid setting: %{setting}."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:131
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:133
 #, elixir-autogen, elixir-format
 msgid "The TLS connection to the mail server failed."
 msgstr ""
@@ -2854,22 +2854,22 @@ msgstr ""
 msgid "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:169
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:171
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:172
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:174
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message: %{reply}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:164
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:166
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:152
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:154
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."
 msgstr ""
@@ -2879,22 +2879,22 @@ msgstr ""
 msgid "The mail server did not answer in time. The message may still have been sent; check before trying again."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:140
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:142
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required TLS."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:137
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:139
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required authentication."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:145
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:147
 #, elixir-autogen, elixir-format
 msgid "The mail server sent an unexpected response."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:158
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:160
 #, elixir-autogen, elixir-format
 msgid "The provider of this send integration is not supported."
 msgstr ""
@@ -2929,7 +2929,7 @@ msgstr ""
 msgid "This SMTP server is not allowed for this connection."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:126
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:128
 #, elixir-autogen, elixir-format
 msgid "Unknown error. Details are in the server log."
 msgstr ""
@@ -2959,7 +2959,7 @@ msgstr ""
 msgid "timeout"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:167
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:169
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials (%{code})."
 msgstr ""

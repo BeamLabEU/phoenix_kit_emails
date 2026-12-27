@@ -97,6 +97,15 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
         "An internal error occurred and the message was not sent. Details are in the server log."
       )
 
+  # Structs come before the provider answers: an exception may carry `code` and
+  # `message` too, and its text is never quoted.
+  def message(%module{reason: reason})
+      when module in [Mint.TransportError, Finch.TransportError, Req.TransportError],
+      do: transport(reason)
+
+  def message(%{__exception__: true}),
+    do: gettext("An internal error occurred. Details are in the server log.")
+
   # Amazon SES
   def message(%{code: code, message: _}) when code in @ses_credential_codes,
     do: rejected_credentials(code)
@@ -114,13 +123,6 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   # Network
   def message(:timeout), do: timed_out()
   def message(reason) when reason in @connect_reasons, do: cannot_connect()
-
-  def message(%module{reason: reason})
-      when module in [Mint.TransportError, Finch.TransportError, Req.TransportError],
-      do: transport(reason)
-
-  def message(%{__exception__: true}),
-    do: gettext("An internal error occurred. Details are in the server log.")
 
   def message(_),
     do: gettext("Unknown error. Details are in the server log.")
