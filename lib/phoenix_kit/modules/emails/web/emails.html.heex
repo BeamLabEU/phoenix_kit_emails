@@ -572,6 +572,7 @@
                 "category" => @filters.category,
                 "source_module" => @filters.source_module,
                 "campaign_id" => @filters.campaign_id,
+                "template_name" => @filters.template_name,
                 "from_date" => @filters.from_date,
                 "to_date" => @filters.to_date,
                 "sort_by" => to_string(@sort_by),
@@ -639,8 +640,7 @@
               <ul class="mt-1 list-disc list-inside">
                 <li>{gettext("Verify AWS SES configuration (if enabled)")}</li>
                 <li>{gettext("Test email delivery management")}</li>
-                <li>{gettext("Include trackable links for click testing")}</li>
-                <li>{gettext("Appear in your emails with \"TEST\" campaign")}</li>
+                <li>{gettext("Appear in your emails with the template \"test_email\"")}</li>
               </ul>
             </div>
           </div>
