@@ -1,6 +1,6 @@
 defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.DeliveryEventTracking do
   @moduledoc """
-  "Delivery event tracking" section on the core Email Sending settings
+  "Delivery event tracking" section on the core Emails Transactional settings
   page (`/admin/settings/email-sending`) — the unified, registry-driven
   admin panel from the universalization spec (`dev_docs/specs/
   2026-07-26-email-event-tracking-universalization-spec.md` §5). One row

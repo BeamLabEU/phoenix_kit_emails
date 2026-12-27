@@ -2195,8 +2195,8 @@ msgstr "Lubatud saatmisprofiili pole"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:16
 #, elixir-autogen, elixir-format
-msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Email Sending."
-msgstr "Midagi ei logita: saatja %{email} ei ole täielik aadress, mistõttu iga logikirje lükatakse tagasi. Paranda see Settings → Email Sending all."
+msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Emails Transactional."
+msgstr "Midagi ei logita: saatja %{email} ei ole täielik aadress, mistõttu iga logikirje lükatakse tagasi. Paranda see jaotises Seaded → Tehingukirjad."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:82
 #, elixir-autogen, elixir-format
@@ -2763,8 +2763,8 @@ msgstr "E-kirjade andmeid ei kustutata automaatselt, kui sa ülal ühtegi kasti 
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
 #, elixir-autogen, elixir-format
-msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in the Email Sending settings (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
-msgstr "E-kirjade jälgimisandmeid ei kustutata automaatselt, kui automaatne kustutamine pole e-kirjade saatmise seadetes märgitud (vaikimisi välja lülitatud). Säilitusajast vanemad logid kustutatakse koos nende sündmustega seal nupuga „Käivita puhastus kohe“ või igal ööl, kui see kast on märgitud."
+msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in Settings → Emails Transactional (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
+msgstr "E-kirjade jälgimisandmeid ei kustutata automaatselt, kui automaatne kustutamine pole jaotises Seaded → Tehingukirjad märgitud (vaikimisi välja lülitatud). Säilitusajast vanemad logid kustutatakse koos nende sündmustega seal nupuga „Käivita puhastus kohe“ või igal ööl, kui see kast on märgitud."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:439
 #, elixir-autogen, elixir-format
@@ -2783,8 +2783,8 @@ msgstr "Kui kaua e-kirjade andmeid hoida (1–365 päeva). Vanemad logid kustuta
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
 #, elixir-autogen, elixir-format
-msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in the Email Sending settings, or every night if automatic deletion is ticked there (off by default)."
-msgstr "Kui kaua e-kirjade jälgimisandmeid hoida (1–365 päeva). Vanemad logid kustutatakse nupuga „Käivita puhastus kohe“ e-kirjade saatmise seadetes või igal ööl, kui automaatne kustutamine on seal märgitud (vaikimisi välja lülitatud)."
+msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in Settings → Emails Transactional, or every night if automatic deletion is ticked there (off by default)."
+msgstr "Kui kaua e-kirjade jälgimisandmeid hoida (1–365 päeva). Vanemad logid kustutatakse nupuga „Käivita puhastus kohe“ jaotises Seaded → Tehingukirjad või igal ööl, kui automaatne kustutamine on seal märgitud (vaikimisi välja lülitatud)."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:306
 #, elixir-autogen, elixir-format

@@ -1,6 +1,6 @@
 defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
   @moduledoc """
-  "Email Tracking" section on the core Email Sending settings page
+  "Email Tracking" section on the core Emails Transactional settings page
   (`/admin/settings/email-sending`).
 
   Covers what to store for each outgoing email (body, headers, sampling

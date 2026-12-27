@@ -2197,8 +2197,8 @@ msgstr "Нет включённого профиля отправки"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:16
 #, elixir-autogen, elixir-format
-msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Email Sending."
-msgstr "Ничего не записывается: адрес отправителя %{email} не является полным адресом, поэтому каждая запись отклоняется. Исправьте это в Settings → Email Sending."
+msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Emails Transactional."
+msgstr "Ничего не записывается: адрес отправителя %{email} не является полным адресом, поэтому каждая запись отклоняется. Исправьте это в разделе Настройки → Транзакционные письма."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:82
 #, elixir-autogen, elixir-format
@@ -2766,8 +2766,8 @@ msgstr "Данные писем не удаляются автоматическ
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
 #, elixir-autogen, elixir-format
-msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in the Email Sending settings (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
-msgstr "Данные отслеживания писем не удаляются автоматически, если в настройках отправки почты не отмечено автоматическое удаление (по умолчанию выключено). Журналы старше срока хранения удаляются вместе с их событиями кнопкой «Запустить очистку» там или каждую ночь, если этот флажок отмечен."
+msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in Settings → Emails Transactional (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
+msgstr "Данные отслеживания писем не удаляются автоматически, если в разделе Настройки → Транзакционные письма не отмечено автоматическое удаление (по умолчанию выключено). Журналы старше срока хранения удаляются вместе с их событиями кнопкой «Запустить очистку» там или каждую ночь, если этот флажок отмечен."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:439
 #, elixir-autogen, elixir-format
@@ -2786,8 +2786,8 @@ msgstr "Сколько хранить данные писем (1–365 дней)
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
 #, elixir-autogen, elixir-format
-msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in the Email Sending settings, or every night if automatic deletion is ticked there (off by default)."
-msgstr "Сколько хранить данные отслеживания писем (1–365 дней). Более старые журналы удаляются кнопкой «Запустить очистку» в настройках отправки почты или каждую ночь, если там отмечено автоматическое удаление (по умолчанию выключено)."
+msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in Settings → Emails Transactional, or every night if automatic deletion is ticked there (off by default)."
+msgstr "Сколько хранить данные отслеживания писем (1–365 дней). Более старые журналы удаляются кнопкой «Запустить очистку» в разделе Настройки → Транзакционные письма или каждую ночь, если там отмечено автоматическое удаление (по умолчанию выключено)."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:306
 #, elixir-autogen, elixir-format

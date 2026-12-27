@@ -104,7 +104,6 @@ defmodule PhoenixKitEmails.MixProject do
       # called directly here, declared explicitly since we do call
       # ExAws.S3.put_object (archiver.ex).
       {:sweet_xml, "~> 0.7"},
-      {:hammer, "~> 7.1"},
       {:nimble_csv, "~> 1.2"},
 
       # Dev/test

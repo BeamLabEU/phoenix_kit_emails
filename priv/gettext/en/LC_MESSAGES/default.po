@@ -2194,7 +2194,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:16
 #, elixir-autogen, elixir-format
-msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Email Sending."
+msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Emails Transactional."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:82
@@ -2760,7 +2760,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
 #, elixir-autogen, elixir-format
-msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in the Email Sending settings (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
+msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in Settings → Emails Transactional (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:439
@@ -2780,7 +2780,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
 #, elixir-autogen, elixir-format
-msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in the Email Sending settings, or every night if automatic deletion is ticked there (off by default)."
+msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in Settings → Emails Transactional, or every night if automatic deletion is ticked there (off by default)."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:306

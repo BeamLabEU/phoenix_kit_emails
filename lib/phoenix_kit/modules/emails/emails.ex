@@ -1051,7 +1051,7 @@ defmodule PhoenixKit.Modules.Emails do
   @impl PhoenixKit.Module
   def settings_tabs, do: []
 
-  # Contributes to the core "Email Sending" settings page
+  # Contributes to the core "Emails Transactional" settings page
   # (`/admin/settings/email-sending`) instead of routing its own settings
   # tab — see `PhoenixKit.Module.email_settings_sections/0`. Sender identity
   # (from_name/from_email) is core's own concern now; not duplicated here.

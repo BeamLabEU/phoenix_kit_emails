@@ -235,9 +235,6 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
     end
   end
 
-  # Send an export in the requested format. `csv_content` is always built (it
-  # is cheap and defines the canonical columns); `json_value` is encoded for
-  # "json". Anything else is a 400, not a silent CSV.
   defp maybe_mark_truncated(conn, false, _limit), do: conn
 
   defp maybe_mark_truncated(conn, true, limit) do
@@ -246,8 +243,9 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
     |> put_resp_header("x-export-limit", Integer.to_string(limit))
   end
 
-  # The CSV and JSON bodies may be given as zero-arity functions, so only the
-  # requested format is built.
+  # Send an export in the requested format; anything but "csv" and "json" is a
+  # 400, not a silent CSV. The bodies may be given as zero-arity functions, so
+  # only the requested format is built.
   defp send_export(conn, format, filename_base, csv_content, json_value) do
     csv_content = fn -> if is_function(csv_content, 0), do: csv_content.(), else: csv_content end
     json_value = fn -> if is_function(json_value, 0), do: json_value.(), else: json_value end
