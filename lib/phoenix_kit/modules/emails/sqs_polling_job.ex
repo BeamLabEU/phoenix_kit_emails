@@ -32,7 +32,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   - **An active account with no `aws_tracking:` entry of its own** —
     inherits the global `aws_sqs_queue_url`, but only when the globals can
     be attributed to it unambiguously: it is the account
-    `emails_aws_integration_uuid` selects, or it is the only active account.
+    `emails_aws_integration_uuid` selects, or it is the only account an
+    enabled SendProfile points at (core's Default Integration is polled
+    through its own entry and never claims the globals).
     With two-plus unattributed accounts the globals describe one queue and
     nothing says whose, so those accounts are skipped (and logged) until
     the operator configures them per-account, rather than having several
@@ -323,7 +325,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
         legacy_accounts()
 
       uuids ->
-        case Enum.flat_map(uuids, &account_for(&1, uuids)) do
+        claimants = AwsIntegrations.send_profile_integration_uuids()
+
+        case Enum.flat_map(uuids, &account_for(&1, claimants)) do
           # Nothing attributable YET. This is the shape an upgrade lands in
           # when two or more `aws_ses` SendProfiles are active and none of
           # them is the account `emails_aws_integration_uuid` selects: no
@@ -354,9 +358,11 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
         []
 
       uuids ->
+        claimants = AwsIntegrations.send_profile_integration_uuids()
+
         configured =
           uuids
-          |> Enum.flat_map(&account_for(&1, uuids))
+          |> Enum.flat_map(&account_for(&1, claimants))
           |> MapSet.new(& &1.integration_uuid)
 
         Enum.reject(uuids, &MapSet.member?(configured, &1))
@@ -414,9 +420,9 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
     end
   end
 
-  defp account_for(uuid, active_uuids) do
+  defp account_for(uuid, legacy_claimants) do
     tracking = Emails.get_aws_tracking(uuid)
-    inherits_legacy? = legacy_attributable?(uuid, active_uuids)
+    inherits_legacy? = legacy_attributable?(uuid, legacy_claimants)
 
     queue_url =
       (tracking && tracking.queue_url) || (inherits_legacy? && Emails.get_sqs_queue_url()) || nil
@@ -450,10 +456,18 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   #
   # An explicit selection is an answer, so it is THE answer; only when there is
   # no selection does "the only active account" get to claim the globals.
-  defp legacy_attributable?(uuid, active_uuids) do
+  #
+  # "The only active account" means the only one an enabled SendProfile points
+  # at. Core's Default Integration is polled as an account too, but through its
+  # own tracking row: were it counted here, a site polling its global queue
+  # with the global keys (no SendProfile) would switch to the default
+  # connection's keys the day it upgraded, and a site with one SendProfile and
+  # another connection as the default would lose the account its queue was
+  # attributed to. Both keep what they polled with.
+  defp legacy_attributable?(uuid, legacy_claimants) do
     case Emails.selected_aws_integration_uuid() do
       selected when is_binary(selected) -> uuid == selected
-      _ -> match?([_single], active_uuids)
+      _ -> legacy_claimants == [uuid]
     end
   end
 
@@ -567,8 +581,8 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   # credential fallback can be asserted without a network round trip.
   def resolve_aws_config(account, config \\ nil)
 
-  def resolve_aws_config(%{integration_uuid: nil}, config),
-    do: {:ok, build_aws_config(config || Emails.get_sqs_config())}
+  def resolve_aws_config(%{integration_uuid: nil} = account, config),
+    do: {:ok, legacy_aws_config(account, config || Emails.get_sqs_config())}
 
   # Per-account: this connection's own keys and ONE region.
   #
@@ -620,9 +634,27 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
               "using the legacy AWS credential resolution"
           )
 
-          {:ok, build_aws_config(config)}
+          {:ok, legacy_aws_config(account, config)}
         else
           error
+        end
+    end
+  end
+
+  # The legacy credentials (stored globals, else ExAws' own chain), signed
+  # for the region the queue URL names: a global `aws_region` for another
+  # region signs every receive for the wrong endpoint.
+  defp legacy_aws_config(account, config) do
+    case region_from_queue_url(account[:queue_url]) do
+      nil ->
+        build_aws_config(config)
+
+      region ->
+        # Without stored keys the list is empty (ExAws' own credential chain);
+        # the region still comes from the queue URL.
+        case build_aws_config(Map.put(config, :aws_region, region)) do
+          [] -> [region: region]
+          aws_config -> aws_config
         end
     end
   end
@@ -675,9 +707,12 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   #     below.
   #   - an enabled SendProfile pointed at an `"aws_ses"` integration (the
   #     current, profile-based way to wire up a sender).
+  #   - core's Default Integration, when it is a connected site `aws_ses`
+  #     connection (the AWS email guide's setup, with no SendProfile).
   @spec ses_actively_configured?() :: boolean()
   def ses_actively_configured? do
-    Emails.aws_configured?() or has_enabled_ses_send_profile?()
+    Emails.aws_configured?() or has_enabled_ses_send_profile?() or
+      AwsIntegrations.default_send_integration_uuid() != nil
   end
 
   defp has_enabled_ses_send_profile? do
@@ -858,13 +893,79 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
       true
     else
       {:error, reason} ->
-        Logger.error("SQS Polling Job: Failed to process message", %{
-          message_id: message_id,
-          reason: inspect(reason)
-        })
+        if never_processable?(reason) do
+          drop_message(queue_url, receipt_handle, aws_config, message_id, reason)
+        else
+          Logger.error("SQS Polling Job: Failed to process message", %{
+            message_id: message_id,
+            reason: inspect(reason)
+          })
 
-        false
+          false
+        end
     end
+  rescue
+    # This runs in a task LINKED to the job: a raise here (a payload of an
+    # unexpected shape) used to take the whole poll job down with it, before it
+    # scheduled the next poll. The message stays on the queue and is received
+    # again (and reaches the DLQ after its receive limit); the cycle goes on.
+    error ->
+      Logger.error("SQS Polling Job: processing raised", %{
+        message_id: message["MessageId"] || message[:message_id],
+        exception: inspect(error.__struct__)
+      })
+
+      false
+  catch
+    :exit, _reason ->
+      Logger.error("SQS Polling Job: processing exited", %{
+        message_id: message["MessageId"] || message[:message_id]
+      })
+
+      false
+  end
+
+  # Messages that no number of retries will process: SNS's own subscription
+  # notices (the topic delivers them to the queue too) and an event type this
+  # module does not know. Left on the queue they cycle until the receive limit
+  # and then sit in the dead-letter queue, where nobody reads them. An event
+  # whose email log is not found is NOT one of these: the SES message id is
+  # written to the log after the send returns, so an early event can miss it
+  # and succeed on its next delivery.
+  @doc false
+  def never_processable?(:subscription_confirmation), do: true
+  def never_processable?(:unsubscribe_confirmation), do: true
+  # SES's "Successfully validated SNS topic for Amazon SES event publishing."
+  # notice, published when the event destination is set up.
+  def never_processable?(:sns_validation_message), do: true
+  def never_processable?({:unknown_event_type, _type}), do: true
+  def never_processable?(_reason), do: false
+
+  # The poller does not confirm subscriptions. A topic and a queue of one
+  # account need no confirmation; a subscription made from ANOTHER account
+  # stays pending until its owner confirms it, and this message carried the
+  # token for that — so its deletion is said out loud.
+  defp drop_message(queue_url, receipt_handle, aws_config, message_id, :subscription_confirmation) do
+    Logger.warning(
+      "SQS Polling Job: the queue received an SNS SubscriptionConfirmation, which the poller " <>
+        "does not confirm. Until the subscription is confirmed this queue gets no events " <>
+        "from that topic. To recover, either recreate the subscription from the AWS account " <>
+        "that owns the queue (a subscription within one account needs no confirmation), or " <>
+        "confirm the pending subscription in the SNS console of the account that owns the " <>
+        "topic. Deleting the message",
+      %{message_id: message_id, queue_url: queue_url}
+    )
+
+    delete_message(queue_url, receipt_handle, aws_config) == :ok
+  end
+
+  defp drop_message(queue_url, receipt_handle, aws_config, message_id, reason) do
+    Logger.info("SQS Polling Job: deleting a message that cannot be processed", %{
+      message_id: message_id,
+      reason: inspect(reason)
+    })
+
+    delete_message(queue_url, receipt_handle, aws_config) == :ok
   end
 
   # Delete processed message from queue. Returns the failure (instead of
@@ -946,7 +1047,8 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingJob do
   # Public: the settings UI shows the same derived region it polls with, so the
   # operator and the poller can never disagree about where a queue lives.
   def region_from_queue_url(url) when is_binary(url) do
-    case Regex.run(~r{^https://sqs\.([a-z0-9-]+)\.amazonaws\.com/}, url) do
+    # `.amazonaws.com.cn` for the China partition, which the setup guide covers.
+    case Regex.run(~r{^https://sqs\.([a-z0-9-]+)\.amazonaws\.com(?:\.cn)?/}, url) do
       [_, region] -> region
       _ -> nil
     end

@@ -449,9 +449,14 @@
 
                       <%= if length(@related_emails) > 5 do %>
                         <div class="text-center pt-2">
+                          <%!-- By the key the list above was built on: the
+                               campaign, or else the template. --%>
                           <button
                             phx-click="view_related"
                             phx-value-campaign_id={@email_log.campaign_id}
+                            phx-value-template_name={
+                              is_nil(@email_log.campaign_id) && @email_log.template_name
+                            }
                             class="text-xs text-blue-600 hover:underline"
                           >
                             {gettext("View all %{count} related emails",

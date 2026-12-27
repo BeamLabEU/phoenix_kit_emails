@@ -577,7 +577,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.DeliveryEventTrackingTe
 
       # The nested live_component actually renders — the whole point of
       # settings_component/0, and the thing a socket-level assertion cannot see.
-      assert html =~ "SES credentials source"
+      # (The legacy "SES credentials source" picker shows only where the
+      # static Amazon SES mailer sends; this app configures none.)
       assert html =~ "Per-account event tracking"
       assert html =~ "Setup Infrastructure"
       assert html =~ "Unassign"

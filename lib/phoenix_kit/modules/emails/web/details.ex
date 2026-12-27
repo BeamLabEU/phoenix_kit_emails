@@ -262,17 +262,23 @@ defmodule PhoenixKit.Modules.Emails.Web.Details do
          template_name: template_name,
          uuid: current_uuid
        }) do
-    filters = %{limit: 10}
-
-    filters =
+    # A mail with neither has no related mail: an unfiltered list here showed
+    # the site's ten latest emails as "related".
+    relation =
       cond do
-        campaign_id -> Map.put(filters, :campaign_id, campaign_id)
-        template_name -> Map.put(filters, :template_name, template_name)
-        true -> filters
+        campaign_id -> %{campaign_id: campaign_id}
+        template_name -> %{template_name: template_name}
+        true -> nil
       end
 
-    Emails.list_logs(filters)
-    |> Enum.reject(fn log -> log.uuid == current_uuid end)
+    if relation do
+      relation
+      |> Map.put(:limit, 10)
+      |> Emails.list_logs()
+      |> Enum.reject(fn log -> log.uuid == current_uuid end)
+    else
+      []
+    end
   end
 
   defp get_related_emails(_), do: []

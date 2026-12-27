@@ -81,6 +81,7 @@ defmodule PhoenixKit.Modules.Emails.QueueTest do
         template_name: "welcome",
         provider: "smtp",
         user_uuid: "019f-user",
+        integration_uuid: "019f-conn",
         secret: "must not travel",
         queue: false
       ]
@@ -91,7 +92,8 @@ defmodule PhoenixKit.Modules.Emails.QueueTest do
                "campaign_id" => "newsletter",
                "template_name" => "welcome",
                "provider" => "smtp",
-               "user_uuid" => "019f-user"
+               "user_uuid" => "019f-user",
+               "integration_uuid" => "019f-conn"
              }
 
       assert Enum.sort(Queue.deserialize_opts(serialised)) ==
@@ -99,7 +101,8 @@ defmodule PhoenixKit.Modules.Emails.QueueTest do
                  campaign_id: "newsletter",
                  template_name: "welcome",
                  provider: "smtp",
-                 user_uuid: "019f-user"
+                 user_uuid: "019f-user",
+                 integration_uuid: "019f-conn"
                )
     end
 

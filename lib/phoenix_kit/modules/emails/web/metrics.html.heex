@@ -112,12 +112,12 @@
             class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52"
           >
             <li>
-              <a phx-click="export_metrics" phx-value-format="csv">
+              <a href={export_url(assigns, "csv")} download>
                 {gettext("Export as CSV")}
               </a>
             </li>
             <li>
-              <a phx-click="export_metrics" phx-value-format="json">
+              <a href={export_url(assigns, "json")} download>
                 {gettext("Export as JSON")}
               </a>
             </li>

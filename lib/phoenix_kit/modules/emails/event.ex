@@ -357,6 +357,27 @@ defmodule PhoenixKit.Modules.Emails.Event do
   end
 
   @doc """
+  The stored provider payload (`event_data`) of the first event of the given
+  type for the email log, or `nil` when there is none. An event stored without
+  a payload reads as `%{}`.
+  """
+  @spec get_event_data(String.t(), String.t()) :: map() | nil
+  def get_event_data(email_log_uuid, event_type)
+      when is_binary(email_log_uuid) and is_binary(event_type) do
+    from(e in __MODULE__,
+      where: e.email_log_uuid == ^email_log_uuid and e.event_type == ^event_type,
+      order_by: [asc: e.inserted_at],
+      limit: 1,
+      select: e.event_data
+    )
+    |> repo().one()
+    |> case do
+      nil -> if event_exists?(email_log_uuid, event_type), do: %{}, else: nil
+      data -> data
+    end
+  end
+
+  @doc """
   Returns true if an event of the given type AND `occurred_at` already exists for
   the email log.
 

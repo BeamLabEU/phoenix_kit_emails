@@ -48,6 +48,17 @@ defmodule PhoenixKit.Modules.Emails.InterceptorBrevoTest do
     assert updated.aws_message_id == "<brevo-message-id-2@brevo.com>"
   end
 
+  test "a retried send that succeeds after a bounce keeps the bounce status" do
+    # SES's bounce reached the row first (an at-least-once queue re-ran the
+    # job); a bare "sent" would hide that the address bounced.
+    for status <- ["hard_bounced", "soft_bounced"] do
+      {:ok, log} = create_brevo_log() |> Log.changeset(%{status: status}) |> Repo.update()
+
+      assert {:ok, updated} = Interceptor.update_after_send(log, %{})
+      assert updated.status == status
+    end
+  end
+
   test "no crash and no aws_message_id when the response carries nothing extractable" do
     log = create_brevo_log()
 

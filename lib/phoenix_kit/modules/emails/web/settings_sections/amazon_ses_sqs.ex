@@ -55,7 +55,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
         # CODE fallback is untouched — poller and interceptor still read the
         # globals for an install that has not moved to per-account tracking.
         |> assign(:legacy_credentials?, legacy_credentials?())
-        |> assign(:aws_ses_connections, Integrations.list_connections("aws_ses"))
+        |> assign(:core_send_connection, core_send_connection())
+        |> assign(:aws_ses_connections, ses_connections())
         |> assign(
           :selected_aws_integration_uuid,
           Settings.get_setting("emails_aws_integration_uuid", "")
@@ -263,12 +264,17 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
           socket
           |> assign(:selected_aws_integration_uuid, uuid)
           |> assign_tracking_accounts()
-          |> put_flash(:info, gettext("SES credentials source updated"))
+          |> put_flash(:info, gettext("SES credentials for the static mailer updated"))
 
         {:noreply, socket}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update SES credentials source"))}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Failed to update the SES credentials for the static mailer")
+         )}
     end
   end
 
@@ -280,7 +286,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
     # Reads the connection list itself rather than trusting an assign: this
     # runs from every write handler, and one of them (assign_aws_integration)
     # is reachable on a socket that never went through update/2.
-    connections = Integrations.list_connections("aws_ses")
+    connections = ses_connections()
     assigned = MapSet.new(Emails.list_aws_tracking_integration_uuids())
     active = MapSet.new(AwsIntegrations.active_integration_uuids())
 
@@ -317,12 +323,25 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
     socket
     |> assign(:aws_ses_connections, connections)
     |> assign(:accounts_awaiting_configuration, awaiting)
+    |> assign(
+      :no_sns_topic?,
+      Emails.ses_events_enabled?() and Emails.configured_sns_topic_arns() == []
+    )
     |> assign(:tracking_accounts, rows)
     |> assign(:legacy_queue_url, legacy_queue_url())
     |> assign(
       :unassigned_connections,
       Enum.reject(connections, &MapSet.member?(assigned, &1.uuid))
     )
+  end
+
+  # The site's SES connections as the panel needs them: uuid and name only.
+  # `list_connections/1` returns each row's decrypted `data` (access key and
+  # secret), which has no business in a LiveView's assigns.
+  defp ses_connections do
+    "aws_ses"
+    |> Integrations.list_connections()
+    |> Enum.map(&Map.take(&1, [:uuid, :name]))
   end
 
   # Whether that queue is being polled and, when it is not, WHY — one read of
@@ -595,6 +614,21 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.AmazonSesSqs do
   defp connection_region(uuid) do
     case AwsIntegrations.resolve_credentials(uuid) do
       {:ok, %{region: region}} -> region
+      _ -> nil
+    end
+  end
+
+  # Core's Default Integration (`default_email_integration_uuid`), when it is a
+  # site connection: core sends every email through it before it looks at the
+  # static mailer, so the banner must say so rather than "no adapter".
+  defp core_send_connection do
+    with uuid when is_binary(uuid) and uuid != "" <-
+           Settings.get_setting("default_email_integration_uuid"),
+         {:ok, connection} <- Integrations.get_integration_by_uuid(uuid, :system),
+         # Without working credentials core falls back to the static mailer.
+         true <- Integrations.connected?(uuid, owner: :system) do
+      %{uuid: uuid, name: connection.name, provider: connection.provider}
+    else
       _ -> nil
     end
   end

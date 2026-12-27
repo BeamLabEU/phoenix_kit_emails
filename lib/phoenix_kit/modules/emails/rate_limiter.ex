@@ -45,13 +45,20 @@ defmodule PhoenixKit.Modules.Emails.RateLimiter do
   - **Pattern detection** - ML-style spam pattern recognition
   - **User monitoring** - Event tracking for suspicious behavior
 
+  **What is applied:** core's mailer calls only `check_blocklist/1` on every
+  send. `check_limits/1` (recipient, sender and global hourly limits) has no
+  caller in core or this package, so those limits are enforced only by a host
+  that calls it itself.
+
   ## Settings Integration
 
   All rate limiting settings are stored in phoenix_kit_settings:
 
   - `email_rate_limit_per_recipient` - Max emails per recipient per hour (default: 100)
   - `email_rate_limit_global` - Global max emails per hour (default: 10_000)
-  - `email_blocklist_enabled` - Enable automatic blocklisting (default: true)
+  - `email_blocklist_enabled` - Apply the blocklist to outgoing mail (default:
+    true; no UI). Read on every send whether the Emails module is enabled or
+    not: blocked addresses stay suppressed while the module is off.
 
   User-specific settings (stored as JSON):
   - `user_rate_limits_<user_uuid>` - Temporary reduced limits for specific users

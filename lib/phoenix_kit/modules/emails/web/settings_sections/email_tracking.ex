@@ -49,6 +49,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
         |> assign(:email_retention_days, email_config.retention_days)
         |> assign(:email_sampling_rate, email_config.sampling_rate)
         |> assign(:email_compress_body, email_config.compress_after_days)
+        |> assign(:email_auto_cleanup, email_config.auto_cleanup)
+        |> assign(:email_auto_body_removal, email_config.auto_body_removal)
         |> assign(:email_archive_to_s3, email_config.archive_to_s3)
         |> assign(:email_s3_bucket, Emails.get_s3_bucket() || "")
         |> assign(:email_s3_integration, Emails.get_s3_integration() || "")
@@ -266,7 +268,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
               |> put_flash(
                 :info,
                 "✅ " <>
-                  gettext("Compression setting updated to %{days} days", days: compress_days)
+                  gettext("Stored bodies will be removed after %{days} days", days: compress_days)
               )
 
             {:noreply, socket}
@@ -275,7 +277,10 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
             socket =
               socket
               |> assign(:updating_compress_days, false)
-              |> put_flash(:error, "❌ " <> gettext("Failed to update compression days"))
+              |> put_flash(
+                :error,
+                "❌ " <> gettext("Failed to update the days after which bodies are removed")
+              )
 
             {:noreply, socket}
         end
@@ -352,24 +357,14 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
     task = Task.async(fn -> Emails.compress_old_bodies(compress_days) end)
 
     case Task.yield(task, 60_000) || Task.shutdown(task) do
-      {:ok, {compressed_count, bytes_saved}} ->
+      {:ok, {removed_count, _}} ->
         compression_message =
-          if is_number(bytes_saved) do
-            size_mb = Float.round(bytes_saved / 1024 / 1024, 2)
-
-            "✅ " <>
-              gettext(
-                "Compression completed! Compressed %{count} email bodies, saved ~%{size} MB of storage.",
-                count: compressed_count,
-                size: size_mb
-              )
-          else
-            "✅ " <>
-              gettext(
-                "Compression completed! Compressed %{count} email bodies and freed up storage space.",
-                count: compressed_count
-              )
-          end
+          "✅ " <>
+            gettext(
+              "Removed the stored full body of %{count} emails older than %{days} days. Previews are kept.",
+              count: removed_count,
+              days: compress_days
+            )
 
         socket =
           socket
@@ -385,9 +380,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
           |> put_flash(
             :error,
             "⚠️ " <>
-              gettext(
-                "Compression operation timed out. Please try again or run it manually via mix task."
-              )
+              gettext("Removing old bodies timed out. Please try again.")
           )
 
         {:noreply, socket}
@@ -398,10 +391,52 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
           |> assign(:running_compression, false)
           |> put_flash(
             :error,
-            "❌ " <> gettext("Failed to run compression. Please check logs for details.")
+            "❌ " <> gettext("Failed to remove old bodies. Please check logs for details.")
           )
 
         {:noreply, socket}
+    end
+  end
+
+  def handle_event("toggle_auto_cleanup", _params, socket) do
+    new_value = !socket.assigns.email_auto_cleanup
+
+    case Emails.set_auto_cleanup_enabled(new_value) do
+      {:ok, _setting} ->
+        {:noreply,
+         socket
+         |> assign(:email_auto_cleanup, new_value)
+         |> put_flash(
+           :info,
+           if(new_value,
+             do: gettext("Old email logs will be deleted every night"),
+             else: gettext("Automatic deletion of old email logs is off")
+           )
+         )}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to update automatic cleanup"))}
+    end
+  end
+
+  def handle_event("toggle_auto_body_removal", _params, socket) do
+    new_value = !socket.assigns.email_auto_body_removal
+
+    case Emails.set_auto_body_removal_enabled(new_value) do
+      {:ok, _setting} ->
+        {:noreply,
+         socket
+         |> assign(:email_auto_body_removal, new_value)
+         |> put_flash(
+           :info,
+           if(new_value,
+             do: gettext("Old stored bodies will be removed every night"),
+             else: gettext("Automatic removal of old stored bodies is off")
+           )
+         )}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to update automatic body removal"))}
     end
   end
 

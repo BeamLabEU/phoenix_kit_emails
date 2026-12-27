@@ -103,8 +103,11 @@ defmodule PhoenixKit.Modules.Emails.Status do
   defp default_integration do
     with uuid when is_binary(uuid) and uuid != "" <-
            PhoenixKit.Settings.get_setting("default_email_integration_uuid"),
-         true <- PhoenixKit.Integrations.connected?(uuid),
-         {:ok, integration} <- PhoenixKit.Integrations.get_integration_by_uuid(uuid) do
+         # `:system`: a personal connection stored as the default is not what
+         # the site's mail should go through (core's mailer scopes its check
+         # the same way from the release after 3.13).
+         true <- PhoenixKit.Integrations.connected?(uuid, owner: :system),
+         {:ok, integration} <- PhoenixKit.Integrations.get_integration_by_uuid(uuid, :system) do
       {:ok, uuid, present(integration[:name] || integration["name"])}
     else
       _ -> :none
@@ -189,13 +192,17 @@ defmodule PhoenixKit.Modules.Emails.Status do
 
     %{
       logged: rows |> Map.values() |> Enum.sum(),
-      sent: Map.get(rows, "sent", 0) + Map.get(rows, "delivered", 0),
-      failed: Map.get(rows, "failed", 0) + Map.get(rows, "bounced", 0),
+      sent: sum_statuses(rows, ~w(sent delivered opened clicked)),
+      failed: sum_statuses(rows, ~w(failed rejected) ++ Log.bounced_statuses()),
       queued: Map.get(rows, "queued", 0)
     }
   rescue
     error ->
       Logger.warning("Queue status: today's counts unavailable", %{error: inspect(error)})
       %{logged: 0, sent: 0, failed: 0, queued: 0}
+  end
+
+  defp sum_statuses(rows, statuses) do
+    statuses |> Enum.map(&Map.get(rows, &1, 0)) |> Enum.sum()
   end
 end

@@ -157,6 +157,14 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
       })
 
       email
+  catch
+    # A dead pool EXITS rather than raises; the promise above holds for it too.
+    :exit, reason ->
+      Logger.error("Email interception exited before send; sending untracked", %{
+        reason: inspect(reason, limit: 5)
+      })
+
+      email
   end
 
   @doc """
@@ -164,17 +172,28 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
 
   Considers sampling rate, system enablement, and email characteristics.
 
+  Mail that is always logged, whatever the sampling rate:
+
+  - mail sent with `category: "system"` or with `campaign_id:
+    "authentication"` / `"password_recovery"` (core's account mail:
+    confirmation, password reset, magic link, login alerts);
+  - mail whose subject contains error, bounce, failure, alert, warning or
+    critical.
+
+  The sender address plays no part: a default `noreply@` sender used to make
+  every email "system" mail, so the sampling rate never applied.
+
   ## Examples
 
       iex> PhoenixKit.Modules.Emails.Interceptor.should_log_email?(email)
       true
   """
-  def should_log_email?(%Email{} = email, _opts \\ []) do
+  def should_log_email?(%Email{} = email, opts \\ []) do
     cond do
       not Emails.enabled?() ->
         false
 
-      system_email?(email) ->
+      system_email?(email, opts) ->
         # Always log system emails (errors, bounces, etc.)
         true
 
@@ -374,6 +393,8 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
               "opened",
               "clicked",
               "bounced",
+              "hard_bounced",
+              "soft_bounced",
               "complaint",
               "rejected",
               "delayed"
@@ -430,6 +451,40 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
         other
     end
   end
+
+  @doc """
+  Closes a log whose send was handed to the relay and then lost its answer.
+
+  Core reports that as `{:delivery_exception, _}` (its SMTP deadline expired,
+  or the adapter raised mid-send): the relay may already have taken the
+  message, so it is neither "failed" nor "sent". The log goes to `delayed`,
+  the existing status for "handed over, outcome not confirmed": status counts
+  it as neither sent nor failed, the list shows its amber delay badge, and a
+  later delivery or bounce notice can still move it on.
+
+  The after-send hook has usually just written this same attempt up as a
+  failure, so its `failed_at` and `failed` events are cleared, as on a send that
+  succeeded on a retry. A log a notice has already moved past (delivered,
+  bounced, …) is left alone.
+  """
+  def update_after_uncertain_send(%Log{status: status} = log, message)
+      when status in ["queued", "failed", "delayed"] do
+    case Log.update_log(log, %{
+           status: "delayed",
+           delayed_at: log.delayed_at || UtilsDate.utc_now(),
+           failed_at: nil,
+           error_message: message
+         }) do
+      {:ok, updated_log} ->
+        clear_failure_trail(updated_log)
+        {:ok, updated_log}
+
+      other ->
+        other
+    end
+  end
+
+  def update_after_uncertain_send(%Log{} = log, _message), do: {:ok, log}
 
   ## --- Private Helper Functions ---
 
@@ -815,14 +870,18 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
     end
   end
 
-  # Check if this is a system/critical email
-  defp system_email?(%Email{} = email) do
-    subject = String.downcase(email.subject || "")
-    sender = String.downcase(extract_sender(email.from))
+  # Account and system mail, tagged by its sender's opts.
+  @always_logged_campaigns ["authentication", "password_recovery"]
 
-    # System emails are always logged
-    String.contains?(subject, ["error", "bounce", "failure", "alert", "warning", "critical"]) or
-      String.contains?(sender, ["noreply", "no-reply", "system", "admin", "alert"])
+  # Check if this is a system/critical email (always logged). Decided from
+  # the tags the sender gives and the subject, never from the sender address.
+  defp system_email?(%Email{} = email, opts) do
+    subject = String.downcase(email.subject || "")
+    opts = if Keyword.keyword?(opts), do: opts, else: []
+
+    Keyword.get(opts, :category) == "system" or
+      Keyword.get(opts, :campaign_id) in @always_logged_campaigns or
+      String.contains?(subject, ["error", "bounce", "failure", "alert", "warning", "critical"])
   end
 
   @doc false

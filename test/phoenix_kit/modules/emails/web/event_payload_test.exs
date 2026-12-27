@@ -487,41 +487,6 @@ defmodule PhoenixKit.Modules.Emails.Web.EventPayloadTest do
     end
   end
 
-  describe "Queue selection" do
-    defp queue_socket do
-      {:ok, socket} = Queue.mount(%{}, %{}, bare_socket())
-      socket
-    end
-
-    for uuid <- @crafted do
-      test "toggle_email_selection with #{inspect(uuid)} leaves the selection alone" do
-        socket =
-          event!(Queue, queue_socket(), "toggle_email_selection", %{
-            "email_uuid" => unquote(Macro.escape(uuid))
-          })
-
-        assert socket.assigns.selected_emails == []
-
-        socket =
-          socket
-          |> Phoenix.Component.assign(:bulk_action, "delete")
-          |> then(&event!(Queue, &1, "execute_bulk_action", %{}))
-
-        render!(Queue, socket)
-      end
-
-      test "retry_email with #{inspect(uuid)} is refused with a flash" do
-        socket =
-          event!(Queue, queue_socket(), "retry_email", %{
-            "email_uuid" => unquote(Macro.escape(uuid))
-          })
-
-        assert socket.assigns.flash["error"]
-        render!(Queue, socket)
-      end
-    end
-  end
-
   ## --- Navigation events that interpolate the payload into a path ---
 
   describe "navigation events" do
