@@ -247,9 +247,12 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     refute Exception.format(:error, error, stacktrace) =~ "zz9"
     refute lines =~ "zz9"
 
-    assert %Log{status: "failed", error_message: "ArgumentError"} = Repo.get!(Log, log.uuid)
+    # What the admin reads on the email and in the queue.
+    sentence = "The message could not be prepared for sending (ArgumentError)."
+
+    assert %Log{status: "failed", error_message: ^sentence} = Repo.get!(Log, log.uuid)
     assert [event] = Event.for_email_log_by_type(log.uuid, "failed")
-    assert event.failure_reason == "ArgumentError"
+    assert event.failure_reason == sentence
     refute inspect(event.event_data) =~ "zz9"
   end
 
