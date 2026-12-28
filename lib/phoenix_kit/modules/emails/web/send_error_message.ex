@@ -282,7 +282,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     |> String.replace(~r/:\/\/[^\/\s:@"']*:[^\/\s"']*@/, "://***@")
     |> String.replace(
       Regex.compile!(
-        "((?:#{@secret_keys})[\"']?\\s*(?:=>|[:=])\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s\"',;&\\]\\)}]+)",
+        ~s/((?:#{@secret_keys})["']?\\s*(?:=>|[:=])\\s*)(?:"[^"]*"|'[^']*'|[^\\s"',;&\\]\\)}]+)/,
         "i"
       ),
       "\\1***"
