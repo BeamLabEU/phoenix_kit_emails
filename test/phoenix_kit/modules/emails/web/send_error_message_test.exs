@@ -82,7 +82,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     {{:retries_exceeded, {:temporary_failure, "smtp.test", :tls_failed}}, "TLS"},
     {{:retries_exceeded, {:missing_requirement, "smtp.test", :auth}}, "authentication"},
     {{:retries_exceeded, {:missing_requirement, "smtp.test", :tls}}, "TLS"},
-    {{:send, {:unexpected_response, "smtp.test", ["220 hello"]}}, "unexpected"},
+    {{:retries_exceeded, {:unexpected_response, "smtp.test", ["220 hello"]}}, "unexpected"},
     # internal failures
     {{:delivery_exception, ArgumentError}, "may or may not have been sent"},
     {{:delivery_exception, :exit}, "may or may not have been sent"},
@@ -134,6 +134,33 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
 
       connect = %Finch.TransportError{reason: :timeout, phase: :connect}
       refute SendErrorMessage.message(connect) =~ "sent"
+    end
+
+    test "an SMTP reply that cannot be taken at its word may have delivered" do
+      for reason <- [
+            # A multiline 250: gen_smtp calls it a permanent failure.
+            {:send, {:permanent_failure, "h", "250-queued\r\n250 ok\r\n"}},
+            {:send, {:unexpected_response, "h", ["220 hello"]}}
+          ] do
+        message = SendErrorMessage.message(reason)
+
+        assert message =~ "may have been sent", inspect(reason)
+        refute message =~ "refused", inspect(reason)
+      end
+    end
+
+    test "the same replies before the session opened say nothing was sent" do
+      for wrapper <- [:retries_exceeded, :no_more_hosts],
+          failure <- [
+            {:permanent_failure, "h", "250-hello\r\n250 ok\r\n"},
+            {:unexpected_response, "h", ["220 hello"]}
+          ] do
+        message = SendErrorMessage.message({wrapper, failure})
+
+        assert message =~ "unexpected response", inspect({wrapper, failure})
+        assert message =~ "was not sent", inspect({wrapper, failure})
+        refute message =~ "may have been sent"
+      end
     end
 
     test "names a certificate problem, not the address and port" do
@@ -312,7 +339,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
 
     test "a response that cannot be parsed may have been sent" do
       assert_said(:invalid_status_line, :http1, "could not be read")
+      # Mint applies the header limit to the response in both protocols, so the
+      # server may have the request.
       assert_said({:max_header_list_size_exceeded, 9, 1}, :http1, "could not be read")
+      assert_said({:max_header_list_size_exceeded, 9, 1}, :http2, "could not be read")
+      # "Not taken" is HTTP/2's answer only.
+      assert_said(:unprocessed, :http1, "could not be read")
       assert_said({:protocol_error, "zz9KEY"}, :http2, "could not be read")
     end
 
@@ -320,8 +352,6 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       for reason <- [:closed_for_writing, :too_many_concurrent_requests, :unprocessed] do
         assert_said(reason, :http2, "was not sent")
       end
-
-      assert_said({:max_header_list_size_exceeded, 9, 1}, :http2, "invisible characters")
     end
 
     test "a server that closed on the request may have the message" do
@@ -333,6 +363,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       assert_said(:could_not_connect, :http2, "Could not connect")
       assert_said(:connection_closed, :http2, "may have been sent")
       assert_said(:request_timeout, :http2, "may still have been sent")
+    end
+
+    test "a proxy that did not open the tunnel got nothing through" do
+      for reason <- [{:proxy, {:unexpected_status, 407}}, {:proxy, :tunnel_timeout}] do
+        assert_said(reason, :http1, "Could not connect")
+      end
     end
 
     test "Req's transport error says what Finch's does" do

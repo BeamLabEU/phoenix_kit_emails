@@ -164,6 +164,11 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def message({:send, {:network_failure, _host, {:error, :timeout}}}), do: no_answer()
   def message({:send, {:network_failure, _host, _}}), do: broke_off()
 
+  # A multiline 250 is a success `gen_smtp` cannot parse, not a refusal, and an
+  # unparsed reply leaves the message's fate just as open.
+  def message({:send, {:permanent_failure, _host, "250-" <> _}}), do: unreadable()
+  def message({:send, {:unexpected_response, _host, _}}), do: unreadable()
+
   def message({type, failure}) when type in [:retries_exceeded, :no_more_hosts, :send],
     do: smtp(failure)
 
@@ -182,9 +187,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
        when kind in [:invalid_header_name, :invalid_request_target, :invalid_request_method],
        do: bad_request()
 
-  # Over HTTP/2 this limit is on the request's headers, over HTTP/1 on the
-  # response's.
-  defp http({:max_header_list_size_exceeded, _, _}, true), do: bad_request()
+  # The proxy did not open the tunnel, so the request never left.
+  defp http({:proxy, _}, _), do: cannot_connect()
 
   defp http(reason, true) when reason in @not_taken, do: message({:not_sent, reason})
   defp http({:server_closed_request, _}, true), do: broke_off()
@@ -193,13 +197,19 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   # What `Finch.Error` says, when Req wrapped it.
   defp http(reason, _) when reason in @network_reasons, do: transport(reason, nil)
 
-  # The request had left; what came back is not valid HTTP.
+  # The request had left; what came back is not valid HTTP. Headers over the
+  # size limit land here too: HTTP/2 applies it to the response as well.
   defp http(_, _), do: unreadable()
 
   defp smtp({:permanent_failure, _host, :auth_failed}), do: rejected_credentials(nil)
 
   defp smtp({kind, _host, :tls_failed}) when kind in [:temporary_failure, :permanent_failure],
     do: gettext("The TLS connection to the mail server failed.")
+
+  # `smtp/1` sees these two only under `:retries_exceeded` and `:no_more_hosts`
+  # (the `:send` ones are matched above): the banner, EHLO or AUTH, so nothing
+  # was handed over.
+  defp smtp({:permanent_failure, _host, "250-" <> _}), do: unexpected_before_send()
 
   defp smtp({kind, _host, reply}) when kind in [:temporary_failure, :permanent_failure],
     do: refused(clean(reply))
@@ -212,8 +222,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   defp smtp({:network_failure, _host, {:error, reason}}), do: transport(reason, :connect)
 
-  defp smtp({:unexpected_response, _host, _}),
-    do: gettext("The mail server sent an unexpected response.")
+  defp smtp({:unexpected_response, _host, _}), do: unexpected_before_send()
 
   defp smtp(_), do: message(:unknown)
 
@@ -252,6 +261,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     do:
       gettext(
         "The message was not sent: the request could not be built. Check the API key and the server address for extra spaces or invisible characters."
+      )
+
+  defp unexpected_before_send,
+    do:
+      gettext(
+        "The mail server sent an unexpected response before taking the message. It was not sent."
       )
 
   defp bad_address, do: gettext("The sender or recipient address is not valid.")
