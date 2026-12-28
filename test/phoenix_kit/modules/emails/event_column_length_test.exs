@@ -110,6 +110,24 @@ defmodule PhoenixKit.Modules.Emails.EventColumnLengthTest do
     assert Event.get_event(event.uuid).link_url == url
   end
 
+  test "a reject with a long reason is stored, the whole reason in event_data" do
+    log = sent_log()
+    reason = String.duplicate("щ", 300)
+
+    assert {:ok, event} =
+             Event.create_event(%{
+               email_log_uuid: log.uuid,
+               event_type: "reject",
+               occurred_at: at(1),
+               reject_reason: reason,
+               event_data: %{"reason" => reason}
+             })
+
+    stored = Repo.get!(Event, event.uuid)
+    assert stored.reject_reason == String.duplicate("щ", 255)
+    assert stored.event_data["reason"] == reason
+  end
+
   test "an open with a long user agent is stored, the whole text in event_data" do
     log = sent_log()
 
