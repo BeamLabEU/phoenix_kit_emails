@@ -47,6 +47,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
   alias PhoenixKit.Modules.Emails.Paths
   alias PhoenixKit.Modules.Emails.TableColumns
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Utils.Routes
 
@@ -481,9 +482,12 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
          |> load_stats()}
 
       {:error, reason} ->
-        Logger.error("Failed to send test email", %{
+        # The cause is part of the line: the default log format drops metadata.
+        cause = SendErrorMessage.log_reason(reason)
+
+        Logger.error("Failed to send test email: #{cause}", %{
           recipient: recipient,
-          reason: inspect(reason),
+          reason: cause,
           module: __MODULE__
         })
 
@@ -492,29 +496,47 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
          |> assign(:test_email_sending, false)
          |> put_flash(
            :error,
-           gettext("Failed to send test email: %{reason}", reason: inspect(reason))
+           gettext("Failed to send test email: %{reason}",
+             reason: SendErrorMessage.message(reason)
+           )
          )}
     end
   rescue
     error ->
-      Logger.error("Exception while sending test email", %{
-        recipient: recipient,
-        error_message: Exception.message(error),
-        error_type: error.__struct__,
-        stacktrace: Exception.format_stacktrace(__STACKTRACE__),
-        module: __MODULE__
-      })
+      # No exception message and no stacktrace arguments: either can hold the
+      # adapter's configuration.
+      stacktrace = Enum.map(__STACKTRACE__, &without_arguments/1)
+
+      Logger.error(
+        "Exception while sending test email: #{inspect(error.__struct__)} at #{origin(stacktrace)}",
+        %{
+          recipient: recipient,
+          error_type: error.__struct__,
+          stacktrace: Exception.format_stacktrace(stacktrace),
+          module: __MODULE__
+        }
+      )
 
       {:noreply,
        socket
        |> assign(:test_email_sending, false)
        |> put_flash(
          :error,
-         gettext("Error sending test email: %{message}", message: Exception.message(error))
+         gettext("Error sending test email: %{message}",
+           message: SendErrorMessage.message(error)
+         )
        )}
   end
 
   ## --- Private Helper Functions ---
+
+  defp without_arguments({module, function, args, location}) when is_list(args),
+    do: {module, function, length(args), location}
+
+  defp without_arguments(entry), do: entry
+
+  defp origin([entry | _]), do: Exception.format_stacktrace_entry(entry)
+  defp origin([]), do: "unknown"
 
   # Apply default filter values
   defp assign_filter_defaults(socket) do

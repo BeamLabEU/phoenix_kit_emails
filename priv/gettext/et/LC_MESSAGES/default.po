@@ -11,7 +11,7 @@ msgstr ""
 "Language: et\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:82
+#: lib/phoenix_kit/modules/emails/web/emails.ex:83
 #, elixir-autogen
 msgid "Emails"
 msgstr "E-kirjad"
@@ -872,7 +872,7 @@ msgstr "Sõnumi ID (sisemine)"
 msgid "Message Tags"
 msgstr "Sõnumi sildid"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:83
+#: lib/phoenix_kit/modules/emails/web/emails.ex:84
 #, elixir-autogen, elixir-format
 msgid "Monitor and track all outgoing emails"
 msgstr "Jälgi ja kontrolli kõiki väljaminevaid kirju"
@@ -1480,7 +1480,7 @@ msgstr "E-posti moodul ei ole lubatud"
 msgid "Email log not found"
 msgstr "Kirja kirjet ei leitud"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:104
+#: lib/phoenix_kit/modules/emails/web/emails.ex:105
 #, elixir-autogen, elixir-format
 msgid "Email management is not enabled"
 msgstr "Kirjade haldamine ei ole lubatud"
@@ -1496,7 +1496,7 @@ msgstr "Kirjade säilitusaeg uuendati %{days} päevani"
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Kirjade valimi määr uuendati %{rate}%-ni"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:513
+#: lib/phoenix_kit/modules/emails/web/emails.ex:525
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Viga testkirja saatmisel: %{message}"
@@ -1516,7 +1516,7 @@ msgstr "Kirja andmete laadimine ebaõnnestus"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Puhastuse käivitamine ebaõnnestus. Üksikasjade jaoks vaadake logisid."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:495
+#: lib/phoenix_kit/modules/emails/web/emails.ex:499
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Testkirja saatmine ebaõnnestus: %{reason}"
@@ -1620,7 +1620,7 @@ msgstr "SQS nähtavuse aegumine uuendati %{seconds} sekundini"
 msgid "Successfully imported %{count} blocked emails"
 msgstr "Edukalt imporditi %{count} blokeeritud kirja"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:475
+#: lib/phoenix_kit/modules/emails/web/emails.ex:476
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr "Testkiri edukalt saadetud aadressile %{recipient}! Kontrollige oma kirju, et näha haldusandmeid."
@@ -1765,12 +1765,12 @@ msgstr "E-kiri #%{uuid}"
 msgid "Email Tracking"
 msgstr "E-kirjade jälgimine"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:232
+#: lib/phoenix_kit/modules/emails/web/emails.ex:233
 #, elixir-autogen, elixir-format
 msgid "Email not found"
 msgstr "E-kirja ei leitud"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:639
+#: lib/phoenix_kit/modules/emails/web/emails.ex:661
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "E-kirja olek uuendatud"
@@ -1795,8 +1795,8 @@ msgstr "%{label} jälgimise uuendamine ebaõnnestus"
 msgid "Failed to update account polling"
 msgstr "Konto pollimise seadete uuendamine ebaõnnestus"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:643
-#: lib/phoenix_kit/modules/emails/web/emails.ex:653
+#: lib/phoenix_kit/modules/emails/web/emails.ex:665
+#: lib/phoenix_kit/modules/emails/web/emails.ex:675
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "E-kirja staatuse uuendamine ebaõnnestus"
@@ -1806,7 +1806,7 @@ msgstr "E-kirja staatuse uuendamine ebaõnnestus"
 msgid "Failed to update interval: %{reason}"
 msgstr "Intervalli uuendamine ebaõnnestus: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:696
+#: lib/phoenix_kit/modules/emails/web/emails.ex:718
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Tabeli veergude uuendamine ebaõnnestus"
@@ -1908,13 +1908,13 @@ msgstr "Integratsioon puudub"
 msgid "No mailer adapter configured yet."
 msgstr "Postiadapter pole veel seadistatud."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:242
+#: lib/phoenix_kit/modules/emails/web/emails.ex:243
 #, elixir-autogen, elixir-format
 msgid "No message ID available to sync this email"
 msgstr "Selle kirja sünkroonimiseks pole sõnumi ID-d saadaval"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:660
+#: lib/phoenix_kit/modules/emails/web/emails.ex:682
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "Uusi sündmusi pole"
@@ -1952,7 +1952,7 @@ msgid "Provider Message ID"
 msgstr "Pakkuja sõnumi ID"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:666
+#: lib/phoenix_kit/modules/emails/web/emails.ex:688
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Uusi sündmusi saadud: %{count}"
@@ -1998,7 +1998,7 @@ msgstr "Seiskunud"
 msgid "State"
 msgstr "Olek"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:691
+#: lib/phoenix_kit/modules/emails/web/emails.ex:713
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Tabeli veerud edukalt uuendatud"
@@ -2817,12 +2817,12 @@ msgstr "Eemalda vana salvestatud sisu automaatselt"
 msgid "AWS credentials not configured. Configure via Web UI at %{path} or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables."
 msgstr "AWS-i volitused pole seadistatud. Seadista need veebiliidese kaudu aadressil %{path} või määra keskkonnamuutujad AWS_ACCESS_KEY_ID ja AWS_SECRET_ACCESS_KEY."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:445
+#: lib/phoenix_kit/modules/emails/web/emails.ex:446
 #, elixir-autogen, elixir-format
 msgid "Not sent: %{recipient} is not an address mail can be delivered to."
 msgstr "Ei saadetud: %{recipient} ei ole aadress, kuhu posti saab toimetada."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:434
+#: lib/phoenix_kit/modules/emails/web/emails.ex:435
 #, elixir-autogen, elixir-format
 msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
 msgstr "Ei saadetud: arenduspostkast on välja lülitatud, seega kirjutati sõnum serveri logisse. Vali vaikimisi integratsioon või lülita postkast sisse."
@@ -2832,7 +2832,192 @@ msgstr "Ei saadetud: arenduspostkast on välja lülitatud, seega kirjutati sõnu
 msgid "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
 msgstr "SES-i sündmuste töötlemine on keelatud. Lülita seadetes sisse kohaletoimetamise sündmuste jälgimine, et kirja olekut sünkroonida."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:457
+#: lib/phoenix_kit/modules/emails/web/emails.ex:458
 #, elixir-autogen, elixir-format
 msgid "Test email to %{recipient} handed to the send queue; it goes out when the queue runs."
 msgstr "Testkiri saajale %{recipient} anti saatmisjärjekorda; see läheb välja, kui järjekord selle töötleb."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:115
+#, elixir-autogen, elixir-format
+msgid "An internal error occurred and the message was not sent. Details are in the server log."
+msgstr "Tekkis sisemine viga ja kirja ei saadetud. Üksikasjad on serveri logis."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:131
+#, elixir-autogen, elixir-format
+msgid "An internal error occurred. Details are in the server log."
+msgstr "Tekkis sisemine viga. Üksikasjad on serveri logis."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:87
+#, elixir-autogen, elixir-format
+msgid "CA certificate"
+msgstr "CA sertifikaat"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:277
+#, elixir-autogen, elixir-format
+msgid "Could not connect to the mail server. Check its address and port."
+msgstr "Meiliserveriga ei õnnestunud ühendust luua. Kontrollige aadressi ja porti."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:140
+#, elixir-autogen, elixir-format
+msgid "No sender address is set. Check the sender settings."
+msgstr "Saatja aadress on määramata. Kontrollige saatja seadeid."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:102
+#, elixir-autogen, elixir-format
+msgid "Sending to this recipient is blocked."
+msgstr "Sellele saajale saatmine on blokeeritud."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:75
+#, elixir-autogen, elixir-format
+msgid "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
+msgstr "Swooshil puudub HTTP-klient: teie seadistus lülitab Swooshi API-kliendi välja (phx.new teeb seda failis config/dev.exs). Määrake Swoosh.ApiClient.Finch ja taaskäivitage."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:283
+#, elixir-autogen, elixir-format
+msgid "The SMTP connection has an invalid setting: %{setting}."
+msgstr "SMTP-ühendusel on vigane säte: %{setting}."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:230
+#, elixir-autogen, elixir-format
+msgid "The TLS connection failed. Check the mail server's certificate."
+msgstr "TLS-ühendus ebaõnnestus. Kontrollige meiliserveri sertifikaati."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:207
+#, elixir-autogen, elixir-format
+msgid "The TLS connection to the mail server failed."
+msgstr "TLS-ühendus meiliserveriga ebaõnnestus."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:250
+#, elixir-autogen, elixir-format
+msgid "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
+msgstr "Ühendus katkes enne meiliserveri kinnitust. Kiri võis olla saadetud; kontrollige enne uuesti proovimist."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:109
+#, elixir-autogen, elixir-format
+msgid "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
+msgstr "Meiliadapter andis vea. Kiri võis olla saadetud või mitte. Üksikasjad on serveri logis."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:291
+#, elixir-autogen, elixir-format
+msgid "The mail provider refused the message."
+msgstr "E-posti teenusepakkuja lükkas kirja tagasi."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:294
+#, elixir-autogen, elixir-format
+msgid "The mail provider refused the message: %{reply}"
+msgstr "E-posti teenusepakkuja lükkas kirja tagasi: %{reply}"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:289
+#, elixir-autogen, elixir-format
+msgid "The mail provider rejected the credentials (%{code})."
+msgstr "E-posti teenusepakkuja ei võtnud sisselogimisandmeid vastu (%{code})."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:286
+#, elixir-autogen, elixir-format
+msgid "The mail provider rejected the credentials."
+msgstr "E-posti teenusepakkuja ei võtnud sisselogimisandmeid vastu."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:274
+#, elixir-autogen, elixir-format
+msgid "The mail server did not answer in time."
+msgstr "Meiliserver ei vastanud õigel ajal."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:244
+#, elixir-autogen, elixir-format
+msgid "The mail server did not answer in time. The message may still have been sent; check before trying again."
+msgstr "Meiliserver ei vastanud õigel ajal. Kiri võis siiski teele minna; kontrollige enne uuesti proovimist."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:221
+#, elixir-autogen, elixir-format
+msgid "The mail server does not offer the required TLS."
+msgstr "Meiliserver ei paku nõutavat TLS-i."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:218
+#, elixir-autogen, elixir-format
+msgid "The mail server does not offer the required authentication."
+msgstr "Meiliserver ei paku nõutavat autentimist."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:280
+#, elixir-autogen, elixir-format
+msgid "The provider of this send integration is not supported."
+msgstr "Selle saatmisintegratsiooni teenusepakkujat ei toetata."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:101
+#, elixir-autogen, elixir-format
+msgid "The recipient is on the blocklist."
+msgstr "Saaja on blokeerimisloendis."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:58
+#, elixir-autogen, elixir-format
+msgid "The send integration connection no longer exists. Choose another one."
+msgstr "Saatmisintegratsiooni ühendust pole enam olemas. Valige mõni teine."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:62
+#, elixir-autogen, elixir-format
+msgid "The send integration is missing required field(s): %{fields}"
+msgstr "Saatmisintegratsioonil puuduvad kohustuslikud väljad: %{fields}"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:55
+#, elixir-autogen, elixir-format
+msgid "The send integration is not configured. Check the email sending settings."
+msgstr "Saatmisintegratsioon pole seadistatud. Kontrollige e-kirjade saatmise seadeid."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:272
+#, elixir-autogen, elixir-format
+msgid "The sender or recipient address is not valid."
+msgstr "Saatja või saaja aadress on vigane."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:91
+#, elixir-autogen, elixir-format
+msgid "The server has no system CA certificates, so the mail server cannot be verified. Install them (for example the ca-certificates package)."
+msgstr "Serveris puuduvad süsteemi CA sertifikaadid, seega ei saa meiliserverit kontrollida. Paigaldage need (näiteks pakett ca-certificates)."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:99
+#, elixir-autogen, elixir-format
+msgid "This SMTP server is not allowed for this connection."
+msgstr "See SMTP-server pole selle ühenduse puhul lubatud."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:176
+#, elixir-autogen, elixir-format
+msgid "Unknown error. Details are in the server log."
+msgstr "Tundmatu viga. Üksikasjad on serveri logis."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:85
+#, elixir-autogen, elixir-format
+msgid "authentication"
+msgstr "autentimine"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:83
+#, elixir-autogen, elixir-format
+msgid "certificate verification"
+msgstr "sertifikaadi kontroll"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:80
+#, elixir-autogen, elixir-format
+msgid "encryption"
+msgstr "krüpteerimine"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
+#, elixir-autogen, elixir-format
+msgid "port"
+msgstr "port"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:86
+#, elixir-autogen, elixir-format
+msgid "timeout"
+msgstr "ajalõpp"
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:256
+#, elixir-autogen, elixir-format
+msgid "The mail server's answer could not be read. The message may have been sent; check before trying again."
+msgstr "Meiliserveri vastust ei õnnestunud lugeda. Kiri võis olla saadetud; enne uuesti proovimist kontrollige."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:262
+#, elixir-autogen, elixir-format
+msgid "The message was not sent: the request could not be built. Check the API key and the server address for extra spaces or invisible characters."
+msgstr "Kirja ei saadetud: päringut ei õnnestunud koostada. Kontrollige, et API võtmes ja serveri aadressis poleks liigseid tühikuid ega nähtamatuid märke."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:268
+#, elixir-autogen, elixir-format
+msgid "The mail server sent an unexpected response before taking the message. It was not sent."
+msgstr "Meiliserver saatis enne kirja vastuvõtmist ootamatu vastuse. Kirja ei saadetud."
