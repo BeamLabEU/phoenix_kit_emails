@@ -1496,7 +1496,7 @@ msgstr "Срок хранения писем обновлён до %{days} дн�
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Коэффициент выборки писем обновлён до %{rate}%"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:476
+#: lib/phoenix_kit/modules/emails/web/emails.ex:485
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Ошибка при отправке тестового письма: %{message}"
@@ -1516,7 +1516,7 @@ msgstr "Не удалось загрузить данные письма"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Не удалось запустить очистку. Проверьте логи для подробностей."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:456
+#: lib/phoenix_kit/modules/emails/web/emails.ex:459
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Не удалось отправить тестовое письмо: %{reason}"
@@ -1771,7 +1771,7 @@ msgstr "Отслеживание писем"
 msgid "Email not found"
 msgstr "Письмо не найдено"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:604
+#: lib/phoenix_kit/modules/emails/web/emails.ex:621
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "Статус письма обновлён"
@@ -1796,8 +1796,8 @@ msgstr "Не удалось обновить отслеживание %{label}"
 msgid "Failed to update account polling"
 msgstr "Не удалось обновить настройку опроса аккаунта"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:608
-#: lib/phoenix_kit/modules/emails/web/emails.ex:618
+#: lib/phoenix_kit/modules/emails/web/emails.ex:625
+#: lib/phoenix_kit/modules/emails/web/emails.ex:635
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "Не удалось обновить статус письма"
@@ -1807,7 +1807,7 @@ msgstr "Не удалось обновить статус письма"
 msgid "Failed to update interval: %{reason}"
 msgstr "Не удалось обновить интервал: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:661
+#: lib/phoenix_kit/modules/emails/web/emails.ex:678
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Не удалось обновить столбцы таблицы"
@@ -1915,7 +1915,7 @@ msgid "No message ID available to sync this email"
 msgstr "Нет ID сообщения для синхронизации этого письма"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:625
+#: lib/phoenix_kit/modules/emails/web/emails.ex:642
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "Новых событий нет"
@@ -1953,7 +1953,7 @@ msgid "Provider Message ID"
 msgstr "ID сообщения провайдера"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:631
+#: lib/phoenix_kit/modules/emails/web/emails.ex:648
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Новых событий получено: %{count}"
@@ -1999,7 +1999,7 @@ msgstr "Зависло"
 msgid "State"
 msgstr "Статус"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:656
+#: lib/phoenix_kit/modules/emails/web/emails.ex:673
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Столбцы таблицы успешно обновлены"
@@ -2814,157 +2814,177 @@ msgstr "Старый сохранённый текст будет удалять
 msgid "Remove old stored bodies automatically"
 msgstr "Удалять старый сохранённый текст автоматически"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:96
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:108
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred and the message was not sent. Details are in the server log."
 msgstr "Произошла внутренняя ошибка, письмо не отправлено. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:107
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:121
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred. Details are in the server log."
 msgstr "Произошла внутренняя ошибка. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:64
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:80
 #, elixir-autogen, elixir-format
 msgid "CA certificate"
 msgstr "сертификат CA"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:157
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:213
 #, elixir-autogen, elixir-format
 msgid "Could not connect to the mail server. Check its address and port."
 msgstr "Не удалось подключиться к почтовому серверу. Проверьте адрес и порт."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:95
 #, elixir-autogen, elixir-format
 msgid "Sending to this recipient is blocked."
 msgstr "Отправка этому получателю заблокирована."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:52
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:68
 #, elixir-autogen, elixir-format
 msgid "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
 msgstr "У Swoosh нет HTTP-клиента: в конфигурации API-клиент Swoosh выключен (так делает phx.new в config/dev.exs). Укажите Swoosh.ApiClient.Finch и перезапустите приложение."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:163
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:219
 #, elixir-autogen, elixir-format
 msgid "The SMTP connection has an invalid setting: %{setting}."
 msgstr "В SMTP-подключении неверная настройка: %{setting}."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:133
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:165
 #, elixir-autogen, elixir-format
 msgid "The TLS connection to the mail server failed."
 msgstr "Не удалось установить TLS-соединение с почтовым сервером."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:90
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:102
 #, elixir-autogen, elixir-format
 msgid "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
 msgstr "Сбой почтового адаптера. Письмо могло уйти, а могло и нет. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:171
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:227
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message."
 msgstr "Почтовый провайдер отклонил письмо."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:174
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:230
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message: %{reply}"
 msgstr "Почтовый провайдер отклонил письмо: %{reply}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:166
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:222
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials."
 msgstr "Почтовый провайдер отклонил учётные данные."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:154
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:210
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."
 msgstr "Почтовый сервер не ответил вовремя."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:84
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:198
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time. The message may still have been sent; check before trying again."
 msgstr "Почтовый сервер не ответил вовремя. Письмо всё же могло уйти — проверьте, прежде чем пробовать снова."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:142
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:174
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required TLS."
 msgstr "Почтовый сервер не предлагает требуемый TLS."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:139
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:171
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required authentication."
 msgstr "Почтовый сервер не предлагает требуемую аутентификацию."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:147
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:179
 #, elixir-autogen, elixir-format
 msgid "The mail server sent an unexpected response."
 msgstr "Почтовый сервер прислал неожиданный ответ."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:160
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:216
 #, elixir-autogen, elixir-format
 msgid "The provider of this send integration is not supported."
 msgstr "Провайдер этой интеграции отправки не поддерживается."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:78
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:94
 #, elixir-autogen, elixir-format
 msgid "The recipient is on the blocklist."
 msgstr "Получатель находится в списке блокировки."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:35
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:51
 #, elixir-autogen, elixir-format
 msgid "The send integration connection no longer exists. Choose another one."
 msgstr "Подключение интеграции отправки больше не существует. Выберите другое."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:39
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:55
 #, elixir-autogen, elixir-format
 msgid "The send integration is missing required field(s): %{fields}"
 msgstr "В интеграции отправки не заполнены обязательные поля: %{fields}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:32
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:48
 #, elixir-autogen, elixir-format
 msgid "The send integration is not configured. Check the email sending settings."
 msgstr "Интеграция отправки не настроена. Проверьте настройки отправки писем."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:68
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:84
 #, elixir-autogen, elixir-format
 msgid "The server has no system CA certificates, so the mail server cannot be verified. Install them (for example the ca-certificates package)."
 msgstr "На сервере нет системных сертификатов CA, поэтому проверить почтовый сервер нельзя. Установите их (например, пакет ca-certificates)."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:76
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:92
 #, elixir-autogen, elixir-format
 msgid "This SMTP server is not allowed for this connection."
 msgstr "Этот SMTP-сервер не разрешён для данного подключения."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:128
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:160
 #, elixir-autogen, elixir-format
 msgid "Unknown error. Details are in the server log."
 msgstr "Неизвестная ошибка. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:62
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:78
 #, elixir-autogen, elixir-format
 msgid "authentication"
 msgstr "аутентификация"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:60
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:76
 #, elixir-autogen, elixir-format
 msgid "certificate verification"
 msgstr "проверка сертификата"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:57
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:73
 #, elixir-autogen, elixir-format
 msgid "encryption"
 msgstr "шифрование"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:56
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:72
 #, elixir-autogen, elixir-format
 msgid "port"
 msgstr "порт"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:63
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
 #, elixir-autogen, elixir-format
 msgid "timeout"
 msgstr "тайм-аут"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:169
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:225
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials (%{code})."
 msgstr "Почтовый провайдер отклонил учётные данные (%{code})."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:130
+#, elixir-autogen, elixir-format
+msgid "No sender address is set. Check the sender settings."
+msgstr "Не задан адрес отправителя. Проверьте настройки отправителя."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:184
+#, elixir-autogen, elixir-format
+msgid "The TLS connection failed. Check the mail server's certificate."
+msgstr "Не удалось установить TLS-соединение. Проверьте сертификат почтового сервера."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:204
+#, elixir-autogen, elixir-format
+msgid "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
+msgstr "Соединение оборвалось до подтверждения от почтового сервера. Письмо могло уйти — проверьте, прежде чем пробовать снова."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:208
+#, elixir-autogen, elixir-format
+msgid "The sender or recipient address is not valid."
+msgstr "Адрес отправителя или получателя недопустим."

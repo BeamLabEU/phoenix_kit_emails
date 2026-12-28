@@ -1494,7 +1494,7 @@ msgstr "Email retention period updated to %{days} days"
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Email sampling rate updated to %{rate}%"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:476
+#: lib/phoenix_kit/modules/emails/web/emails.ex:485
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Error sending test email: %{message}"
@@ -1514,7 +1514,7 @@ msgstr "Failed to load email data"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Failed to run cleanup. Please check logs for details."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:456
+#: lib/phoenix_kit/modules/emails/web/emails.ex:459
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Failed to send test email: %{reason}"
@@ -1768,7 +1768,7 @@ msgstr "Email Tracking"
 msgid "Email not found"
 msgstr "Email not found"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:604
+#: lib/phoenix_kit/modules/emails/web/emails.ex:621
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "Email status updated"
@@ -1793,8 +1793,8 @@ msgstr "Failed to update %{label} tracking"
 msgid "Failed to update account polling"
 msgstr "Failed to update account polling"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:608
-#: lib/phoenix_kit/modules/emails/web/emails.ex:618
+#: lib/phoenix_kit/modules/emails/web/emails.ex:625
+#: lib/phoenix_kit/modules/emails/web/emails.ex:635
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "Failed to update email status"
@@ -1804,7 +1804,7 @@ msgstr "Failed to update email status"
 msgid "Failed to update interval: %{reason}"
 msgstr "Failed to update interval: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:661
+#: lib/phoenix_kit/modules/emails/web/emails.ex:678
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Failed to update table columns"
@@ -1912,7 +1912,7 @@ msgid "No message ID available to sync this email"
 msgstr "No message ID available to sync this email"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:625
+#: lib/phoenix_kit/modules/emails/web/emails.ex:642
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "No new events"
@@ -1950,7 +1950,7 @@ msgid "Provider Message ID"
 msgstr "Provider Message ID"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:631
+#: lib/phoenix_kit/modules/emails/web/emails.ex:648
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Received %{count} new event(s)"
@@ -1996,7 +1996,7 @@ msgstr "Stalled"
 msgid "State"
 msgstr "State"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:656
+#: lib/phoenix_kit/modules/emails/web/emails.ex:673
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Table columns updated successfully"
@@ -2808,157 +2808,177 @@ msgstr ""
 msgid "Remove old stored bodies automatically"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:96
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:108
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred and the message was not sent. Details are in the server log."
 msgstr "An internal error occurred and the message was not sent. Details are in the server log."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:107
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:121
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred. Details are in the server log."
 msgstr "An internal error occurred. Details are in the server log."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:64
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:80
 #, elixir-autogen, elixir-format
 msgid "CA certificate"
 msgstr "CA certificate"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:157
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:213
 #, elixir-autogen, elixir-format
 msgid "Could not connect to the mail server. Check its address and port."
 msgstr "Could not connect to the mail server. Check its address and port."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:95
 #, elixir-autogen, elixir-format
 msgid "Sending to this recipient is blocked."
 msgstr "Sending to this recipient is blocked."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:52
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:68
 #, elixir-autogen, elixir-format
 msgid "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
 msgstr "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:163
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:219
 #, elixir-autogen, elixir-format
 msgid "The SMTP connection has an invalid setting: %{setting}."
 msgstr "The SMTP connection has an invalid setting: %{setting}."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:133
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:165
 #, elixir-autogen, elixir-format
 msgid "The TLS connection to the mail server failed."
 msgstr "The TLS connection to the mail server failed."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:90
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:102
 #, elixir-autogen, elixir-format
 msgid "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
 msgstr "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:171
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:227
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message."
 msgstr "The mail provider refused the message."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:174
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:230
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message: %{reply}"
 msgstr "The mail provider refused the message: %{reply}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:166
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:222
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials."
 msgstr "The mail provider rejected the credentials."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:154
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:210
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."
 msgstr "The mail server did not answer in time."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:84
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:198
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time. The message may still have been sent; check before trying again."
 msgstr "The mail server did not answer in time. The message may still have been sent; check before trying again."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:142
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:174
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required TLS."
 msgstr "The mail server does not offer the required TLS."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:139
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:171
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required authentication."
 msgstr "The mail server does not offer the required authentication."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:147
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:179
 #, elixir-autogen, elixir-format
 msgid "The mail server sent an unexpected response."
 msgstr "The mail server sent an unexpected response."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:160
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:216
 #, elixir-autogen, elixir-format
 msgid "The provider of this send integration is not supported."
 msgstr "The provider of this send integration is not supported."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:78
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:94
 #, elixir-autogen, elixir-format
 msgid "The recipient is on the blocklist."
 msgstr "The recipient is on the blocklist."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:35
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:51
 #, elixir-autogen, elixir-format
 msgid "The send integration connection no longer exists. Choose another one."
 msgstr "The send integration connection no longer exists. Choose another one."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:39
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:55
 #, elixir-autogen, elixir-format
 msgid "The send integration is missing required field(s): %{fields}"
 msgstr "The send integration is missing required field(s): %{fields}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:32
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:48
 #, elixir-autogen, elixir-format
 msgid "The send integration is not configured. Check the email sending settings."
 msgstr "The send integration is not configured. Check the email sending settings."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:68
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:84
 #, elixir-autogen, elixir-format
 msgid "The server has no system CA certificates, so the mail server cannot be verified. Install them (for example the ca-certificates package)."
 msgstr "The server has no system CA certificates, so the mail server cannot be verified. Install them (for example the ca-certificates package)."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:76
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:92
 #, elixir-autogen, elixir-format
 msgid "This SMTP server is not allowed for this connection."
 msgstr "This SMTP server is not allowed for this connection."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:128
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:160
 #, elixir-autogen, elixir-format
 msgid "Unknown error. Details are in the server log."
 msgstr "Unknown error. Details are in the server log."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:62
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:78
 #, elixir-autogen, elixir-format
 msgid "authentication"
 msgstr "authentication"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:60
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:76
 #, elixir-autogen, elixir-format
 msgid "certificate verification"
 msgstr "certificate verification"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:57
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:73
 #, elixir-autogen, elixir-format
 msgid "encryption"
 msgstr "encryption"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:56
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:72
 #, elixir-autogen, elixir-format
 msgid "port"
 msgstr "port"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:63
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
 #, elixir-autogen, elixir-format
 msgid "timeout"
 msgstr "timeout"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:169
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:225
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials (%{code})."
 msgstr "The mail provider rejected the credentials (%{code})."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:130
+#, elixir-autogen, elixir-format
+msgid "No sender address is set. Check the sender settings."
+msgstr "No sender address is set. Check the sender settings."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:184
+#, elixir-autogen, elixir-format
+msgid "The TLS connection failed. Check the mail server's certificate."
+msgstr "The TLS connection failed. Check the mail server's certificate."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:204
+#, elixir-autogen, elixir-format
+msgid "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
+msgstr "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:208
+#, elixir-autogen, elixir-format
+msgid "The sender or recipient address is not valid."
+msgstr "The sender or recipient address is not valid."

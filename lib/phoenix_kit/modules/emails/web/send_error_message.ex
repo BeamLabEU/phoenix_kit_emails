@@ -3,15 +3,18 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   Turns the reason of a failed send into a sentence for an administrator.
 
   The reason is whatever `PhoenixKit.Mailer.deliver_email/2` or the mail
-  adapter answered. It is never printed with `inspect/1`: an adapter error may
-  quote the connection's configuration, credentials included. Only text the
-  provider itself wrote (an SMTP reply, an API error message) is quoted, cut
-  short and with anything that looks like a credential removed. The raw term
-  stays in the server log.
+  adapter answered. `message/1` never prints it with `inspect/1`: an adapter
+  error may quote the connection's configuration, credentials included. Only
+  text the provider itself wrote (an SMTP reply, an API error message) is
+  quoted, cut short. `log_reason/1` is the same reason for the server log.
+
+  Both mask the usual ways a credential is written. That is a safety net, not a
+  guarantee: a secret in an unforeseen shape passes through.
   """
 
   use Gettext, backend: PhoenixKit.Modules.Emails.Gettext
 
+  alias PhoenixKit.Mailer
   alias PhoenixKit.Mailer.SmtpEndpointPolicy
 
   @max_reply 300
@@ -20,10 +23,23 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   # included. The code alone says what is wrong.
   @ses_credential_codes ~w(
     SignatureDoesNotMatch InvalidClientTokenId IncompleteSignature
-    MissingAuthenticationToken UnrecognizedClientException
+    MissingAuthenticationToken UnrecognizedClientException InvalidSignatureException
   )
 
-  @connect_reasons ~w(nxdomain econnrefused econnreset closed ehostunreach enetunreach)a
+  # Reasons that mean the request never left.
+  @unreachable ~w(
+    nxdomain econnrefused ehostunreach enetunreach could_not_connect connection_dead
+    connection_not_ready pool_not_available
+  )a
+  @not_reached_in_time ~w(etimedout connect_timeout checkout_timeout)a
+
+  # Reasons after which the other side may already have the message.
+  @no_answer ~w(timeout request_timeout)a
+  @dropped ~w(closed econnreset connection_closed disconnected connection_process_went_down read_only)a
+
+  @network_reasons @unreachable ++ @not_reached_in_time ++ @no_answer ++ @dropped
+
+  @transport_errors [Mint.TransportError, Finch.TransportError, Req.TransportError]
 
   @doc "A translated sentence naming why the send failed."
   @spec message(term()) :: String.t()
@@ -79,11 +95,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def message({:blocked, _}), do: gettext("Sending to this recipient is blocked.")
 
   # Failures inside the application
-  def message({:delivery_exception, :timeout}),
-    do:
-      gettext(
-        "The mail server did not answer in time. The message may still have been sent; check before trying again."
-      )
+  def message({:delivery_exception, :timeout}), do: no_answer()
 
   def message({:delivery_exception, _}),
     do:
@@ -99,14 +111,35 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   # Structs come before the provider answers: an exception may carry `code` and
   # `message` too, and its text is never quoted.
-  def message(%module{reason: reason})
-      when module in [Mint.TransportError, Finch.TransportError, Req.TransportError],
-      do: transport(reason)
+  def message(%module{reason: reason} = error) when module in @transport_errors,
+    do: transport(reason, Map.get(error, :phase))
+
+  def message(%Finch.Error{reason: reason}) when reason in @network_reasons,
+    do: transport(reason, nil)
 
   def message(%{__exception__: true}),
     do: gettext("An internal error occurred. Details are in the server log.")
 
+  # Addresses
+  def message({kind, _}) when kind in [:smtp_rfc5322_parse, :smtp_rfc5322_scan],
+    do: bad_address()
+
+  def message({:invalid_address, _}), do: bad_address()
+
+  def message(:from_not_set),
+    do: gettext("No sender address is set. Check the sender settings.")
+
+  # Network
+  def message({:acceptance_unknown, _status, _body}), do: broke_off()
+  def message(reason) when reason in @network_reasons, do: transport(reason, nil)
+
   # Amazon SES
+  def message({_status, %{code: code, message: _}}) when code in @ses_credential_codes,
+    do: rejected_credentials(code)
+
+  def message({status, %{code: code, message: text}}) when is_integer(status),
+    do: refused(join(code || "HTTP #{status}", text))
+
   def message(%{code: code, message: _}) when code in @ses_credential_codes,
     do: rejected_credentials(code)
 
@@ -116,13 +149,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def message({status, body}) when is_integer(status),
     do: refused(join("HTTP #{status}", body_text(body)))
 
-  # SMTP, as `gen_smtp` reports it
+  # SMTP, as `gen_smtp` reports it. With `:send` the session was already open,
+  # so a lost connection does not say the server has not taken the message.
+  def message({:send, {:network_failure, _host, _}}), do: broke_off()
+
   def message({type, failure}) when type in [:retries_exceeded, :no_more_hosts, :send],
     do: smtp(failure)
-
-  # Network
-  def message(:timeout), do: timed_out()
-  def message(reason) when reason in @connect_reasons, do: cannot_connect()
 
   def message(_),
     do: gettext("Unknown error. Details are in the server log.")
@@ -141,15 +173,39 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp smtp({:missing_requirement, _host, :tls}),
     do: gettext("The mail server does not offer the required TLS.")
 
-  defp smtp({:network_failure, _host, {:error, reason}}), do: transport(reason)
+  defp smtp({:network_failure, _host, {:error, reason}}), do: transport(reason, :connect)
 
   defp smtp({:unexpected_response, _host, _}),
     do: gettext("The mail server sent an unexpected response.")
 
   defp smtp(_), do: message(:unknown)
 
-  defp transport(reason) when reason in [:timeout, :etimedout], do: timed_out()
-  defp transport(_), do: cannot_connect()
+  defp transport({:tls_alert, _}, _phase),
+    do: gettext("The TLS connection failed. Check the mail server's certificate.")
+
+  # `:connect` — the connection never opened, so nothing was sent.
+  defp transport(reason, :connect) when reason in [:timeout | @not_reached_in_time],
+    do: timed_out()
+
+  defp transport(_, :connect), do: cannot_connect()
+  defp transport(reason, _) when reason in @no_answer, do: no_answer()
+  defp transport(reason, _) when reason in @dropped, do: broke_off()
+  defp transport(reason, _) when reason in @not_reached_in_time, do: timed_out()
+  defp transport(_, _), do: cannot_connect()
+
+  defp no_answer,
+    do:
+      gettext(
+        "The mail server did not answer in time. The message may still have been sent; check before trying again."
+      )
+
+  defp broke_off,
+    do:
+      gettext(
+        "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
+      )
+
+  defp bad_address, do: gettext("The sender or recipient address is not valid.")
 
   defp timed_out, do: gettext("The mail server did not answer in time.")
 
@@ -173,7 +229,19 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp refused(reply),
     do: gettext("The mail provider refused the message: %{reply}", reply: reply)
 
+  # Brevo and Mailgun say "message", Postmark "Message", SendGrid "errors".
   defp body_text(%{"message" => text}), do: text
+  defp body_text(%{"Message" => text}), do: text
+
+  defp body_text(%{"errors" => errors}) when is_list(errors) do
+    errors
+    |> Enum.flat_map(fn
+      %{"message" => text} when is_binary(text) -> [text]
+      _ -> []
+    end)
+    |> Enum.join("; ")
+  end
+
   defp body_text(_), do: nil
 
   defp join(prefix, text) do
@@ -182,27 +250,41 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     |> Enum.join(" – ")
   end
 
-  # The provider's own words: only valid text, one line, no credentials, short.
+  # The provider's own words: valid text, one line, no credentials, short.
   defp clean(text) when is_binary(text) do
-    if String.valid?(text) do
-      text
-      |> redact()
-      |> String.replace(~r/\s+/u, " ")
-      |> String.trim()
-      |> truncate()
-    else
-      ""
-    end
+    text
+    |> readable()
+    |> redact()
+    |> String.replace(~r/\s+/u, " ")
+    |> String.trim()
+    |> truncate()
   end
 
   defp clean(_), do: ""
+
+  # A reply in another encoding keeps its ASCII part, which holds the SMTP code.
+  defp readable(text) do
+    if String.valid?(text) do
+      text
+    else
+      for <<byte <- text>>, into: "", do: if(byte < 128, do: <<byte>>, else: "?")
+    end
+  end
+
+  @secret_keys "password|passwd|(?<![a-z])pass|(?<![a-z])pwd|secret(?:[-_ ]?(?:access[-_ ]?)?key)?|" <>
+                 "api[-_ ]?key|access[-_ ]?key|token|signature"
 
   defp redact(text) do
     text
     |> String.replace(~r/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, "***")
     |> String.replace(~r/\b(?:xkeysib|xsmtpsib)-[\w-]+|\bSG\.[\w-]+\.[\w-]+/, "***")
+    |> String.replace(~r/\bBearer\s+[\w.~+\/=-]+/i, "Bearer ***")
+    |> String.replace(~r/:\/\/[^\/\s:@"']*:[^\/\s"']*@/, "://***@")
     |> String.replace(
-      ~r/((?:password|passwd|secret|api[-_ ]?key|token)["']?\s*[:=]\s*)["']?[^\s"',;\]\)}]+/i,
+      Regex.compile!(
+        "((?:#{@secret_keys})[\"']?\\s*(?:=>|[:=])\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s\"',;&\\]\\)}]+)",
+        "i"
+      ),
       "\\1***"
     )
   end
@@ -211,5 +293,45 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     if String.length(text) > @max_reply,
       do: String.slice(text, 0, @max_reply) <> "…",
       else: text
+  end
+
+  @doc """
+  The reason as one line for the server log: addresses and credentials masked,
+  and an exception named by its module only — its message can carry the
+  adapter's whole configuration.
+  """
+  @spec log_reason(term()) :: String.t()
+  def log_reason(reason) do
+    reason
+    |> scrub()
+    |> Mailer.describe_delivery_error()
+    |> redact()
+  end
+
+  # Before `inspect`: strings are masked while they are still whole, so the
+  # address masking cannot leave half of a password from a URL behind.
+  defp scrub(%module{reason: reason}) when module in @transport_errors,
+    do: {module, scrub(reason)}
+
+  defp scrub(%module{__exception__: true}), do: module
+  defp scrub(text) when is_binary(text), do: text |> readable() |> redact()
+  defp scrub([head | tail]), do: [scrub(head) | scrub(tail)]
+
+  defp scrub(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> Enum.map(&scrub/1) |> List.to_tuple()
+
+  defp scrub(%_{} = struct), do: struct |> Map.from_struct() |> scrub()
+
+  defp scrub(map) when is_map(map),
+    do: Map.new(map, fn {key, value} -> {key, scrub_value(key, value)} end)
+
+  defp scrub(other), do: other
+
+  # A map entry is named apart from its value, so the name alone marks a secret.
+  defp scrub_value(key, value) do
+    if (is_atom(key) or is_binary(key)) and
+         Regex.match?(Regex.compile!("(?:#{@secret_keys})$", "i"), to_string(key)),
+       do: "***",
+       else: scrub(value)
   end
 end

@@ -7,6 +7,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
 
   use PhoenixKitEmails.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias PhoenixKit.Modules.Emails.Web.Emails, as: EmailsLive
   alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
 
@@ -113,6 +115,100 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       end
     end
 
+    test "a connection lost while sending does not claim nothing was sent" do
+      for reason <- [
+            {:send, {:network_failure, "h", {:error, :closed}}},
+            {:send, {:network_failure, "h", {:error, :timeout}}},
+            {:acceptance_unknown, 200, "{}"},
+            %Finch.TransportError{reason: :closed},
+            %Finch.Error{reason: :connection_closed}
+          ] do
+        assert SendErrorMessage.message(reason) =~ "may have been sent", inspect(reason)
+      end
+
+      assert SendErrorMessage.message(%Finch.TransportError{reason: :timeout}) =~
+               "may still have been sent"
+
+      connect = %Finch.TransportError{reason: :timeout, phase: :connect}
+      refute SendErrorMessage.message(connect) =~ "sent"
+    end
+
+    test "names a certificate problem, not the address and port" do
+      alert = {:tls_alert, {:unknown_ca, ~c"unknown ca"}}
+
+      for reason <- [
+            {:retries_exceeded, {:network_failure, "h", {:error, alert}}},
+            %Mint.TransportError{reason: alert},
+            %Finch.TransportError{reason: alert, phase: :connect}
+          ] do
+        assert SendErrorMessage.message(reason) =~ "certificate", inspect(reason)
+      end
+    end
+
+    test "quotes what each HTTP adapter puts its error text under" do
+      for {reason, expected} <- [
+            {{400, %{code: "BadRequestException", message: "Missing subject"}},
+             "Missing subject"},
+            {{422, %{"ErrorCode" => 300, "Message" => "Invalid From"}}, "Invalid From"},
+            {{400, %{"errors" => [%{"message" => "Bad to"}, %{"message" => "Bad from"}]}},
+             "Bad to; Bad from"},
+            {{403, %{code: "InvalidSignatureException", message: "canonical"}},
+             "rejected the credentials"}
+          ] do
+        assert SendErrorMessage.message(reason) =~ expected, inspect(reason)
+      end
+    end
+
+    test "names the common reasons that used to be unknown" do
+      for {reason, expected} <- [
+            {{:smtp_rfc5322_parse, ~c"syntax error"}, "address is not valid"},
+            {{:smtp_rfc5322_scan, ~c"illegal"}, "address is not valid"},
+            {{:invalid_address, "a\r\n@b.test"}, "address is not valid"},
+            {:from_not_set, "sender address"},
+            {:etimedout, "did not answer in time"},
+            {:connect_timeout, "did not answer in time"},
+            {:checkout_timeout, "did not answer in time"},
+            {%Finch.Error{reason: :request_timeout}, "may still have been sent"},
+            {%Finch.Error{reason: :could_not_connect}, "Could not connect"}
+          ] do
+        assert SendErrorMessage.message(reason) =~ expected, inspect(reason)
+      end
+    end
+
+    test "masks the other ways a credential is written" do
+      for text <- [
+            ~s(secret_key=zz9SECRET),
+            ~s("secret_access_key": "zz9SECRET"),
+            ~s(pwd=zz9SECRET),
+            ~s(pass: zz9SECRET),
+            ~s(Signature=zz9SECRET),
+            ~s(Authorization: Bearer zz9SECRET),
+            ~s(smtp://user:zz9SECRET@mail.test),
+            ~s(password="two words zz9SECRET"),
+            ~s(key SG.abcdefgh.zz9SECRET rejected)
+          ] do
+        refute SendErrorMessage.message({500, %{"message" => text}}) =~ "zz9SECRET", text
+        refute SendErrorMessage.log_reason({:x, text}) =~ "zz9SECRET", text
+      end
+    end
+
+    test "keeps the readable part of a reply that is not UTF-8, on one line" do
+      reply = <<"550 no  such\r\n user ", 0xE9, "\r\n">>
+      message = SendErrorMessage.message({:send, {:permanent_failure, "h", reply}})
+
+      assert message =~ "550 no such user ?"
+      assert String.valid?(message)
+    end
+
+    test "log_reason/1 keeps the cause and never an exception's text" do
+      assert SendErrorMessage.log_reason({:send, :nxdomain}) =~ "nxdomain"
+
+      logged = SendErrorMessage.log_reason({:x, [ArgumentError.exception("zz9SECRET")]})
+
+      assert logged =~ "ArgumentError"
+      refute logged =~ "zz9SECRET"
+    end
+
     test "never quotes an exception, even one shaped like a provider answer" do
       message = SendErrorMessage.message(%CodedError{code: "x", message: "config: hunter2"})
 
@@ -164,6 +260,18 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
 
       refute socket.assigns.test_email_sending
       socket.assigns.flash["error"]
+    end
+
+    test "writes the cause into the log line itself" do
+      log =
+        capture_log(fn ->
+          flash_after({:error, {:weird_cause, "zz9"}})
+          flash_after({:raise, ArgumentError.exception("zz9SECRET")})
+        end)
+
+      assert log =~ "Failed to send test email: {:weird_cause"
+      assert log =~ "Exception while sending test email: ArgumentError at "
+      refute log =~ "zz9SECRET"
     end
 
     test "shows the readable cause, not the term" do

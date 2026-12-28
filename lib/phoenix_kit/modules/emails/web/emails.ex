@@ -442,9 +442,12 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
          |> load_stats()}
 
       {:error, reason} ->
-        Logger.error("Failed to send test email", %{
+        # The cause is part of the line: the default log format drops metadata.
+        cause = SendErrorMessage.log_reason(reason)
+
+        Logger.error("Failed to send test email: #{cause}", %{
           recipient: recipient,
-          reason: inspect(reason),
+          reason: cause,
           module: __MODULE__
         })
 
@@ -460,13 +463,19 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
     end
   rescue
     error ->
-      Logger.error("Exception while sending test email", %{
-        recipient: recipient,
-        error_message: Exception.message(error),
-        error_type: error.__struct__,
-        stacktrace: Exception.format_stacktrace(__STACKTRACE__),
-        module: __MODULE__
-      })
+      # No exception message and no stacktrace arguments: either can hold the
+      # adapter's configuration.
+      stacktrace = Enum.map(__STACKTRACE__, &without_arguments/1)
+
+      Logger.error(
+        "Exception while sending test email: #{inspect(error.__struct__)} at #{origin(stacktrace)}",
+        %{
+          recipient: recipient,
+          error_type: error.__struct__,
+          stacktrace: Exception.format_stacktrace(stacktrace),
+          module: __MODULE__
+        }
+      )
 
       {:noreply,
        socket
@@ -480,6 +489,14 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
   end
 
   ## --- Private Helper Functions ---
+
+  defp without_arguments({module, function, args, location}) when is_list(args),
+    do: {module, function, length(args), location}
+
+  defp without_arguments(entry), do: entry
+
+  defp origin([entry | _]), do: Exception.format_stacktrace_entry(entry)
+  defp origin([]), do: "unknown"
 
   # Apply default filter values
   defp assign_filter_defaults(socket) do
