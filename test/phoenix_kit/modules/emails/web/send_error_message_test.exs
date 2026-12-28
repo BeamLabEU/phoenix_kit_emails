@@ -398,7 +398,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     end
 
     test "says that a reply was left out in the reader's language" do
-      reply = String.duplicate("a", 20_000)
+      reply = {500, %{"message" => String.duplicate("a", 20_000)}}
 
       for {locale, sentence} <- [
             {"en", @omitted},
@@ -406,8 +406,48 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
             {"ru", "слишком длинный"}
           ] do
         Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, locale, fn ->
-          assert SendErrorMessage.mask(reply) =~ sentence
+          assert SendErrorMessage.message(reply) =~ sentence
         end)
+      end
+    end
+
+    # `mask/1` is what the log row keeps, and the row's sentences are English
+    # whoever sent the message.
+    test "keeps the sentence about a left out reply in English in the log row" do
+      Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, "ru", fn ->
+        assert SendErrorMessage.mask(String.duplicate("a", 20_000)) == @omitted
+      end)
+    end
+
+    test "masks a Cookie header written without quotes" do
+      for text <- [
+            "Cookie: session=zz9SECRET",
+            "cookie:session=zz9SECRET",
+            "Set-Cookie: sid=zz9SECRET; Path=/; HttpOnly",
+            "request had Cookie: theme=dark; session=zz9SECRET and failed"
+          ] do
+        refute SendErrorMessage.mask(text) =~ "zz9SECRET", text
+        refute SendErrorMessage.message({500, %{"message" => text}}) =~ "zz9SECRET", text
+      end
+
+      for text <- ["cookie policy: accepted", "Cookie: not accepted by the server"] do
+        assert SendErrorMessage.mask(text) == text
+      end
+    end
+
+    test "a reason that holds the message names the struct only" do
+      email =
+        Swoosh.Email.new(
+          to: "zz9@example.com",
+          subject: "zz9 subject",
+          text_body: "Sign in: https://app.example.com/users/log-in/zz9SIGNIN"
+        )
+
+      for reason <- [{:badmatch, email}, {:error, {:x, email}}, %{email: email}, [email]] do
+        line = SendErrorMessage.log_reason(reason)
+
+        assert line =~ "Swoosh.Email", inspect(line)
+        refute line =~ "zz9", inspect(line)
       end
     end
 

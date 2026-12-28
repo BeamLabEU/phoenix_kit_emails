@@ -354,6 +354,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     if String.valid?(part), do: part, else: cut_bytes(text, size - 1)
   end
 
+  # For a page, which shows it at once. A log row keeps the English sentence, as
+  # it does its other ones, whoever sent the message.
   defp too_long, do: gettext("The provider's reply is too long and was left out.")
 
   # A reply in another encoding keeps its ASCII part, which holds the SMTP code.
@@ -393,6 +395,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
       @quoted
     )
     |> mask_after(~S/(?:authorization|cookie)["']?\s*(?:=>|[:=])\s*/, @quoted)
+    # A header as a request writes it. A value needs its `name=`, so
+    # "Cookie: not accepted" is a sentence.
+    |> mask_after(
+      ~S/cookie\s*:\s*/,
+      ~S/[^\s=;,"'{}]+=[^\s;,"']*+(?:;\s*[^\s=;,"'{}]+(?:=[^\s;,"']*+)?)*/
+    )
     # A Digest header is a list of parameters, the response among them.
     |> mask_after(
       ~S/authorization["']?\s*(?:=>|[:=])\s*digest\s+/,
@@ -425,7 +433,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   of a very long text, left out by whole words.
   """
   @spec mask(String.t()) :: String.t()
-  def mask(text) when is_binary(text), do: text |> readable(too_long()) |> redact()
+  def mask(text) when is_binary(text),
+    do: text |> readable("The provider's reply is too long and was left out.") |> redact()
 
   @doc """
   A stacktrace with each call's arguments replaced by their count: a frame can
@@ -495,6 +504,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     do: {module, if(is_tuple(reason), do: elem(reason, 0), else: scrub(reason))}
 
   defp scrub(%module{__exception__: true}), do: module
+  # The message itself: subject, body, sign-in link.
+  defp scrub(%Swoosh.Email{}), do: Swoosh.Email
   defp scrub(%Ecto.Changeset{errors: errors}), do: scrub(errors)
   # The server log is in English, whoever reads the page.
   defp scrub(text) when is_binary(text),
