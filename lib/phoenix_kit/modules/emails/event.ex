@@ -142,6 +142,11 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> validate_bounce_type_consistency()
     |> validate_complaint_type_consistency()
     |> validate_click_event_consistency()
+    # A reason can be longer than the column, and the insert would raise, so the
+    # event would be lost. `Interceptor.update_after_failure/2` masks before this
+    # (so the cut cannot leave half of a credential unrecognised) and keeps the
+    # whole text in `event_data`; other writers pass their text as it came.
+    |> update_change(:failure_reason, &cut_to_column/1)
     |> foreign_key_constraint(:email_log_uuid)
     # Two partial unique indexes back these constraints (core migration V137):
     #   - single-occurrence types (delivery/bounce/complaint/send/...): one row
@@ -159,6 +164,12 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> maybe_set_occurred_at()
     |> validate_ip_address_format()
   end
+
+  # Postgres counts a `varchar` in characters, that is in code points.
+  defp cut_to_column(text) when is_binary(text),
+    do: text |> String.codepoints() |> Enum.take(255) |> Enum.join()
+
+  defp cut_to_column(other), do: other
 
   ## --- Business Logic Functions ---
 

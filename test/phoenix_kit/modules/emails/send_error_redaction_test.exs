@@ -6,6 +6,7 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
   """
   use PhoenixKitEmails.DataCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import ExUnit.CaptureLog
 
   alias PhoenixKit.Modules.Emails.ApplicationIntegration
@@ -164,6 +165,106 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     assert_received {:result, {:error, reason}}
     refute inspect(reason) =~ @secret
     refute log =~ @secret
+  end
+
+  # Rebuilding the message raises here, and the exception quotes the value it
+  # was given. Stands for any raise between the queue and the adapter.
+  defp raising_job(attempt, log) do
+    headers = %{"X-PhoenixKit-Log-Id" => log.uuid, "X-Extra" => %{"api_key" => @secret}}
+
+    %Oban.Job{
+      attempt: attempt,
+      max_attempts: 5,
+      args: %{"email" => Map.put(Queue.serialize(email_for(log)), "headers", headers)}
+    }
+  end
+
+  defp raised(job) do
+    SendJob.perform(job)
+  rescue
+    error -> {error, __STACKTRACE__}
+  end
+
+  test "a job that raises keeps the credential and the call's arguments out of its errors" do
+    for attempt <- [1, 5] do
+      log = queued_log()
+      lines = capture_log(fn -> send(self(), {:raised, raised(raising_job(attempt, log))}) end)
+      assert_received {:raised, {error, stacktrace}}
+
+      # What Oban writes into the job's errors.
+      written = Exception.format(:error, error, stacktrace)
+      refute written =~ @secret
+      refute lines =~ @secret
+      assert written =~ "ArgumentError"
+      assert written =~ "header/3 expects"
+      assert Enum.all?(stacktrace, fn frame -> is_integer(elem(frame, tuple_size(frame) - 2)) end)
+
+      row = Repo.get!(Log, log.uuid)
+      # Only the last attempt closes the row; before it Oban retries.
+      assert row.status == if(attempt == 5, do: "failed", else: "queued")
+      refute inspect(row, limit: :infinity, printable_limit: :infinity) =~ @secret
+    end
+  end
+
+  # Here the value is not in the exception's message but among the arguments of
+  # the call that had no clause for it, in the top frame of the stacktrace.
+  test "a job that raises keeps a call's arguments out of its errors" do
+    log = queued_log()
+
+    job = %Oban.Job{
+      attempt: 5,
+      max_attempts: 5,
+      args: %{"email" => Map.put(Queue.serialize(email_for(log)), "to", @secret)}
+    }
+
+    lines = capture_log(fn -> send(self(), {:raised, raised(job)}) end)
+    assert_received {:raised, {error, stacktrace}}
+
+    written = Exception.format(:error, error, stacktrace)
+    refute written =~ @secret
+    refute lines =~ @secret
+    assert written =~ "FunctionClauseError"
+    assert written =~ "Queue.put_recipients/3"
+  end
+
+  test "a row deleted under the after-send hook is not printed into the log" do
+    log = queued_log()
+    handler = "delete-under-the-hook-#{log.uuid}"
+    test = self()
+
+    # The retention cleanup can delete a row between the hook's read and write;
+    # Ecto's stale error then carries the whole row.
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_emails, :test, :repo, :query],
+      fn _event, _measurements, %{source: source, query: query}, _config ->
+        if self() == test and source == "phoenix_kit_email_logs" and
+             String.starts_with?(query, "SELECT") do
+          :telemetry.detach(handler)
+          Repo.delete_all(from(l in Log, where: l.uuid == ^log.uuid))
+        end
+      end,
+      nil
+    )
+
+    lines =
+      capture_log(fn -> Provider.handle_after_send(email_for(log), {:error, :timeout}) end)
+
+    assert lines =~ "Failed to update email tracking: "
+    assert lines =~ "Ecto.StaleEntryError"
+    refute lines =~ "ann@example.com"
+  end
+
+  test "a long reason is still recorded as a failed event, cut to the column" do
+    log = queued_log()
+    reason = String.duplicate("щ", 240) <> " api_key=#{@secret} " <> String.duplicate("x", 200)
+
+    capture_log(fn -> Provider.handle_after_send(email_for(log), {:error, reason}) end)
+
+    assert [event] = Event.for_email_log_by_type(log.uuid, "failed")
+    assert String.length(event.failure_reason) == 255
+    refute event.failure_reason =~ "zz9"
+    assert event.event_data["reason"] =~ "api_key=***"
   end
 
   defp assert_row_hidden(log, reason) do
