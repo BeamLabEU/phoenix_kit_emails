@@ -388,7 +388,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
     |> apply_filters(filters)
     |> apply_pagination(filters)
     |> apply_ordering(filters)
-    |> preload(^preloads)
+    |> preload(^with_events(preloads))
     |> repo().all()
   end
 
@@ -467,7 +467,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
     if UUIDUtils.valid?(id) do
       __MODULE__
       |> where([l], l.uuid == ^id)
-      |> preload([:user, :events])
+      |> preload(^with_events([:user, :events]))
       |> repo().one()
     else
       nil
@@ -512,14 +512,14 @@ defmodule PhoenixKit.Modules.Emails.Log do
     log =
       __MODULE__
       |> where([l], l.message_id == ^message_id)
-      |> preload([:user, :events])
+      |> preload(^with_events([:user, :events]))
       |> repo().one()
 
     # If not found and message_id looks like AWS format, try aws_message_id field
     if is_nil(log) and not String.starts_with?(message_id, "pk_") do
       __MODULE__
       |> where([l], l.aws_message_id == ^message_id)
-      |> preload([:user, :events])
+      |> preload(^with_events([:user, :events]))
       |> repo().one()
     else
       log
@@ -553,7 +553,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
     case __MODULE__
          |> where([l], l.aws_message_id == ^aws_message_id)
          |> or_where([l], l.message_id == ^aws_message_id)
-         |> preload([:user, :events])
+         |> preload(^with_events([:user, :events]))
          |> repo().one() do
       nil -> {:error, :not_found}
       log -> {:ok, log}
@@ -1270,7 +1270,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
       # that is configured to KEEP its rows re-uploads the same messages on
       # every pass, growing the bucket without bound.
       where: is_nil(l.archived_at),
-      preload: [:events],
+      preload: ^with_events([:events]),
       order_by: [asc: l.sent_at]
     )
     |> repo().all()
@@ -1318,6 +1318,14 @@ defmodule PhoenixKit.Modules.Emails.Log do
   end
 
   ## --- Private Helper Functions ---
+
+  # Events are preloaded through the query that gives the whole clicked link.
+  defp with_events(preloads) do
+    Enum.map(List.wrap(preloads), fn
+      :events -> {:events, Event.with_full_link_urls()}
+      other -> other
+    end)
+  end
 
   # Base query with common preloads
   defp base_query do
