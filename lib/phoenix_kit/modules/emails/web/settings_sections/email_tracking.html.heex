@@ -446,21 +446,24 @@
 
     <fieldset class="fieldset">
       <legend class="fieldset-legend">{gettext("Credentials for uploads")}</legend>
-      <label class="select w-full max-w-md">
-        <select
-          name="s3_integration"
-          aria-label={gettext("Credentials for uploads")}
-          phx-change="update_s3_integration"
-          phx-target={@myself}
-        >
-          <option value="" selected={@email_s3_integration == ""}>
-            {gettext("Environment or instance role")}
-          </option>
-          <%= for {uuid, name} <- @s3_connections do %>
-            <option value={uuid} selected={@email_s3_integration == uuid}>{name}</option>
-          <% end %>
-        </select>
-      </label>
+      <%!-- The client refuses a change event from a field outside a form. --%>
+      <form id={"#{@id}-s3-integration-form"} class="contents">
+        <label class="select w-full max-w-md">
+          <select
+            name="s3_integration"
+            aria-label={gettext("Credentials for uploads")}
+            phx-change="update_s3_integration"
+            phx-target={@myself}
+          >
+            <option value="" selected={@email_s3_integration == ""}>
+              {gettext("Environment or instance role")}
+            </option>
+            <%= for {uuid, name} <- @s3_connections do %>
+              <option value={uuid} selected={@email_s3_integration == uuid}>{name}</option>
+            <% end %>
+          </select>
+        </label>
+      </form>
       <p class="fieldset-label">
         {gettext(
           "Which AWS connection signs the upload. Leave on the default to use environment keys or an instance role."

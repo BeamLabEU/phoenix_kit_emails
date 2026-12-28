@@ -331,13 +331,11 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   defp one_line(text), do: String.replace(text, ~r/\s+/u, " ")
 
-  # Every text is brought to this before a pattern runs over it: valid UTF-8,
-  # no NUL (Postgres takes one in neither text nor jsonb, and Oban repeats such
-  # a write for ever), and not so long that masking it takes seconds.
+  # Every text is brought to this before a pattern runs over it: valid UTF-8
+  # with no NUL, and not so long that masking it takes seconds.
   defp readable(text) do
     text
     |> valid()
-    |> String.replace(<<0>>, "?")
     |> bounded()
   end
 
@@ -351,11 +349,13 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   end
 
   # A reply in another encoding keeps its ASCII part, which holds the SMTP code.
+  # A NUL is valid UTF-8, but Postgres refuses it in `text` and `jsonb`: the
+  # write that closes the log row would raise.
   defp valid(text) do
     if String.valid?(text) do
-      text
+      String.replace(text, <<0>>, "?")
     else
-      for <<byte <- text>>, into: "", do: if(byte < 128, do: <<byte>>, else: "?")
+      for <<byte <- text>>, into: "", do: if(byte in 1..127, do: <<byte>>, else: "?")
     end
   end
 
