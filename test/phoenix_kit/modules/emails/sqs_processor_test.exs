@@ -591,7 +591,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
       assert {:ok, _} =
                SQSProcessor.process_email_event(bounce_event("Permanent", recipients, message_id))
 
-      assert Repo.get!(Log, log.uuid).status == "hard_bounced"
+      upgraded = Repo.get!(Log, log.uuid)
+      assert upgraded.status == "hard_bounced"
+      # The log says why the address is dead, not why the first try was delayed.
+      assert upgraded.error_message =~ "Permanent"
+      refute upgraded.error_message =~ "Transient"
       assert RateLimiter.is_blocked?("to@example.com")
     end
   end

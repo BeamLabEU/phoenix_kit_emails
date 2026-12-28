@@ -1737,7 +1737,7 @@ msgstr "Дата"
 msgid "Default"
 msgstr "Сбросить"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1085
+#: lib/phoenix_kit/modules/emails/emails.ex:1088
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr "Отслеживание событий доставки"
@@ -1762,7 +1762,7 @@ msgstr "Перетаскивайте, чтобы изменить порядок
 msgid "Email #%{uuid}"
 msgstr "Письмо #%{uuid}"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1079
+#: lib/phoenix_kit/modules/emails/emails.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr "Отслеживание писем"

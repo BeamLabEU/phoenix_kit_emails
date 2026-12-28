@@ -1735,7 +1735,7 @@ msgstr "Kuupäev"
 msgid "Default"
 msgstr "Lähtesta"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1085
+#: lib/phoenix_kit/modules/emails/emails.ex:1088
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr "Kohaletoimetamise sündmuste jälgimine"
@@ -1760,7 +1760,7 @@ msgstr "Lohistage valitud veergude ümberjärjestamiseks või lisage uusi veerge
 msgid "Email #%{uuid}"
 msgstr "E-kiri #%{uuid}"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1079
+#: lib/phoenix_kit/modules/emails/emails.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr "E-kirjade jälgimine"

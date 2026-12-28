@@ -1734,7 +1734,7 @@ msgstr "Date"
 msgid "Default"
 msgstr "Default"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1085
+#: lib/phoenix_kit/modules/emails/emails.ex:1088
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr "Delivery Event Tracking"
@@ -1759,7 +1759,7 @@ msgstr "Drag to reorder selected columns, or add new columns from the options be
 msgid "Email #%{uuid}"
 msgstr "Email #%{uuid}"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1079
+#: lib/phoenix_kit/modules/emails/emails.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr "Email Tracking"
