@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 - 2026-12-27
+## 0.11.0 - 2026-12-28
 
 No migration. **Requires PhoenixKit 3.14.1 or later** (was 3.10.0).
 
@@ -8,6 +8,7 @@ No migration. **Requires PhoenixKit 3.14.1 or later** (was 3.10.0).
 
 - **The SNS webhook accepts only the topics this site has configured.** With no topic ARN set (Settings → Emails Transactional → Delivery Event Tracking → Amazon SES) it answers every notice 403, and SNS does not retry a 403. The settings panel warns when events are on and no topic is set. Sites that collect events from SQS are not affected.
 - **Run `mix phoenix_kit.update`** so the host's Oban config gets the new nightly `RetentionWorker` entry, the tracker-reconcile and hourly archival cron entries, and the event queues (`sqs_polling`, `brevo_polling`, `event_tracker_reconcile`, `email_archival`) when missing — all declared by the module now, so no hand-pasted config between "enabled" and "running". Existing limits and schedules are never changed, and the send queue `:emails` stays your own opt-in. It deletes nothing until an admin ticks one of its two boxes.
+- **S3 archival may start uploading after that update.** The hourly `ArchiveWorker` entry is now written for you. On a site with S3 archival on and a bucket set, whose crontab never had the entry, logs older than the retention period begin to upload. Switch archival off first if you do not want that.
 - **A send whose outcome is unknown reads `delayed`, not `failed` — on the inline path too.** It already did for queued sends; auth mail, attachments, `queue: false` and hosts without an `:emails` queue now get the same verdict instead of a false failure.
 - **The sampling rate now applies to mail from a `noreply@` address.** The sender address used to exempt it, so with the default sender the rate never applied. Always logged: mail sent with `category: "system"` or the campaign `authentication` / `password_recovery`, and mail whose subject mentions an error, bounce, failure, alert, warning or critical.
 - **The logs export is capped at 50,000 rows** (`config :phoenix_kit_emails, :logs_export_limit, n`) and no longer carries the stored body and headers. A cut export has the headers `x-export-truncated: true` and `x-export-limit`.

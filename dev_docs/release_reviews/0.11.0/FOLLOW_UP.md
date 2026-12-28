@@ -12,7 +12,8 @@ The `lib/` changes of its items 1–14 were read against the locked core (3.14.1
   been deleted. This case now takes the ordinary update path again, with the reason and the
   error result; other repeats are still skipped. The existing test checks the text now and
   failed before the fix.
-- **Item 9 reverses a recorded decision — OPEN, for the maintainer.**
+- **Item 9 reverses a recorded decision — ACCEPTED by the maintainer (2026-12-28): the entry
+  stays for now, and the CHANGELOG says uploads may start.**
   `dev_docs/plans/2026-12-26-design-decisions.md` (E2) kept `ArchiveWorker` out of
   `oban_crons/0`, because declaring it starts uploads on hosts whose crontab never had it:
   those with S3 archival on and a bucket set. Item 9 declares it. The `RetentionWorker` and
