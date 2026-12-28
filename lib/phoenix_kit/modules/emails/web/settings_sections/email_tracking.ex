@@ -493,8 +493,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTracking do
   end
 
   def handle_event("update_s3_integration", params, socket) do
-    # Same shape problem: a `phx-change` on a <select> outside a form sends
-    # `%{"value" => uuid}`. Same refusal of a non-string payload, too.
+    # The select sits in a form of its own (the client refuses a change event
+    # without one), so the choice arrives under its name. "value" is read too,
+    # and a non-string payload is refused the same way.
     with uuid when is_binary(uuid) <-
            Map.get(params, "s3_integration") || Map.get(params, "value") || "",
          {:ok, _} <- Emails.set_s3_integration(uuid) do
