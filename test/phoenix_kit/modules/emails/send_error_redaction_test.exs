@@ -210,12 +210,9 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
       written = Exception.format(:error, error, stacktrace)
       refute written =~ @secret
       refute lines =~ @secret
-      assert written =~ "ArgumentError"
-      assert written =~ "header/3 expects"
       refute written =~ "ann@example.com"
-      # One plain line: no quotes around the message, no escapes in it.
-      assert error.message =~ ~r/\AArgumentError: header\/3 expects[^\n]*\z/
-      refute error.message =~ "\\n"
+      # The kind only: an exception's message quotes what it was given.
+      assert error.message == "ArgumentError"
       assert Enum.all?(stacktrace, fn frame -> is_integer(elem(frame, tuple_size(frame) - 2)) end)
 
       row = Repo.get!(Log, log.uuid)
@@ -223,6 +220,37 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
       assert row.status == if(attempt == 5, do: "failed", else: "queued")
       refute inspect(row, limit: :infinity, printable_limit: :infinity) =~ @secret
     end
+  end
+
+  # A `KeyError`, a `MatchError` or Swoosh's own check prints the term it was
+  # given, and in this job that term is a piece of the mail.
+  test "a job that raises leaves no word of the mail in the row, its event or its errors" do
+    log = queued_log()
+
+    headers = %{
+      "X-PhoenixKit-Log-Id" => log.uuid,
+      "X-Extra" => %{
+        "subject" => "zz9SUBJECT",
+        "body" => "Sign in: https://app.example.com/users/log-in/zz9SIGNIN"
+      }
+    }
+
+    job = %Oban.Job{
+      attempt: 5,
+      max_attempts: 5,
+      args: %{"email" => Map.put(Queue.serialize(email_for(log)), "headers", headers)}
+    }
+
+    lines = capture_log(fn -> send(self(), {:raised, raised(job)}) end)
+    assert_received {:raised, {error, stacktrace}}
+
+    refute Exception.format(:error, error, stacktrace) =~ "zz9"
+    refute lines =~ "zz9"
+
+    assert %Log{status: "failed", error_message: "ArgumentError"} = Repo.get!(Log, log.uuid)
+    assert [event] = Event.for_email_log_by_type(log.uuid, "failed")
+    assert event.failure_reason == "ArgumentError"
+    refute inspect(event.event_data) =~ "zz9"
   end
 
   # Here the value is not in the exception's message but among the arguments of

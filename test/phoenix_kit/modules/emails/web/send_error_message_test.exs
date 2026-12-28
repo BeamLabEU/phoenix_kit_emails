@@ -232,7 +232,16 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
             ~s(Authorization: Basic zz9SECRET),
             ~s(%{"authorization" => "Basic zz9SECRET"}),
             ~s(password: ~c"zz9SECRET"),
-            ~s(secret: ~c"two words zz9SECRET")
+            ~s(secret: ~c"two words zz9SECRET"),
+            ~s({:api_key, "zz9SECRET"}),
+            ~s([{:smtp_password, "two words zz9SECRET"}]),
+            ~s({:"x-api-key", "zz9SECRET"}),
+            ~s({:password, ~c"zz9SECRET"}),
+            ~s({"Cookie", "session=zz9SECRET"}),
+            ~s({"set-cookie", "sid=zz9SECRET; Path=/"}),
+            ~s(%{"cookie" => "sid=zz9SECRET"}),
+            ~s(Authorization: Digest username="ann", nonce="n1", response="zz9SECRET"),
+            ~s(Authorization: Digest username=ann, response=zz9SECRET, qop=auth)
           ] do
         refute SendErrorMessage.mask(text) =~ "zz9SECRET", text
         refute SendErrorMessage.message({500, %{"message" => text}}) =~ "zz9SECRET", text
@@ -243,7 +252,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
             [{"Authorization", "Basic zz9SECRET"}],
             %{headers: [{"authorization", "Basic zz9SECRET"}]},
             %{"Proxy-Authorization" => "Basic zz9SECRET"},
-            [password: ~c"zz9SECRET"]
+            [password: ~c"zz9SECRET"],
+            [cookie: "session=zz9SECRET"],
+            {:error, {"Cookie", "session=zz9SECRET"}}
           ] do
         refute SendErrorMessage.log_reason(term) =~ "zz9SECRET", inspect(term)
       end
@@ -305,8 +316,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
   end
 
   describe "text from outside, as it is stored or logged" do
-    # The length a text is cut to before any pattern runs over it.
+    # The bytes a text is cut to before any pattern runs over it.
     @window 10_000
+    @omitted "The provider's reply is too long and was left out."
 
     defp straddling(text, visible),
       do: "x" <> String.duplicate(" ", @window - visible - 1) <> text
@@ -314,16 +326,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     test "carries no NUL, which Postgres takes in neither text nor jsonb" do
       for text <- ["550 no\0 such box", <<"caf", 0xE9, 0, " x">>] do
         refute SendErrorMessage.mask(text) =~ <<0>>
-        refute SendErrorMessage.plain_line(text) =~ <<0>>
         refute SendErrorMessage.message({500, %{"message" => text}}) =~ <<0>>
       end
-    end
-
-    test "a plain line that cannot be built does not raise, and does not quote why" do
-      raising = fn _ -> raise ArgumentError, "zz9SECRET" end
-
-      assert SendErrorMessage.plain_line("to ann@example.com", raising) ==
-               "(the reason could not be described: ArgumentError)"
     end
 
     test "knows a key's name written over a line break" do
@@ -333,7 +337,6 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
             "secret\naccess\nkey=zz9SECRET"
           ] do
         refute SendErrorMessage.mask(text) =~ "zz9SECRET", text
-        refute SendErrorMessage.plain_line(text) =~ "zz9SECRET", text
         refute SendErrorMessage.message({500, %{"message" => text}}) =~ "zz9SECRET", text
         refute SendErrorMessage.log_reason({:x, text}) =~ "zz9SECRET", text
       end
@@ -344,7 +347,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
 
       {microseconds, _} =
         :timer.tc(fn ->
-          SendErrorMessage.plain_line(text)
+          SendErrorMessage.mask(text)
           SendErrorMessage.log_reason({:x, text})
         end)
 
@@ -360,9 +363,60 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
           ] do
         masked = SendErrorMessage.mask(straddling(text, visible))
 
-        assert String.length(masked) <= @window + 1
+        assert byte_size(masked) <= @window + byte_size("…")
         refute masked =~ piece, text
       end
+    end
+
+    # `password=…` and `Bearer …` are masked even cut short, so they would prove
+    # nothing here. Half of a password in a URL, or of a bare key id, is not.
+    test "the word the limit falls in goes whole, wherever in it the limit is" do
+      for secret <- ["smtp://user:zz9SECRETpassword@relay.test", "AKIA0123456789ABCDEF"],
+          # The second has fewer characters than bytes: the limit is of bytes.
+          start <- ["x", String.duplicate("щ ", 2_000)],
+          visible <- 1..(byte_size(secret) - 1) do
+        before = start <> String.duplicate(" ", @window - visible - byte_size(start))
+
+        assert SendErrorMessage.mask(before <> secret) == before <> "…",
+               "#{visible} bytes of #{secret}"
+      end
+    end
+
+    test "a reply that is one long word is left out in a sentence, the HTTP code kept" do
+      reply = ~s({"error":"boom","data":") <> String.duplicate("a", 20_000) <> ~s("})
+
+      assert SendErrorMessage.mask(reply) == @omitted
+
+      message = SendErrorMessage.message({500, %{"message" => reply}})
+      assert message =~ "HTTP 500"
+      assert message =~ @omitted
+
+      line = SendErrorMessage.log_reason({500, reply})
+      assert line =~ "500"
+      assert line =~ "too long, left out"
+      refute line =~ "aaaa"
+    end
+
+    test "says that a reply was left out in the reader's language" do
+      reply = String.duplicate("a", 20_000)
+
+      for {locale, sentence} <- [
+            {"en", @omitted},
+            {"et", "liiga pikk"},
+            {"ru", "слишком длинный"}
+          ] do
+        Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, locale, fn ->
+          assert SendErrorMessage.mask(reply) =~ sentence
+        end)
+      end
+    end
+
+    test "counts bytes, not graphemes, and cuts between characters" do
+      one_grapheme = "e" <> String.duplicate("\u0301", 300_000)
+
+      assert SendErrorMessage.mask(one_grapheme) == @omitted
+      assert SendErrorMessage.message({500, %{"message" => one_grapheme}}) =~ @omitted
+      assert SendErrorMessage.mask("x " <> String.duplicate("щ", 20_000)) == "x …"
     end
 
     test "a quoted credential that never closes is masked to the end" do

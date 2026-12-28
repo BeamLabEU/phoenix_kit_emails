@@ -108,13 +108,14 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
       # discarded and nothing else will ever close that row: it would read
       # "queued" forever, the exact silent state this module's status card
       # exists to eliminate.
-      if last_attempt?(job), do: fail_log(args, Exception.message(error))
+      if last_attempt?(job), do: fail_log(args, error)
 
       # Oban writes the raised exception and its stacktrace into the job's
       # errors, and either can hold the mail or the connection config: the
       # message by quoting a value, a frame by carrying the call's arguments.
+      # So the log row above and the job get the exception's kind, not its text.
       reraise __MODULE__.Raised,
-              [message: describe_raised(error)],
+              [message: SendErrorMessage.log_reason(error)],
               SendErrorMessage.without_arguments(__STACKTRACE__)
   end
 
@@ -130,9 +131,6 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
   # as the job does.
   defp job_error(reason) when is_atom(reason), do: reason
   defp job_error(reason), do: SendErrorMessage.log_reason(reason)
-
-  defp describe_raised(%{__struct__: kind} = error),
-    do: "#{inspect(kind)}: #{SendErrorMessage.plain_line(Exception.message(error))}"
 
   # A send treated as not delivered: retried, unless no retry can help.
   defp retry_or_cancel(job, args, reason) do
