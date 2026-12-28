@@ -16,6 +16,7 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.Provider
   alias PhoenixKit.Modules.Emails.Queue
+  alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.SendJob
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.Repo
@@ -170,7 +171,10 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
   # Rebuilding the message raises here, and the exception quotes the value it
   # was given. Stands for any raise between the queue and the adapter.
   defp raising_job(attempt, log) do
-    headers = %{"X-PhoenixKit-Log-Id" => log.uuid, "X-Extra" => %{"api_key" => @secret}}
+    headers = %{
+      "X-PhoenixKit-Log-Id" => log.uuid,
+      "X-Extra" => %{"api_key" => @secret, "for" => "ann@example.com"}
+    }
 
     %Oban.Job{
       attempt: attempt,
@@ -197,6 +201,10 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
       refute lines =~ @secret
       assert written =~ "ArgumentError"
       assert written =~ "header/3 expects"
+      refute written =~ "ann@example.com"
+      # One plain line: no quotes around the message, no escapes in it.
+      assert error.message =~ ~r/\AArgumentError: header\/3 expects[^\n]*\z/
+      refute error.message =~ "\\n"
       assert Enum.all?(stacktrace, fn frame -> is_integer(elem(frame, tuple_size(frame) - 2)) end)
 
       row = Repo.get!(Log, log.uuid)
@@ -265,6 +273,82 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     assert String.length(event.failure_reason) == 255
     refute event.failure_reason =~ "zz9"
     assert event.event_data["reason"] =~ "api_key=***"
+  end
+
+  # Each of these writers reads the row and then writes it. The retention cleanup
+  # can delete it in between, and Ecto's stale error carries the whole row.
+  test "a row deleted under the job's own writes is not printed into the log" do
+    depth = :erlang.system_flag(:backtrace_depth, 60)
+    on_exit(fn -> :erlang.system_flag(:backtrace_depth, depth) end)
+
+    reject = fn log ->
+      :ok = RateLimiter.add_to_blocklist("ann@example.com", "manual_block")
+      job = job_for(log, 1)
+      assert {:cancel, :recipient_blocked} = SendJob.perform(job)
+    end
+
+    # Without the after-send hook nothing has touched the row, so it is the job
+    # that writes it.
+    unhooked = fn reason, attempt ->
+      fn log ->
+        Application.delete_env(:phoenix_kit, :email_provider)
+        Application.put_env(:phoenix_kit_emails, :scripted_reason, reason)
+        SendJob.perform(job_for(log, attempt))
+        ApplicationIntegration.register()
+      end
+    end
+
+    cases = [
+      {:fail_log, "could not close", fn log -> raised(raising_job(5, log)) end},
+      {:uncertain_log, "could not close", unhooked.({:delivery_exception, :boom}, 1)},
+      {:fail_queued_log, "could not close", unhooked.({429, %{"message" => "slow"}}, 5)},
+      {:reject_log, "could not reject", reject}
+    ]
+
+    for {writer, words, run} <- cases do
+      log = queued_log()
+      delete_under(writer, log)
+
+      lines = capture_log(fn -> run.(log) end) |> own_lines()
+
+      assert lines =~ "[Emails.SendJob] #{words} the log row: ", "no warning from #{writer}"
+      assert lines =~ "Ecto.StaleEntryError"
+      refute lines =~ "ann@example.com", "#{writer} printed the recipient"
+    end
+  end
+
+  defp job_for(log, attempt) do
+    %Oban.Job{
+      attempt: attempt,
+      max_attempts: 5,
+      args: %{"email" => Queue.serialize(email_for(log))}
+    }
+  end
+
+  # Deletes the row right after the read `SendJob.writer/_` makes of it.
+  defp delete_under(writer, log) do
+    handler = "delete-under-#{writer}-#{log.uuid}"
+    test = self()
+
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_emails, :test, :repo, :query],
+      fn _event, _measurements, %{source: source, query: query}, _config ->
+        if self() == test and source == "phoenix_kit_email_logs" and
+             String.starts_with?(query, "SELECT") and in_function?(writer) do
+          :telemetry.detach(handler)
+          Repo.delete_all(from(l in Log, where: l.uuid == ^log.uuid))
+        end
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
+  defp in_function?(function) do
+    {:current_stacktrace, frames} = Process.info(self(), :current_stacktrace)
+    Enum.any?(frames, &match?({SendJob, ^function, _, _}, &1))
   end
 
   defp assert_row_hidden(log, reason) do

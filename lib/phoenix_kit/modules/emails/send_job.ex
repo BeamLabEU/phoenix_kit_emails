@@ -54,14 +54,6 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
 
   @log_header "X-PhoenixKit-Log-Id"
 
-  defmodule Raised do
-    @moduledoc """
-    What the job raises in place of an exception from a send: the original's
-    name and its masked message, so Oban records no more than that.
-    """
-    defexception [:message]
-  end
-
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"email" => email_args} = args} = job) do
     email = Queue.deserialize(email_args)
@@ -140,7 +132,7 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
   defp job_error(reason), do: SendErrorMessage.log_reason(reason)
 
   defp describe_raised(%{__struct__: kind} = error),
-    do: "#{inspect(kind)}: #{SendErrorMessage.log_reason(Exception.message(error))}"
+    do: "#{inspect(kind)}: #{SendErrorMessage.plain_line(Exception.message(error))}"
 
   # Each frame keeps its function, arity, file and line: nothing with a value.
   defp without_arguments(stacktrace) do
@@ -215,7 +207,10 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     :ok
   rescue
     error ->
-      Logger.warning("[Emails.SendJob] could not close the log row: #{Exception.message(error)}")
+      Logger.warning(
+        "[Emails.SendJob] could not close the log row: #{SendErrorMessage.log_reason(error)}"
+      )
+
       :ok
   end
 
@@ -234,7 +229,10 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     :ok
   rescue
     error ->
-      Logger.warning("[Emails.SendJob] could not close the log row: #{Exception.message(error)}")
+      Logger.warning(
+        "[Emails.SendJob] could not close the log row: #{SendErrorMessage.log_reason(error)}"
+      )
+
       :ok
   end
 
@@ -250,7 +248,10 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     :ok
   rescue
     error ->
-      Logger.warning("[Emails.SendJob] could not reject the log row: #{Exception.message(error)}")
+      Logger.warning(
+        "[Emails.SendJob] could not reject the log row: #{SendErrorMessage.log_reason(error)}"
+      )
+
       :ok
   end
 
@@ -263,7 +264,10 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     :ok
   rescue
     error ->
-      Logger.warning("[Emails.SendJob] could not close the log row: #{Exception.message(error)}")
+      Logger.warning(
+        "[Emails.SendJob] could not close the log row: #{SendErrorMessage.log_reason(error)}"
+      )
+
       :ok
   end
 
