@@ -146,6 +146,32 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
     end
   end
 
+  # The browser client throws "form events require the input to be inside a
+  # form" for a phx-change field with no form, and sends nothing. A call to
+  # handle_event or LiveViewTest delivers it anyway, so the markup is what has
+  # to be checked.
+  test "every field with phx-change sits in a form" do
+    {:ok, _} = Emails.set_s3_archival(true)
+    html = render_section()
+
+    pattern = ~r{</?form\b|<(?:input|select|textarea)\b[^>]*phx-change[^>]*>}s
+
+    # Each such field with the number of forms open around it.
+    {0, fields} =
+      pattern
+      |> Regex.scan(html)
+      |> List.flatten()
+      |> Enum.reduce({0, []}, fn
+        "<form", {depth, fields} -> {depth + 1, fields}
+        "</form", {depth, fields} -> {depth - 1, fields}
+        tag, {depth, fields} -> {depth, [{tag, depth} | fields]}
+      end)
+
+    assert Enum.any?(fields, fn {tag, _} -> tag =~ ~s(name="s3_integration") end)
+
+    for {tag, depth} <- fields, do: assert(depth > 0, "no form around #{tag}")
+  end
+
   describe "daisyUI 5 form idiom" do
     test "no v4 class that the shipped bundle has no rule for" do
       html = render_section()
