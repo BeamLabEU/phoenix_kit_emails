@@ -149,6 +149,8 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> update_change(:failure_reason, &cut_to_column/1)
     # A mail client names itself at any length; `event_data` keeps what SES sent.
     |> update_change(:user_agent, &cut_to_column/1)
+    # SES words the reason; `event_data` keeps it whole.
+    |> update_change(:reject_reason, &cut_to_column/1)
     # A link is not lost by the cut: see `with_full_link_urls/1`.
     |> cut_link_url()
     |> foreign_key_constraint(:email_log_uuid)

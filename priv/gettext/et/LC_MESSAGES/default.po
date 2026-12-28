@@ -2917,6 +2917,11 @@ msgstr "E-posti teenusepakkuja ei võtnud sisselogimisandmeid vastu (%{code})."
 msgid "The mail provider rejected the credentials."
 msgstr "E-posti teenusepakkuja ei võtnud sisselogimisandmeid vastu."
 
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex
+#, elixir-autogen, elixir-format
+msgid "The provider's reply is too long and was left out."
+msgstr "Teenusepakkuja vastus on liiga pikk ja jäeti välja."
+
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:274
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."

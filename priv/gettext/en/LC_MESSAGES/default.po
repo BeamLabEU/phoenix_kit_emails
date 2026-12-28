@@ -2914,6 +2914,11 @@ msgstr "The mail provider rejected the credentials (%{code})."
 msgid "The mail provider rejected the credentials."
 msgstr "The mail provider rejected the credentials."
 
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex
+#, elixir-autogen, elixir-format
+msgid "The provider's reply is too long and was left out."
+msgstr "The provider's reply is too long and was left out."
+
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:274
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."
