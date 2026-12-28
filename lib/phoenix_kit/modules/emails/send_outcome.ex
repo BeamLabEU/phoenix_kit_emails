@@ -33,16 +33,25 @@ defmodule PhoenixKit.Modules.Emails.SendOutcome do
   @unparsed_with_detail ~w(invalid_content_length_header invalid_token_list unexpected_data)a
   @over_size ~w(response_line_too_long max_header_list_size_exceeded)a
 
+  # Error structs are named as atoms, never as `%Module{}` patterns: core allows
+  # a Finch older than some of them, and a pattern on a missing struct does not
+  # compile. Finch before 0.22 hands Mint's struct through.
+  @http_errors [Mint.HTTPError, Finch.HTTPError, Req.HTTPError]
+
   @doc """
   `{:uncertain, sentence}` for the log row, or `:retry`.
 
   `reason` is what `PhoenixKit.Mailer` answered in `{:error, reason}`.
 
-  Known limit: a `Finch.TransportError` with `:closed` or `:econnreset` is
-  retried, although the server may have taken the request before the connection
-  dropped. A pooled connection that the server had already closed gives the very
-  same error, and that message was never received; losing it is worse than a
-  rare duplicate.
+  Known limits, both retried although the server may have taken the request:
+
+    * an HTTP connection that dropped (`:closed`, `:econnreset`). A pooled
+      connection that the server had already closed gives the very same error,
+      and that message was never received; losing it is worse than a rare
+      duplicate.
+    * an HTTP timeout that does not say whether it came while connecting or
+      while waiting for the answer: `Req.TransportError` (Swoosh's Req client),
+      `Mint.TransportError`, and Finch before 0.25.
   """
   @spec classify(term()) :: {:uncertain, String.t()} | :retry
   # Core's SMTP deadline expired, or the adapter raised mid-send.
@@ -59,16 +68,21 @@ defmodule PhoenixKit.Modules.Emails.SendOutcome do
   def classify({:send, {:permanent_failure, _host, "250-" <> _}}), do: {:uncertain, @accepted}
 
   # The request was written and no response came.
-  def classify(%Finch.TransportError{reason: :timeout, phase: nil}), do: {:uncertain, @no_answer}
+  def classify(%{__struct__: Finch.TransportError, reason: :timeout, phase: nil}),
+    do: {:uncertain, @no_answer}
 
-  def classify(%Finch.HTTPError{module: Mint.HTTP1, reason: reason}) do
-    if unparsed?(reason), do: {:uncertain, @unreadable}, else: :retry
+  def classify(%{__struct__: module, reason: reason} = error) when module in @http_errors do
+    if http1?(error) and unparsed?(reason), do: {:uncertain, @unreadable}, else: :retry
   end
 
   # An HTTP API answered 2xx without confirming.
   def classify({:acceptance_unknown, _status, _body}), do: {:uncertain, @unreadable}
 
   def classify(_reason), do: :retry
+
+  # Req names the protocol, Finch and Mint the module that speaks it.
+  defp http1?(error),
+    do: Map.get(error, :protocol) == :http1 or Map.get(error, :module) == Mint.HTTP1
 
   defp unparsed?({kind, _}), do: kind in @unparsed_with_detail
   defp unparsed?({kind, _, _}), do: kind in @over_size

@@ -60,6 +60,9 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       {http({:response_line_too_long, 9, 1}), "could not be read"},
       {http({:max_header_list_size_exceeded, 9, 1}), "could not be read"},
       {transport(:timeout), "did not answer in time"},
+      # The same responses as Req wraps them, and as Finch before 0.22 has them.
+      {%Req.HTTPError{protocol: :http1, reason: :invalid_status_line}, "could not be read"},
+      {%Mint.HTTPError{module: Mint.HTTP1, reason: :invalid_status_line}, "could not be read"},
       {{:acceptance_unknown, 200, "{}"}, "could not be read"}
     ]
   end
@@ -87,6 +90,14 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       transport(:econnreset),
       # Not covered: HTTP/2, and clients that report no phase.
       http(:invalid_header, Mint.HTTP2),
+      %Req.HTTPError{protocol: :http2, reason: :invalid_header},
+      %Req.HTTPError{protocol: :http2, reason: :request_timeout},
+      %Mint.HTTPError{module: Mint.HTTP2, reason: :invalid_header},
+      %Req.HTTPError{protocol: :http1, reason: {:invalid_header_value, "api-key", "k\n"}},
+      %Req.TransportError{reason: :timeout},
+      %Mint.TransportError{reason: :timeout},
+      # Finch before 0.25 has no phase to tell connecting from waiting.
+      Map.delete(transport(:timeout), :phase),
       %Finch.Error{reason: :connection_closed},
       :timeout,
       :closed,

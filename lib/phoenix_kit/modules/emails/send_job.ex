@@ -25,8 +25,9 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
 
   Where the error says the message may have left (`SendOutcome.classify/1`),
   the job is cancelled instead of retried and the log row closes as `delayed`,
-  outcome unknown. A connection closed during an HTTP request is still retried,
-  so a duplicate remains possible there.
+  outcome unknown. An HTTP request whose connection dropped, or that timed out
+  in a client that does not say in which phase, is still retried, so a duplicate
+  remains possible there.
 
   ## Host setup
 
