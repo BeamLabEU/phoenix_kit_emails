@@ -39,7 +39,14 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   @network_reasons @unreachable ++ @not_reached_in_time ++ @no_answer ++ @dropped
 
+  # Named as atoms and never as `%Module{}` patterns: core allows a Finch older
+  # than these structs (`TransportError` and `HTTPError` came in 0.22, `phase`
+  # in 0.25), and a pattern on a missing struct does not compile.
   @transport_errors [Mint.TransportError, Finch.TransportError, Req.TransportError]
+  @http_errors [Mint.HTTPError, Finch.HTTPError, Req.HTTPError]
+
+  # HTTP/2 answers that the request was not taken.
+  @not_taken ~w(closed_for_writing too_many_concurrent_requests unprocessed)a
 
   @doc "A translated sentence naming why the send failed."
   @spec message(term()) :: String.t()
@@ -117,16 +124,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def message(%Finch.Error{reason: reason}) when reason in @network_reasons,
     do: transport(reason, nil)
 
-  # Mint refused to build the request, so nothing left. The value it names can
-  # be the API key itself, so it is never quoted.
-  def message(%Finch.HTTPError{reason: {:invalid_header_value, _, _}}), do: bad_request()
-
-  def message(%Finch.HTTPError{reason: {kind, _}})
-      when kind in [:invalid_header_name, :invalid_request_target, :invalid_request_method],
-      do: bad_request()
-
-  # The request had left; what came back is not valid HTTP.
-  def message(%Finch.HTTPError{}), do: unreadable()
+  def message(%module{reason: reason} = error) when module in @http_errors,
+    do: http(reason, http2?(error))
 
   def message(%{__exception__: true}),
     do: gettext("An internal error occurred. Details are in the server log.")
@@ -170,6 +169,32 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   def message(_),
     do: gettext("Unknown error. Details are in the server log.")
+
+  # Req names the protocol, Finch and Mint the module that speaks it.
+  defp http2?(error),
+    do: Map.get(error, :protocol) == :http2 or Map.get(error, :module) == Mint.HTTP2
+
+  # Mint refused to build the request, so nothing left. The value it names can
+  # be the API key itself, so it is never quoted.
+  defp http({:invalid_header_value, _, _}, _), do: bad_request()
+
+  defp http({kind, _}, _)
+       when kind in [:invalid_header_name, :invalid_request_target, :invalid_request_method],
+       do: bad_request()
+
+  # Over HTTP/2 this limit is on the request's headers, over HTTP/1 on the
+  # response's.
+  defp http({:max_header_list_size_exceeded, _, _}, true), do: bad_request()
+
+  defp http(reason, true) when reason in @not_taken, do: message({:not_sent, reason})
+  defp http({:server_closed_request, _}, true), do: broke_off()
+  defp http({:server_closed_connection, _, _}, true), do: broke_off()
+
+  # What `Finch.Error` says, when Req wrapped it.
+  defp http(reason, _) when reason in @network_reasons, do: transport(reason, nil)
+
+  # The request had left; what came back is not valid HTTP.
+  defp http(_, _), do: unreadable()
 
   defp smtp({:permanent_failure, _host, :auth_failed}), do: rejected_credentials(nil)
 

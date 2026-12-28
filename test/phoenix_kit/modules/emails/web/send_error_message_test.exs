@@ -276,6 +276,74 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     end
   end
 
+  # Req wraps the same reasons (the Swoosh client of a new Phoenix app's
+  # production config), Finch before 0.22 hands Mint's struct through.
+  describe "an HTTP error, whichever client wrapped it" do
+    defp http_errors(reason, protocol) do
+      module = if protocol == :http2, do: Mint.HTTP2, else: Mint.HTTP1
+
+      [
+        %Req.HTTPError{protocol: protocol, reason: reason},
+        %Finch.HTTPError{module: module, reason: reason},
+        %Mint.HTTPError{module: module, reason: reason}
+      ]
+    end
+
+    defp assert_said(reason, protocol, expected) do
+      for error <- http_errors(reason, protocol) do
+        message = SendErrorMessage.message(error)
+
+        assert message =~ expected, "#{inspect(error)} gave: #{message}"
+        refute message =~ "zz9KEY"
+        refute SendErrorMessage.log_reason(error) =~ "zz9KEY"
+      end
+    end
+
+    test "a refused header was not sent, and the key is not quoted" do
+      for protocol <- [:http1, :http2],
+          reason <- [
+            {:invalid_header_value, "api-key", "zz9KEY\n"},
+            {:invalid_header_name, "zz9KEY\n"},
+            {:invalid_request_target, "/zz9KEY\n"}
+          ] do
+        assert_said(reason, protocol, "invisible characters")
+      end
+    end
+
+    test "a response that cannot be parsed may have been sent" do
+      assert_said(:invalid_status_line, :http1, "could not be read")
+      assert_said({:max_header_list_size_exceeded, 9, 1}, :http1, "could not be read")
+      assert_said({:protocol_error, "zz9KEY"}, :http2, "could not be read")
+    end
+
+    test "a request HTTP/2 did not take was not sent" do
+      for reason <- [:closed_for_writing, :too_many_concurrent_requests, :unprocessed] do
+        assert_said(reason, :http2, "was not sent")
+      end
+
+      assert_said({:max_header_list_size_exceeded, 9, 1}, :http2, "invisible characters")
+    end
+
+    test "a server that closed on the request may have the message" do
+      assert_said({:server_closed_request, :cancel}, :http2, "broke off")
+      assert_said({:server_closed_connection, :internal_error, "zz9KEY"}, :http2, "broke off")
+    end
+
+    test "a network reason reads as one, as Finch.Error gives it" do
+      assert_said(:could_not_connect, :http2, "Could not connect")
+      assert_said(:connection_closed, :http2, "may have been sent")
+      assert_said(:request_timeout, :http2, "may still have been sent")
+    end
+
+    test "Req's transport error says what Finch's does" do
+      assert SendErrorMessage.message(%Req.TransportError{reason: :econnrefused}) =~
+               "Could not connect"
+
+      assert SendErrorMessage.message(%Req.TransportError{reason: :closed}) =~
+               "may have been sent"
+    end
+  end
+
   describe "credentials" do
     @ses_codes ~w(
       SignatureDoesNotMatch InvalidClientTokenId IncompleteSignature
