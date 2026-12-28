@@ -117,6 +117,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def message(%Finch.Error{reason: reason}) when reason in @network_reasons,
     do: transport(reason, nil)
 
+  # The request had left; what came back is not valid HTTP.
+  def message(%Finch.HTTPError{}), do: unreadable()
+
   def message(%{__exception__: true}),
     do: gettext("An internal error occurred. Details are in the server log.")
 
@@ -130,7 +133,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     do: gettext("No sender address is set. Check the sender settings.")
 
   # Network
-  def message({:acceptance_unknown, _status, _body}), do: broke_off()
+  def message({:acceptance_unknown, _status, _body}), do: unreadable()
   def message(reason) when reason in @network_reasons, do: transport(reason, nil)
 
   # Amazon SES
@@ -151,6 +154,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   # SMTP, as `gen_smtp` reports it. With `:send` the session was already open,
   # so a lost connection does not say the server has not taken the message.
+  def message({:send, {:network_failure, _host, {:error, :timeout}}}), do: no_answer()
   def message({:send, {:network_failure, _host, _}}), do: broke_off()
 
   def message({type, failure}) when type in [:retries_exceeded, :no_more_hosts, :send],
@@ -203,6 +207,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     do:
       gettext(
         "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
+      )
+
+  defp unreadable,
+    do:
+      gettext(
+        "The mail server's answer could not be read. The message may have been sent; check before trying again."
       )
 
   defp bad_address, do: gettext("The sender or recipient address is not valid.")
@@ -300,12 +310,16 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   and an exception named by its module only — its message can carry the
   adapter's whole configuration.
   """
-  @spec log_reason(term()) :: String.t()
-  def log_reason(reason) do
+  # `describe_delivery_error/1` is hidden in core, so it may change; the log
+  # line is built before the flash and must not take it down.
+  @spec log_reason(term(), (term() -> String.t())) :: String.t()
+  def log_reason(reason, describe \\ &Mailer.describe_delivery_error/1) do
     reason
     |> scrub()
-    |> Mailer.describe_delivery_error()
+    |> describe.()
     |> redact()
+  rescue
+    error -> "(the reason could not be described: #{inspect(error.__struct__)})"
   end
 
   # Before `inspect`: strings are masked while they are still whole, so the

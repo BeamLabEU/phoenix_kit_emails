@@ -23,9 +23,13 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     def send_test_tracking_email(_recipient, _user_uuid) do
       case Process.get(:stub_send) do
         {:raise, exception} -> raise exception
+        {:no_clause, argument} -> only_ok(argument)
         result -> result
       end
     end
+
+    # A real FunctionClauseError: its stacktrace holds the argument.
+    defp only_ok(:ok), do: :ok
   end
 
   # A term printed with `inspect/1`: a tuple, a map, a struct, a pid or an atom.
@@ -118,7 +122,6 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     test "a connection lost while sending does not claim nothing was sent" do
       for reason <- [
             {:send, {:network_failure, "h", {:error, :closed}}},
-            {:send, {:network_failure, "h", {:error, :timeout}}},
             {:acceptance_unknown, 200, "{}"},
             %Finch.TransportError{reason: :closed},
             %Finch.Error{reason: :connection_closed}
@@ -234,6 +237,65 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     end
   end
 
+  describe "an outcome nobody knows" do
+    test "an answer that could not be read says so, and that the message may be out" do
+      for reason <- [
+            {:acceptance_unknown, 200, "garbled"},
+            %Finch.HTTPError{reason: :invalid_status_line, module: Mint.HTTP1}
+          ] do
+        message = SendErrorMessage.message(reason)
+
+        assert message =~ "could not be read", inspect(reason)
+        assert message =~ "may have been sent", inspect(reason)
+      end
+    end
+
+    test "a timeout during the SMTP send is not called a broken connection" do
+      message =
+        SendErrorMessage.message({:send, {:network_failure, "smtp.test", {:error, :timeout}}})
+
+      assert message =~ "did not answer in time"
+      assert message =~ "may still have been sent"
+    end
+  end
+
+  describe "credentials" do
+    @ses_codes ~w(
+      SignatureDoesNotMatch InvalidClientTokenId IncompleteSignature
+      MissingAuthenticationToken UnrecognizedClientException InvalidSignatureException
+    )
+
+    test "an SES signature or token error shows the code only" do
+      for code <- @ses_codes,
+          reason <- [
+            %{code: code, message: "quoted request zz9SECRET"},
+            {403, %{code: code, message: "quoted request zz9SECRET"}}
+          ] do
+        message = SendErrorMessage.message(reason)
+
+        assert message =~ "rejected the credentials (#{code})"
+        refute message =~ "zz9SECRET", code
+      end
+    end
+
+    test "a value under a secret-named key is masked in the log line" do
+      # Values the text patterns cannot see: only the key says they are secret.
+      line =
+        SendErrorMessage.log_reason(
+          {:weird, %{:password => ["zz9one"], "api_key" => {:plain, "zz9two"}}}
+        )
+
+      assert line =~ "***"
+      refute line =~ "zz9"
+    end
+
+    test "a log line that cannot be built does not raise" do
+      line = SendErrorMessage.log_reason(:boom, fn _ -> raise UndefinedFunctionError end)
+
+      assert line =~ "could not be described"
+    end
+  end
+
   describe "the flash on the emails page" do
     setup do
       previous = Application.fetch_env(:phoenix_kit, :email_provider)
@@ -271,6 +333,17 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
 
       assert log =~ "Failed to send test email: {:weird_cause"
       assert log =~ "Exception while sending test email: ArgumentError at "
+      refute log =~ "zz9SECRET"
+    end
+
+    test "keeps the arguments of a failed function clause out of the log" do
+      log =
+        capture_log(fn ->
+          flash = flash_after({:no_clause, [secret: "zz9SECRET"]})
+          refute flash =~ "zz9SECRET"
+        end)
+
+      assert log =~ "Exception while sending test email: FunctionClauseError at "
       refute log =~ "zz9SECRET"
     end
 
