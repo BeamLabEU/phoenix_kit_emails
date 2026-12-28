@@ -455,10 +455,9 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   @doc """
   Closes a log whose send was handed to the relay and then lost its answer.
 
-  Core reports that as `{:delivery_exception, _}` (its SMTP deadline expired,
-  or the adapter raised mid-send): the relay may already have taken the
-  message, so it is neither "failed" nor "sent". The log goes to `delayed`,
-  the existing status for "handed over, outcome not confirmed": status counts
+  Which errors mean that is `SendOutcome.classify/1`'s answer: the relay may
+  already have taken the message, so it is neither "failed" nor "sent". The
+  log goes to `delayed`, the existing status for "handed over, outcome not confirmed": status counts
   it as neither sent nor failed, the list shows its amber delay badge, and a
   later delivery or bounce notice can still move it on.
 
