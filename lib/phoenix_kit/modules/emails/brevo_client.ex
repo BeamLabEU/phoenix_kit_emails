@@ -10,6 +10,8 @@ defmodule PhoenixKit.Modules.Emails.BrevoClient do
 
   require Logger
 
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
+
   @events_url "https://api.brevo.com/v3/smtp/statistics/events"
   @http_timeout 15_000
 
@@ -25,7 +27,8 @@ defmodule PhoenixKit.Modules.Emails.BrevoClient do
     when the response has no `events` key, e.g. an empty page)
   - `{:error, :invalid_credentials}` — 401
   - `{:error, {:http_status, status}}` — any other non-200 status
-  - `{:error, reason}` — transport-level failure
+  - `{:error, {:request_failed, cause}}` — transport-level failure, `cause` a
+    line fit for a log
   """
   @spec fetch_events(String.t(), keyword(), keyword()) ::
           {:ok, [map()]} | {:error, term()}
@@ -52,8 +55,12 @@ defmodule PhoenixKit.Modules.Emails.BrevoClient do
         {:error, {:http_status, status}}
 
       {:error, reason} ->
-        Logger.error("BrevoClient: request failed", %{reason: inspect(reason)})
-        {:error, reason}
+        # Described, not returned whole: a client that refuses the API key (a
+        # stray line break in it) quotes the key in its error, and the callers
+        # log what they get.
+        cause = SendErrorMessage.log_reason(reason)
+        Logger.error("BrevoClient: request failed: #{cause}")
+        {:error, {:request_failed, cause}}
     end
   end
 end

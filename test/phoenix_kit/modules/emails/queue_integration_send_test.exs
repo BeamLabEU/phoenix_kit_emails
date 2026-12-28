@@ -138,7 +138,7 @@ defmodule PhoenixKit.Modules.Emails.QueueIntegrationSendTest do
     log = queued_log()
 
     capture_log(fn ->
-      assert {:error, {:incomplete_credentials, ["host"]}} =
+      assert {:error, ~s({:incomplete_credentials, ["host"]})} =
                SendJob.perform(job_for(log, integration_uuid: uuid))
     end)
   end

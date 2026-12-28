@@ -18,6 +18,7 @@ defmodule PhoenixKit.Modules.Emails.Provider do
   alias PhoenixKit.Modules.Emails.Queue
   alias PhoenixKit.Modules.Emails.SendOutcome
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
 
   # Interception — delegates to Interceptor
 
@@ -139,7 +140,7 @@ defmodule PhoenixKit.Modules.Emails.Provider do
     )
   rescue
     error ->
-      Logger.error("Failed to send test tracking email: #{inspect(error)}")
+      Logger.error("Failed to send test tracking email: #{SendErrorMessage.log_reason(error)}")
       {:error, error}
   end
 

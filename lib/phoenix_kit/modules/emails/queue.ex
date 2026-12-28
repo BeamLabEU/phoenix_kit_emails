@@ -61,6 +61,7 @@ defmodule PhoenixKit.Modules.Emails.Queue do
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.SendJob
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Settings
   alias Swoosh.Email
 
@@ -189,7 +190,10 @@ defmodule PhoenixKit.Modules.Emails.Queue do
         # Fall through to an inline send rather than drop the message: an Oban
         # that cannot accept jobs must not become a mail outage. A returned
         # error (a failed changeset) wrote nothing.
-        Logger.error("[Emails.Queue] could not enqueue, sending inline: #{inspect(reason)}")
+        Logger.error(
+          "[Emails.Queue] could not enqueue, sending inline: #{SendErrorMessage.log_reason(reason)}"
+        )
+
         :continue
     end
   rescue
@@ -207,7 +211,7 @@ defmodule PhoenixKit.Modules.Emails.Queue do
     # DBConnection timeouts and ownership errors exit rather than raise: the
     # same "may have been written" case.
     :exit, reason ->
-      after_unclear_insert(email, ref, inspect(reason), false)
+      after_unclear_insert(email, ref, SendErrorMessage.log_reason(reason), false)
   end
 
   # The pool never handed out a connection, so this insert reached no database.

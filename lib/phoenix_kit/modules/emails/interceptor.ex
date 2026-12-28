@@ -63,6 +63,7 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   alias PhoenixKit.Modules.Emails.SecretScrubber
   alias PhoenixKit.Modules.Emails.TemplateSources
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.RecipientLocale
   alias Swoosh.Email
@@ -137,7 +138,7 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
           email
 
         {:error, reason} ->
-          Logger.error("Failed to log email: #{inspect(reason)}")
+          Logger.error("Failed to log email: #{SendErrorMessage.log_reason(reason)}")
           email
       end
     else
@@ -1251,13 +1252,19 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   end
 
   # Extract error message from various error formats
-  defp extract_error_message({:error, reason}) when is_binary(reason), do: reason
-  defp extract_error_message({:error, reason}) when is_atom(reason), do: to_string(reason)
-  defp extract_error_message({:error, %{message: message}}) when is_binary(message), do: message
-  defp extract_error_message(%{message: message}) when is_binary(message), do: message
-  defp extract_error_message(error) when is_binary(error), do: error
+  # The row is shown to administrators and exported, so no credential goes into
+  # it: an exception is named, not quoted, and the rest is masked.
+  defp extract_error_message({:error, reason}), do: extract_error_message(reason)
+
+  defp extract_error_message(%{__exception__: true} = error),
+    do: SendErrorMessage.log_reason(error)
+
+  defp extract_error_message(%{message: message}) when is_binary(message),
+    do: SendErrorMessage.mask(message)
+
+  defp extract_error_message(error) when is_binary(error), do: SendErrorMessage.mask(error)
   defp extract_error_message(error) when is_atom(error), do: to_string(error)
-  defp extract_error_message(error), do: inspect(error)
+  defp extract_error_message(error), do: SendErrorMessage.log_reason(error)
 
   # Strip HTML tags from text (basic)
   defp strip_html_tags(html) when is_binary(html) do

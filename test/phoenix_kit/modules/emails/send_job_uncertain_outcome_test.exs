@@ -79,7 +79,7 @@ defmodule PhoenixKit.Modules.Emails.SendJobUncertainOutcomeTest do
     log = log_with(%{})
 
     capture_log(fn ->
-      assert SendJob.perform(job_for(log)) == {:cancel, {:delivery_exception, :timeout}}
+      assert SendJob.perform(job_for(log)) == {:cancel, "{:delivery_exception, :timeout}"}
     end)
 
     row = Repo.get!(Log, log.uuid)

@@ -14,6 +14,7 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
   alias PhoenixKit.Modules.Emails.Queue
   alias PhoenixKit.Modules.Emails.SendJob
   alias PhoenixKit.Modules.Emails.SendOutcome
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.FakeSmtp
   alias PhoenixKitEmails.Test.Repo
@@ -156,7 +157,8 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       for {reason, expected} <- uncertain() do
         {log, result} = run_job(reason)
 
-        assert result == {:cancel, reason}, inspect(reason)
+        assert {:cancel, cause} = result
+        assert cause == SendErrorMessage.log_reason(reason), inspect(reason)
         row = Repo.get!(Log, log.uuid)
         assert row.status == "delayed", inspect(reason)
         assert row.failed_at == nil
@@ -173,7 +175,8 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
           ] do
         {log, result} = run_job(reason)
 
-        assert result == {:error, reason}, inspect(reason)
+        assert {:error, cause} = result
+        assert cause == SendErrorMessage.log_reason(reason), inspect(reason)
         assert Repo.get!(Log, log.uuid).status == "failed", inspect(reason)
       end
     end

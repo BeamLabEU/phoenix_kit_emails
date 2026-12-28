@@ -360,9 +360,17 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   end
 
   @doc """
-  The reason as one line for the server log: addresses and credentials masked,
-  and an exception named by its module only — its message can carry the
-  adapter's whole configuration.
+  A text from a provider or an exception with the usual ways a credential is
+  written masked; otherwise as it came. For the log row's error message.
+  """
+  @spec mask(String.t()) :: String.t()
+  def mask(text) when is_binary(text), do: text |> readable() |> redact()
+
+  @doc """
+  The reason as one line for the server log, a log row or a job's errors:
+  addresses and credentials masked, and an exception named by its module only —
+  its message can carry the adapter's whole configuration. A changeset is its
+  errors: its changes can hold a whole message.
   """
   @spec log_reason(term()) :: String.t()
   def log_reason(reason), do: log_line(reason, &Mailer.describe_delivery_error/1)
@@ -389,9 +397,20 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp scrub(%module{reason: reason}) when module in @transport_errors,
     do: {module, scrub(reason)}
 
+  # The kind of failure only: the rest of the reason can quote the request.
+  defp scrub(%module{reason: reason}) when module in @http_errors,
+    do: {module, if(is_tuple(reason), do: elem(reason, 0), else: scrub(reason))}
+
   defp scrub(%module{__exception__: true}), do: module
+  defp scrub(%Ecto.Changeset{errors: errors}), do: scrub(errors)
   defp scrub(text) when is_binary(text), do: text |> readable() |> redact()
   defp scrub([head | tail]), do: [scrub(head) | scrub(tail)]
+
+  # A header or a keyword entry; and the header value Mint refused to send.
+  defp scrub({name, value}) when is_atom(name) or is_binary(name),
+    do: {scrub(name), scrub_value(name, value)}
+
+  defp scrub({:invalid_header_value, name, _value}), do: {:invalid_header_value, name, "***"}
 
   defp scrub(tuple) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> Enum.map(&scrub/1) |> List.to_tuple()
@@ -403,7 +422,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   defp scrub(other), do: other
 
-  # A map entry is named apart from its value, so the name alone marks a secret.
+  # An entry is named apart from its value, so the name alone marks a secret.
   defp scrub_value(key, value) do
     if (is_atom(key) or is_binary(key)) and
          Regex.match?(Regex.compile!("(?:#{@secret_keys})$", "i"), to_string(key)),

@@ -50,6 +50,7 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
   alias PhoenixKit.Modules.Emails.Interceptor
   alias PhoenixKit.Modules.Emails.Queue
   alias PhoenixKit.Modules.Emails.SendOutcome
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
 
   @log_header "X-PhoenixKit-Log-Id"
 
@@ -70,7 +71,10 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
       # more times — and the log row would sit at "queued" forever. Cancel and
       # close the row out instead.
       {:error, {:blocked, _} = reason} ->
-        Logger.info("[Emails.SendJob] recipient blocked, cancelling: #{inspect(reason)}")
+        Logger.info(
+          "[Emails.SendJob] recipient blocked, cancelling: #{SendErrorMessage.log_reason(reason)}"
+        )
+
         # A readable sentence, not an inspected tuple: this lands in the log
         # row's error_message column, which an operator reads in the UI. The row
         # is "rejected" (a permanent block), not "failed" (a retryable error) —
@@ -84,11 +88,11 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
           # cancel, and close the row as "outcome unknown" rather than "failed".
           {:uncertain, sentence} ->
             Logger.warning(
-              "[Emails.SendJob] send outcome unknown, not retrying: #{inspect(reason)}"
+              "[Emails.SendJob] send outcome unknown, not retrying: #{SendErrorMessage.log_reason(reason)}"
             )
 
             uncertain_log(args, sentence <> " Not retried, to avoid a duplicate.")
-            {:cancel, reason}
+            {:cancel, job_error(reason)}
 
           :retry ->
             retry_or_cancel(job, args, reason)
@@ -112,9 +116,15 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
   def perform(%Oban.Job{args: args}) do
     # A job without an email is unrecoverable — discard rather than retry five
     # times against the same malformed args.
-    Logger.error("[Emails.SendJob] malformed job args: #{inspect(args)}")
+    # The keys only: the values can be a whole message, sign-in links included.
+    Logger.error("[Emails.SendJob] malformed job args: #{inspect(Map.keys(args))}")
     {:cancel, :malformed_args}
   end
+
+  # Oban writes what the job returns into its errors, where it stays for as long
+  # as the job does.
+  defp job_error(reason) when is_atom(reason), do: reason
+  defp job_error(reason), do: SendErrorMessage.log_reason(reason)
 
   # A send treated as not delivered: retried, unless no retry can help.
   defp retry_or_cancel(job, args, reason) do
@@ -124,16 +134,22 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
         # failed send has updated the log row through the after-send hook;
         # an error raised before the send (a connection that is not set up
         # yet) has not, so the last attempt closes a row still "queued".
-        Logger.warning("[Emails.SendJob] delivery failed: #{inspect(reason)}")
-        if last_attempt?(job), do: fail_queued_log(args, "Not sent: #{inspect(reason)}")
-        {:error, reason}
+        Logger.warning("[Emails.SendJob] delivery failed: #{SendErrorMessage.log_reason(reason)}")
+
+        if last_attempt?(job),
+          do: fail_queued_log(args, "Not sent: #{SendErrorMessage.log_reason(reason)}")
+
+        {:error, job_error(reason)}
 
       sentence ->
         # Fails the same way on every retry, and nothing has touched the
         # log row: cancel and close it now.
-        Logger.warning("[Emails.SendJob] cannot be sent, cancelling: #{inspect(reason)}")
+        Logger.warning(
+          "[Emails.SendJob] cannot be sent, cancelling: #{SendErrorMessage.log_reason(reason)}"
+        )
+
         fail_log(args, sentence)
-        {:cancel, reason}
+        {:cancel, job_error(reason)}
     end
   end
 
