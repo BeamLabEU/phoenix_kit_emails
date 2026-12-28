@@ -99,4 +99,63 @@ defmodule PhoenixKit.Modules.Emails.SendJobUncertainOutcomeTest do
 
     assert Repo.get!(Log, log.uuid).status == "delivered"
   end
+
+  describe "the inline path (Provider.handle_after_send/2)" do
+    alias PhoenixKit.Modules.Emails.Provider
+
+    test "an uncertain outcome reads delayed, not failed" do
+      log = log_with(%{})
+
+      email =
+        Email.new()
+        |> Email.to("ann@example.com")
+        |> Email.from("noreply@example.com")
+        |> Email.header("X-PhoenixKit-Log-Id", log.uuid)
+
+      capture_log(fn ->
+        assert {:ok, %Log{}} =
+                 Provider.handle_after_send(email, {:error, {:delivery_exception, :timeout}})
+      end)
+
+      row = Repo.get!(Log, log.uuid)
+      assert row.status == "delayed"
+      assert row.delayed_at
+      assert row.failed_at == nil
+      assert row.error_message =~ "may have been sent"
+    end
+
+    test "a row a notice already moved on is left alone" do
+      log = log_with(%{status: "delivered"})
+
+      email =
+        Email.new()
+        |> Email.to("ann@example.com")
+        |> Email.from("noreply@example.com")
+        |> Email.header("X-PhoenixKit-Log-Id", log.uuid)
+
+      capture_log(fn ->
+        assert {:ok, %Log{status: "delivered"}} =
+                 Provider.handle_after_send(email, {:error, {:delivery_exception, :timeout}})
+      end)
+
+      assert Repo.get!(Log, log.uuid).status == "delivered"
+    end
+
+    test "an ordinary error still reads failed" do
+      log = log_with(%{})
+
+      email =
+        Email.new()
+        |> Email.to("ann@example.com")
+        |> Email.from("noreply@example.com")
+        |> Email.header("X-PhoenixKit-Log-Id", log.uuid)
+
+      capture_log(fn ->
+        assert {:ok, %Log{}} =
+                 Provider.handle_after_send(email, {:error, {:relay_refused, :mailbox_full}})
+      end)
+
+      assert Repo.get!(Log, log.uuid).status == "failed"
+    end
+  end
 end

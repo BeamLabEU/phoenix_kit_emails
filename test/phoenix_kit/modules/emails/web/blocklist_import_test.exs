@@ -91,6 +91,31 @@ defmodule PhoenixKit.Modules.Emails.Web.BlocklistImportTest do
     assert %{expires_at: ~U[2099-06-30 23:59:59Z]} = entry("temp@example.com")
   end
 
+  test "quoted cells are read, and a line with broken quoting is only skipped" do
+    csv = """
+    Email,Reason,Expires At,Blocked At,User UUID
+    quoted@example.com,"spam, reported ""twice\""",2099-06-30,2026-07-12T10:00:00Z,
+    broken@example.com,"spam,,2026-07-12T10:00:00Z,
+    after@example.com,spam,,2026-07-12T10:00:00Z,
+    """
+
+    assert {:ok, 2, 1} = Blocklist.import_blocklist_csv(csv)
+
+    assert %{reason: ~s(spam, reported "twice"), expires_at: ~U[2099-06-30 23:59:59Z]} =
+             entry("quoted@example.com")
+
+    assert entry("broken@example.com") == nil
+    assert entry("after@example.com")
+  end
+
+  test "a byte order mark does not hide the header" do
+    csv =
+      "\uFEFFemail,reason,added_at,expires_at\r\nbom@example.com,spam,2026-07-12,2099-06-30\r\n"
+
+    assert {:ok, 1, 0} = Blocklist.import_blocklist_csv(csv)
+    assert %{expires_at: ~U[2099-06-30 23:59:59Z]} = entry("bom@example.com")
+  end
+
   test "the import_csv event reports skipped lines as a warning, not as a success" do
     socket = %Phoenix.LiveView.Socket{
       assigns: %{

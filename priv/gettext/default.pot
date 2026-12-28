@@ -73,7 +73,7 @@ msgid "Track delivery, bounce, and complaint events from Amazon SES"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:62
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:379
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:380
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:250
 #, elixir-autogen, elixir-format
 msgid "Data Retention"
@@ -209,7 +209,7 @@ msgstr ""
 msgid "%{count} email(s) selected"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:381
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:382
 #, elixir-autogen, elixir-format
 msgid "%{days} days"
 msgstr ""
@@ -261,7 +261,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:230
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:482
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:341
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:342
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:342
 #, elixir-autogen, elixir-format
 msgid "Active"
@@ -334,7 +334,7 @@ msgstr ""
 msgid "All blocked email addresses"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:164
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:165
 #, elixir-autogen, elixir-format
 msgid "Apply"
 msgstr ""
@@ -369,8 +369,8 @@ msgstr ""
 msgid "Bounce Limit Exceeded"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:217
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:298
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:218
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:299
 #, elixir-autogen, elixir-format
 msgid "Bounce Rate"
 msgstr ""
@@ -401,9 +401,9 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:95
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:143
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:172
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:654
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:791
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:166
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:655
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:792
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:167
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -467,7 +467,7 @@ msgstr ""
 msgid "Custom Range"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:681
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:682
 #, elixir-autogen, elixir-format
 msgid "Customize Table Columns"
 msgstr ""
@@ -502,18 +502,18 @@ msgstr ""
 msgid "Delivered At"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:201
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:295
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:202
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:296
 #, elixir-autogen, elixir-format
 msgid "Delivery Rate"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:254
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:255
 #, elixir-autogen, elixir-format
 msgid "Delivery Trends"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:340
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:341
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr ""
@@ -566,6 +566,7 @@ msgstr ""
 msgid "Email actions"
 msgstr ""
 
+#: lib/phoenix_kit/modules/emails/web/details.ex:368
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "Email system is disabled"
@@ -587,13 +588,13 @@ msgstr ""
 msgid "Enable S3 Archival"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:152
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:157
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:153
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:158
 #, elixir-autogen, elixir-format
 msgid "End Date"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:268
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:269
 #, elixir-autogen, elixir-format
 msgid "Engagement Metrics"
 msgstr ""
@@ -681,12 +682,12 @@ msgstr ""
 msgid "Export Selected"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:116
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:117
 #, elixir-autogen, elixir-format
 msgid "Export as CSV"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:121
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:122
 #, elixir-autogen, elixir-format
 msgid "Export as JSON"
 msgstr ""
@@ -784,7 +785,7 @@ msgstr ""
 msgid "Last 30 days"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:367
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:368
 #, elixir-autogen, elixir-format
 msgid "Last Updated"
 msgstr ""
@@ -805,7 +806,7 @@ msgstr ""
 msgid "Loading activity..."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:177
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:178
 #, elixir-autogen, elixir-format
 msgid "Loading analytics data..."
 msgstr ""
@@ -921,7 +922,7 @@ msgstr ""
 msgid "No preview available"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:329
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:330
 #, elixir-autogen, elixir-format
 msgid "No provider data available"
 msgstr ""
@@ -946,7 +947,7 @@ msgstr ""
 msgid "Online"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:233
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:234
 #, elixir-autogen, elixir-format
 msgid "Open Rate"
 msgstr ""
@@ -966,14 +967,14 @@ msgid "Percentage of emails to fully track for analytics (0-100%)"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:140
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:291
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:344
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:292
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:345
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.html.heex:13
 #, elixir-autogen, elixir-format
 msgid "Provider"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:284
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:285
 #, elixir-autogen, elixir-format
 msgid "Provider Performance"
 msgstr ""
@@ -1020,8 +1021,8 @@ msgstr ""
 msgid "Recipient"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:612
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:618
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:613
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:619
 #, elixir-autogen, elixir-format
 msgid "Recipient Email Address"
 msgstr ""
@@ -1117,7 +1118,7 @@ msgstr ""
 msgid "Select All on Page"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:132
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:133
 #, elixir-autogen, elixir-format
 msgid "Select Custom Date Range"
 msgstr ""
@@ -1127,25 +1128,25 @@ msgstr ""
 msgid "Send Test"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:595
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:667
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:596
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:668
 #, elixir-autogen, elixir-format
 msgid "Send Test Email"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:597
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:598
 #, elixir-autogen, elixir-format
 msgid "Send a test email to verify that email is working correctly. The test email will include test links."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:665
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:666
 #, elixir-autogen, elixir-format
 msgid "Sending..."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:66
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:389
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:293
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:294
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr ""
@@ -1197,8 +1198,8 @@ msgstr ""
 msgid "Spam"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:141
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:146
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:142
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:147
 #, elixir-autogen, elixir-format
 msgid "Start Date"
 msgstr ""
@@ -1249,7 +1250,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:337
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:338
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "System Status"
@@ -1262,7 +1263,7 @@ msgstr ""
 msgid "Template"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
 #, elixir-autogen, elixir-format
 msgid "Test email delivery management"
 msgstr ""
@@ -1272,7 +1273,7 @@ msgstr ""
 msgid "The email with ID %{uuid} could not be found."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:639
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:640
 #, elixir-autogen, elixir-format
 msgid "This test email will:"
 msgstr ""
@@ -1304,13 +1305,13 @@ msgstr ""
 msgid "Total Blocks"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:373
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:374
 #, elixir-autogen, elixir-format
 msgid "Total Emails Today"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:10
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:187
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:188
 #, elixir-autogen, elixir-format
 msgid "Total Sent"
 msgstr ""
@@ -1353,7 +1354,7 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:641
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
 #, elixir-autogen, elixir-format
 msgid "Verify AWS SES configuration (if enabled)"
 msgstr ""
@@ -1495,7 +1496,7 @@ msgstr ""
 msgid "Email sampling rate updated to %{rate}%"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:492
+#: lib/phoenix_kit/modules/emails/web/emails.ex:525
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr ""
@@ -1515,7 +1516,7 @@ msgstr ""
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:466
+#: lib/phoenix_kit/modules/emails/web/emails.ex:499
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr ""
@@ -1619,7 +1620,7 @@ msgstr ""
 msgid "Successfully imported %{count} blocked emails"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:443
+#: lib/phoenix_kit/modules/emails/web/emails.ex:476
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr ""
@@ -1656,7 +1657,7 @@ msgstr ""
 msgid "Accounts"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:743
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:744
 #, elixir-autogen, elixir-format
 msgid "Add columns from the options below"
 msgstr ""
@@ -1666,18 +1667,18 @@ msgstr ""
 msgid "Add this to your config/config.exs to start sending via Amazon SES:"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:776
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:777
 #, elixir-autogen, elixir-format
 msgid "All fields are already selected"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:16
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:359
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:360
 #, elixir-autogen, elixir-format
 msgid "Amazon SES"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:360
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:361
 #, elixir-autogen, elixir-format
 msgid "Amazon SES (incomplete)"
 msgstr ""
@@ -1687,12 +1688,12 @@ msgstr ""
 msgid "Amazon SES is not configured yet."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:785
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:786
 #, elixir-autogen, elixir-format
 msgid "Apply Changes"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:752
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:753
 #, elixir-autogen, elixir-format
 msgid "Available Fields"
 msgstr ""
@@ -1703,7 +1704,7 @@ msgstr ""
 msgid "Clear search"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:754
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:755
 #, elixir-autogen, elixir-format
 msgid "Click to add"
 msgstr ""
@@ -1729,12 +1730,12 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:788
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:789
 #, elixir-autogen, elixir-format
 msgid "Default"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1075
+#: lib/phoenix_kit/modules/emails/emails.ex:1088
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr ""
@@ -1744,12 +1745,12 @@ msgstr ""
 msgid "Delivery log, events and tracking for this email"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:708
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:709
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:683
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:684
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder selected columns, or add new columns from the options below. The Actions column is always included."
 msgstr ""
@@ -1759,7 +1760,7 @@ msgstr ""
 msgid "Email #%{uuid}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1069
+#: lib/phoenix_kit/modules/emails/emails.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr ""
@@ -1769,7 +1770,7 @@ msgstr ""
 msgid "Email not found"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:640
+#: lib/phoenix_kit/modules/emails/web/emails.ex:661
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr ""
@@ -1794,8 +1795,8 @@ msgstr ""
 msgid "Failed to update account polling"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:644
-#: lib/phoenix_kit/modules/emails/web/emails.ex:654
+#: lib/phoenix_kit/modules/emails/web/emails.ex:665
+#: lib/phoenix_kit/modules/emails/web/emails.ex:675
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr ""
@@ -1805,7 +1806,7 @@ msgstr ""
 msgid "Failed to update interval: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:697
+#: lib/phoenix_kit/modules/emails/web/emails.ex:718
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr ""
@@ -1877,7 +1878,7 @@ msgstr ""
 msgid "No accounts yet"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:742
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:743
 #, elixir-autogen, elixir-format
 msgid "No columns selected yet"
 msgstr ""
@@ -1913,12 +1914,12 @@ msgid "No message ID available to sync this email"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:661
+#: lib/phoenix_kit/modules/emails/web/emails.ex:682
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:356
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:357
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:34
 #, elixir-autogen, elixir-format
 msgid "Not Configured"
@@ -1951,7 +1952,7 @@ msgid "Provider Message ID"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:667
+#: lib/phoenix_kit/modules/emails/web/emails.ex:688
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr ""
@@ -1961,7 +1962,7 @@ msgstr ""
 msgid "Recently sent emails will appear here"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:732
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:733
 #, elixir-autogen, elixir-format
 msgid "Remove column"
 msgstr ""
@@ -1982,7 +1983,7 @@ msgstr ""
 msgid "Search..."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:706
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:707
 #, elixir-autogen, elixir-format
 msgid "Selected Columns"
 msgstr ""
@@ -1997,7 +1998,7 @@ msgstr ""
 msgid "State"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:692
+#: lib/phoenix_kit/modules/emails/web/emails.ex:713
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr ""
@@ -2195,7 +2196,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:16
 #, elixir-autogen, elixir-format
-msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Email Sending."
+msgid "Nothing is being logged: the sender %{email} is not a full address, so every log write is rejected. Fix it in Settings → Emails Transactional."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:82
@@ -2623,7 +2624,7 @@ msgstr ""
 msgid "Which Integrations connection signs mail sent by the static Amazon SES mailer configured in your app"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:644
 #, elixir-autogen, elixir-format
 msgid "Appear in your emails with the template \"test_email\""
 msgstr ""
@@ -2761,7 +2762,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
 #, elixir-autogen, elixir-format
-msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in the Email Sending settings (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
+msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in Settings → Emails Transactional (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:439
@@ -2781,7 +2782,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
 #, elixir-autogen, elixir-format
-msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in the Email Sending settings, or every night if automatic deletion is ticked there (off by default)."
+msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in Settings → Emails Transactional, or every night if automatic deletion is ticked there (off by default)."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:306
@@ -2809,6 +2810,31 @@ msgstr ""
 msgid "Remove old stored bodies automatically"
 msgstr ""
 
+#: lib/phoenix_kit/modules/emails/web/details.ex:361
+#, elixir-autogen, elixir-format
+msgid "AWS credentials not configured. Configure via Web UI at %{path} or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:446
+#, elixir-autogen, elixir-format
+msgid "Not sent: %{recipient} is not an address mail can be delivered to."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:435
+#, elixir-autogen, elixir-format
+msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/details.ex:371
+#, elixir-autogen, elixir-format
+msgid "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:458
+#, elixir-autogen, elixir-format
+msgid "Test email to %{recipient} handed to the send queue; it goes out when the queue runs."
+msgstr ""
+
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:108
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred and the message was not sent. Details are in the server log."
@@ -2829,6 +2855,11 @@ msgstr ""
 msgid "Could not connect to the mail server. Check its address and port."
 msgstr ""
 
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:130
+#, elixir-autogen, elixir-format
+msgid "No sender address is set. Check the sender settings."
+msgstr ""
+
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:95
 #, elixir-autogen, elixir-format
 msgid "Sending to this recipient is blocked."
@@ -2844,9 +2875,19 @@ msgstr ""
 msgid "The SMTP connection has an invalid setting: %{setting}."
 msgstr ""
 
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:184
+#, elixir-autogen, elixir-format
+msgid "The TLS connection failed. Check the mail server's certificate."
+msgstr ""
+
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:165
 #, elixir-autogen, elixir-format
 msgid "The TLS connection to the mail server failed."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:204
+#, elixir-autogen, elixir-format
+msgid "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:102
@@ -2862,6 +2903,11 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:230
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message: %{reply}"
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:225
+#, elixir-autogen, elixir-format
+msgid "The mail provider rejected the credentials (%{code})."
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:222
@@ -2919,6 +2965,11 @@ msgstr ""
 msgid "The send integration is not configured. Check the email sending settings."
 msgstr ""
 
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:208
+#, elixir-autogen, elixir-format
+msgid "The sender or recipient address is not valid."
+msgstr ""
+
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:84
 #, elixir-autogen, elixir-format
 msgid "The server has no system CA certificates, so the mail server cannot be verified. Install them (for example the ca-certificates package)."
@@ -2957,39 +3008,4 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
 #, elixir-autogen, elixir-format
 msgid "timeout"
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:225
-#, elixir-autogen, elixir-format
-msgid "The mail provider rejected the credentials (%{code})."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:130
-#, elixir-autogen, elixir-format
-msgid "No sender address is set. Check the sender settings."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:184
-#, elixir-autogen, elixir-format
-msgid "The TLS connection failed. Check the mail server's certificate."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:204
-#, elixir-autogen, elixir-format
-msgid "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:208
-#, elixir-autogen, elixir-format
-msgid "The sender or recipient address is not valid."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/emails.ex:508
-#, elixir-autogen, elixir-format
-msgid "Not sent: %{recipient} is not an address mail can be delivered to."
-msgstr ""
-
-#: lib/phoenix_kit/modules/emails/web/emails.ex:502
-#, elixir-autogen, elixir-format
-msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
 msgstr ""

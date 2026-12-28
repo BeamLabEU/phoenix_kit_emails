@@ -896,12 +896,16 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   #
   # An explicit `:integration_uuid` opt always wins: it is the only
   # authoritative answer, and it is what a caller routing a send deliberately
-  # should pass. Core does NOT currently put it in opts
-  # (`PhoenixKit.Mailer.deliver_via_integration/3` knows the uuid and passes
-  # `:provider` derived from it, but not the uuid itself), so without an
-  # explicit opt this INFERS the account from the operator-chosen default send
-  # integration — the path `PhoenixKit.Mailer.deliver_email/2` resolves for
-  # essentially all traffic, including this module's own queue worker.
+  # should pass. Core 3.14.1 puts it in opts on the explicit path
+  # (`PhoenixKit.Mailer.deliver_via_integration/3` does
+  # `Keyword.put(:integration_uuid, ...)` before interception), so those sends
+  # take the first, trusted branch below. The default path is the one that
+  # needs the inference: `PhoenixKit.Mailer.deliver_email/2` deliberately
+  # DELETES `:integration_uuid` from opts (a caller of the default path cannot
+  # pick a connection) and resolves the operator-chosen default send
+  # integration itself — essentially all traffic, including this module's own
+  # queue worker, goes through it, so without an explicit opt this INFERS the
+  # account from that default.
   #
   # The inference is guarded by `:provider`: core stamps that opt from the
   # credentials of the connection that really sent the message, so a send
@@ -927,8 +931,9 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   #     account the send could have gone through.
   #
   # Otherwise the global setting is used, exactly as before this feature.
-  # When core starts passing `:integration_uuid` (the first branch), the
-  # restriction lifts on its own for every send that carries it.
+  # Every send that carries `:integration_uuid` — on core 3.14.1 that is every
+  # explicit-connection send — takes the first branch and lifts the restriction
+  # on its own.
   def enrich_send_opts(opts) do
     # Keyed on OUR OWN marker, not on `:integration_uuid`.
     #

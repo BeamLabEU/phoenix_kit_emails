@@ -155,4 +155,17 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
       assert {:ok, %{events_processed: 1}} = Emails.sync_email_status(@known)
     end)
   end
+
+  test "refuses while SES event processing is off, so no notice is processed or deleted" do
+    Emails.set_ses_events(false)
+
+    # The webhook refuses notices while the switch is off; a manual sync must
+    # not process — and delete — queue messages either.
+    assert {:error, :ses_events_disabled} = Emails.sync_email_status(@known)
+  end
+
+  test "answers atoms for the configuration refusals, not English sentences" do
+    Emails.disable_system()
+    assert {:error, :email_system_disabled} = Emails.sync_email_status(@known)
+  end
 end

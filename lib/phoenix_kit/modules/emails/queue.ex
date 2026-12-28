@@ -61,7 +61,6 @@ defmodule PhoenixKit.Modules.Emails.Queue do
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.SendJob
-  alias PhoenixKit.RepoHelper
   alias PhoenixKit.Settings
   alias Swoosh.Email
 
@@ -254,7 +253,17 @@ defmodule PhoenixKit.Modules.Emails.Queue do
         select: count(j.id)
       )
 
-    RepoHelper.repo().one(query) > 0
+    # Read through Oban's own repo wrapper, not the plain repo: `Oban.Job`
+    # carries no schema prefix, so a plain query reads the connection's
+    # default schema — the wrong table on an install whose Oban lives in a
+    # named schema (`config :app, Oban, prefix: "..."`, which PhoenixKit
+    # installs support), where a miss would read as "no job written" and
+    # send the message inline while the job sends it again. `Oban.Repo`
+    # applies the running instance's configured prefix, the same one the
+    # insert wrote through (core's `PhoenixKit.Jobs.ObanStore` routes its
+    # oban_jobs reads the same way). `Oban.config/0` raises when no instance
+    # runs; the rescue maps that to :unknown, the conservative answer.
+    Oban.Repo.one(Oban.config(), query) > 0
   rescue
     _ -> :unknown
   catch

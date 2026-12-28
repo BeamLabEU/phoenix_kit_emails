@@ -509,4 +509,44 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
                "legal in S3, but they need escaping in URLs and quoting in shells"
     end
   end
+
+  describe "days_old validation" do
+    test "archive_to_s3 refuses a non-integer days value" do
+      assert {:error, :invalid_days_old} = Archiver.archive_to_s3("not-a-number")
+      assert {:error, :invalid_days_old} = Archiver.archive_to_s3(nil)
+    end
+
+    test "archive_to_s3 clamps zero/negative days instead of selecting every row" do
+      # With archival off the clamped call still answers the configuration
+      # error — what must not happen is an unclamped cutoff of `now` (or the
+      # future) selecting the whole table for upload.
+      {:ok, _} = Emails.set_s3_archival(false)
+      assert {:error, :s3_not_configured} = Archiver.archive_to_s3(0)
+      assert {:error, :s3_not_configured} = Archiver.archive_to_s3(-5)
+    end
+
+    test "compress_old_bodies no-ops on a non-integer days value" do
+      assert {0, 0} = Archiver.compress_old_bodies("not-a-number")
+    end
+  end
+
+  describe "csv formula injection" do
+    test "a cell that starts like a formula is prefixed, like the download exports" do
+      log = old_log(120, %{subject: "=HYPERLINK(\"http://evil.example\",\"x\")"})
+
+      csv = Archiver.prepare_archive_data([log], :csv, false)
+
+      assert csv =~ "'=HYPERLINK("
+      refute csv =~ ",=HYPERLINK("
+    end
+
+    test "an ordinary subject is left untouched" do
+      log = old_log(120, %{subject: "archived subject"})
+
+      csv = Archiver.prepare_archive_data([log], :csv, false)
+
+      assert csv =~ "archived subject"
+      refute csv =~ "'archived"
+    end
+  end
 end

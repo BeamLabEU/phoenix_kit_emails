@@ -1,7 +1,7 @@
 defmodule PhoenixKitEmails.MixProject do
   use Mix.Project
 
-  @version "0.10.2"
+  @version "0.11.0"
   @source_url "https://github.com/BeamLabEU/phoenix_kit_emails"
 
   def project do
@@ -104,7 +104,6 @@ defmodule PhoenixKitEmails.MixProject do
       # called directly here, declared explicitly since we do call
       # ExAws.S3.put_object (archiver.ex).
       {:sweet_xml, "~> 0.7"},
-      {:hammer, "~> 7.1"},
       {:nimble_csv, "~> 1.2"},
 
       # Dev/test

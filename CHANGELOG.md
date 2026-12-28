@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.11.0 - 2026-12-27
+
+No migration. **Requires PhoenixKit 3.14.1 or later** (was 3.10.0).
+
+### Before you upgrade
+
+- **The SNS webhook accepts only the topics this site has configured.** With no topic ARN set (Settings → Emails Transactional → Delivery Event Tracking → Amazon SES) it answers every notice 403, and SNS does not retry a 403. The settings panel warns when events are on and no topic is set. Sites that collect events from SQS are not affected.
+- **Run `mix phoenix_kit.update`** so the host's Oban config gets the new nightly `RetentionWorker` entry, the tracker-reconcile and hourly archival cron entries, and the event queues (`sqs_polling`, `brevo_polling`, `event_tracker_reconcile`, `email_archival`) when missing — all declared by the module now, so no hand-pasted config between "enabled" and "running". Existing limits and schedules are never changed, and the send queue `:emails` stays your own opt-in. It deletes nothing until an admin ticks one of its two boxes.
+- **A send whose outcome is unknown reads `delayed`, not `failed` — on the inline path too.** It already did for queued sends; auth mail, attachments, `queue: false` and hosts without an `:emails` queue now get the same verdict instead of a false failure.
+- **The sampling rate now applies to mail from a `noreply@` address.** The sender address used to exempt it, so with the default sender the rate never applied. Always logged: mail sent with `category: "system"` or the campaign `authentication` / `password_recovery`, and mail whose subject mentions an error, bounce, failure, alert, warning or critical.
+- **The logs export is capped at 50,000 rows** (`config :phoenix_kit_emails, :logs_export_limit, n`) and no longer carries the stored body and headers. A cut export has the headers `x-export-truncated: true` and `x-export-limit`.
+- **The Queue page has no Retry, bulk Retry or bulk Delete.** Retry only relabelled the log row "queued" and erased its failure reason; nothing was sent again, because a log does not hold the whole message.
+
+### Added
+
+- **Opt-in nightly retention** (`RetentionWorker`, 03:30, `default` queue), behind two switches that are off on every install and stay off on upgrade: `email_auto_cleanup_enabled` deletes logs and their events past the retention period, `email_auto_body_removal_enabled` removes old stored bodies. Cleanup pauses, with a warning, while S3 archival is on without a bucket.
+- **A queued message keeps the connection it was sent through.** `Queue` stores the connection of a `PhoenixKit.Mailer.deliver_via_integration/3` send and `SendJob` sends through it, never through the default. If the connection was deleted or is refused, the job is cancelled and the log closed as failed. `Provider.queues_integration_sends?/0` tells core so.
+- **Core's Default Integration is polled for events** when it is an Amazon SES connection, without a send profile pointing at it. The Amazon SES panel says when mail goes out through it.
+- The logs export and the Emails list filter by `template_name`; the export also by `category` and `source_module`. The metrics export takes a custom range (`from`, `to`).
+
+### Fixed
+
+- **The SNS webhook works with real SNS posts.** SNS sends its JSON as `text/plain`, which `Plug.Parsers` leaves unread, and the certificate's public key was read from the wrong position, so every request was refused. A database error is now answered 503 so SNS delivers the notice again, and a verified notice is accepted for 1 hour 5 minutes, the length of SNS's retries.
+- **A hard bounce after a soft one blocklists the recipient.** It was taken for a replay of the soft one. The same notice delivered again is still recognised, so an address an admin removed from the blocklist does not come back.
+- **Late and repeated notices no longer rewrite a log's status**: a delivery does not take back an open, click, complaint or bounce, and a later bounce does not take back a complaint or hard bounce. Opens and clicks from the webhook are stored once. On the SQS path a redelivered notice (at-least-once delivery, a manual sync, a notice that also arrived by webhook) no longer re-applies its log update at all — previously a repeated complaint moved a hard-bounced log back to "complaint" and a delay notice could move a complaint or failure back to "delayed".
+- **Bounce figures count hard and soft bounces.** They counted only the bare `bounced` status, which the event paths do not write, so bounce rates read 0%. "Delivered" in the per-template figures includes opened and clicked mail.
+- **Newsletter counters move once per notice**, not on every redelivery.
+- **SQS polling survives a message it cannot process**: one malformed payload no longer ends the polling chain, and SNS's own notices and unknown event types are deleted instead of cycling to the dead-letter queue. Legacy credentials are signed for the queue's own region, and China-partition queue and SNS addresses are accepted.
+- **"Sync Status" deletes a queue message only after its event is processed**, processes every open and click rather than one of each, works when only per-account credentials are set, and refuses while SES event processing is off (previously it processed and deleted notices with no event rows recorded). Its error messages are worded by the page, not matched as English literals across modules.
+- **The test-email button reports what actually happened**: a send suppressed by the dev mailbox or an undeliverable address now says so instead of flashing "sent successfully".
+- **A send whose outcome is unknown is not repeated.** When the relay took the message and stopped answering, the job is cancelled and the log reads `delayed`.
+- **A lost reply while queueing no longer sends a message twice**, and a database outage still falls back to sending inline.
+- A dead connection pool during logging no longer ends the send.
+- Placeholder logs respect `email_create_placeholder_logs` for complaint, reject and rendering-failure events too.
+- **The export buttons of the Metrics and Blocklist pages download a file**; they did nothing before. The CSV export of a single email with events no longer fails.
+- **Blocklist import**: the module's own exports import back, quoted cells (a reason with a comma) and files with a byte order mark are read, and an expiry that is not a date skips the line instead of blocking for ever. Skipped lines are counted on the page.
+- The Queue page's "Failed (24h)" covers 24 hours; it listed failures of any age. "Related emails" is empty for a mail with neither campaign nor template instead of showing the ten latest.
+- The test email is sent from the site's configured sender.
+- Three settings texts named the page "Email Sending"; core calls it "Emails Transactional".
+
+### Changed
+
+- **"Compress" is now called what it is: removal of the stored full body.** "Remove Old Bodies Now" and "Run Cleanup Now" ask for confirmation, delete in batches of 2,000, and body removal keeps the bodies of failed, rejected, bounced and complaint logs.
+- The Queue page no longer shows hourly, recipient and sender limits: nothing in the send path applies them. The recipient blocklist is applied, also while the module is off, and the page now says so.
+- `cleanup_old_logs` and `compress_old_bodies` take `:batch_size` and `:max_batches`.
+- The direct `jason` and `hammer` requirements are gone; this package calls neither.
+- Dependencies updated: `mix.lock` resolves PhoenixKit **3.14.1**, `phoenix_live_view` 1.2.18, `oban` 2.24.3, `hackney` 4.15.0, `swoosh` 1.32.0 and the usual transitive bumps.
+
+### Security
+
+- The webhook checks the topic before anything is fetched, so a validly signed message from someone else's SNS topic can no longer blocklist an address. The signing-certificate address is held to one exact form, its TLS peer is verified, redirects are not followed, and the subscription token is no longer logged.
+- The Amazon SES panel no longer keeps decrypted connection credentials in the LiveView's assigns.
+
 ## 0.10.2 - 2026-12-05
 
 No migration. **Requires PhoenixKit 3.10.0 or later** (was 3.5.0); tested against 3.10.0 (Hex) and against core `main` with `PhoenixKit.AWS.Request`.

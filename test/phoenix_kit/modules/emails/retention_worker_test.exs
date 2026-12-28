@@ -145,4 +145,19 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorkerTest do
     assert {4, nil} = Log.cleanup_old_logs(90, batch_size: 2, max_batches: 2)
     assert Repo.aggregate(Log, :count) == 1
   end
+
+  test "compress_old_bodies clamps zero/negative days and no-ops on non-integers" do
+    old = log_sent(10)
+
+    # 0 clamps to the 1-day floor instead of raising FunctionClauseError (which
+    # is what a settings row written directly as "0" did to the nightly worker).
+    assert {1, nil} = Log.compress_old_bodies(0)
+    assert body(old) == nil
+
+    young = log_sent(0)
+    assert {0, nil} = Log.compress_old_bodies(-5)
+    assert body(young) == "the body"
+
+    assert {0, nil} = Log.compress_old_bodies("not-a-number")
+  end
 end

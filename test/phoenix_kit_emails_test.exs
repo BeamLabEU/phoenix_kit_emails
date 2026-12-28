@@ -64,6 +64,13 @@ defmodule PhoenixKitEmailsTest do
     assert function_exported?(provider, :aws_configured?, 0)
     assert function_exported?(provider, :adapter_to_provider_name, 2)
     assert function_exported?(provider, :send_test_tracking_email, 2)
+    # Optional callbacks core looks for with function_exported?/3 before it
+    # uses them: maybe_enqueue/2 gates the ENTIRE send queue (core offers every
+    # message to it), and queues_integration_sends?/0 gates queued sends through
+    # an explicit connection. Losing either delegate would silently revert sends
+    # to inline with no test failure — pin both here.
+    assert function_exported?(provider, :maybe_enqueue, 2)
+    assert function_exported?(provider, :queues_integration_sends?, 0)
   end
 
   describe "Utils.mailer_adapter_status/0" do

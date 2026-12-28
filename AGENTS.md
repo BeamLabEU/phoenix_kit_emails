@@ -56,6 +56,8 @@ AWS SES events flow through SQS:
 
 The `Supervisor` kicks off Oban polling at boot conditionally based on settings (`email_enabled`, `email_ses_events`, `sqs_polling_enabled`, and queue URL presence); polling can also be toggled at runtime via `SQSPollingManager` without a restart.
 
+The module declares its Oban needs through core's callbacks: `oban_queues/0` (`sqs_polling`, `brevo_polling`, `event_tracker_reconcile`, `email_archival` — written by `mix phoenix_kit.install`/`update` when missing, existing limits never changed) and `oban_crons/0` (`RetentionWorker` nightly, `EventTrackerReconcileWorker` every 2 min as the chain resurrector, `ArchiveWorker` hourly). The send queue `:emails` is deliberately NOT declared — `Queue.runnable?/0` gates queueing on the host declaring it itself.
+
 ### Outgoing Send Queue
 
 Core offers every outgoing message to `Provider.maybe_enqueue/2` (optional `PhoenixKit.Email.Provider` callback) right after interception, on both delivery paths:
@@ -64,7 +66,7 @@ Core offers every outgoing message to `Provider.maybe_enqueue/2` (optional `Phoe
 2. **SendJob** — Oban worker (`queue: :emails`, `max_attempts: 5`) that rebuilds the email and re-sends it with `skip_queue: true` + `already_intercepted: true`, so tracking is not duplicated and the job is not offered back to its own queue. Delivery is at-least-once
 3. **Status** — one snapshot (`summary/0`) of what the module is actually doing, rendered as the system-status card in the Email Tracking settings section
 
-A message queued from `Mailer.deliver_via_integration/3` keeps its connection: `Queue` keeps the `:integration_uuid` core passes, and `SendJob` re-sends through `deliver_via_integration/3` on that uuid with no fallback to the default (a deleted connection cancels the job and fails the log row). `Provider.queues_integration_sends?/0` tells core this package does so. Core 3.14.1 passes no uuid, so on it such a send queued from an explicit connection still goes out on the default; callers there pass `queue: false`. An `Oban.insert/1` that raised or exited is answered `:continue` (inline send) only when the job is certainly not written (looked up by the `"ref"` in its args).
+A message queued from `Mailer.deliver_via_integration/3` keeps its connection: `Queue` keeps the `:integration_uuid` core passes, and `SendJob` re-sends through `deliver_via_integration/3` on that uuid with no fallback to the default (a deleted connection cancels the job and fails the log row). `Provider.queues_integration_sends?/0` tells core this package does so. Every core this package accepts (3.14.1 and later) passes the uuid and checks that function first; a caller that must send inline passes `queue: false`. An `Oban.insert/1` that raised or exited is answered `:continue` (inline send) only when the job is certainly not written (looked up by the `"ref"` in its args).
 
 ### How It Works
 
@@ -294,7 +296,6 @@ Additional files per PR directory:
 - **Phoenix LiveView** (`~> 1.1`) — Admin LiveViews
 - **Oban** (`~> 2.20`) — Background job processing (SQS polling)
 - **ExAws** (`~> 2.4`) + SQS/SNS/STS/S3 — AWS integration
-- **Hammer** (`~> 7.1`) — declared, but no code in this package uses it (the webhook rate limit goes through core's `RateLimiter.Backend`)
 - **NimbleCSV** (`~> 1.2`) — CSV export
 - **No Jason requirement:** our own code uses the built-in `JSON`. ExAws still uses Jason by default; `swoosh` and `req` bring it
 - **Saxy** (`~> 1.5`) + **SweetXml** (`~> 0.7`) — XML parsing for AWS responses

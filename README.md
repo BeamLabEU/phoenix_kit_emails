@@ -11,8 +11,7 @@ Email tracking, analytics, and AWS SES integration for [PhoenixKit](https://gith
 - **AWS SES integration** — SQS-based event polling for delivery, bounce, complaint, open, and click events
 - **Analytics & metrics** — system stats, engagement rates, campaign performance, and provider comparison
 - **Email templates** — file-based now (`phoenix_kit_templates`); this package keeps only the one-time export of legacy database rows
-- **Recipient blocklist** — every outgoing email is checked against the blocklist (bounces, complaints, manual blocks). The hourly, per-recipient and per-sender limits in `RateLimiter.check_limits/1` are not applied by the send path; a host that wants them calls that function itself
-- **Blocklist** — manage blocked email addresses
+- **Recipient blocklist** — every outgoing email is checked against the blocklist (bounces, complaints, manual blocks), which the Blocklist page manages, imports and exports. The hourly, per-recipient and per-sender limits in `RateLimiter.check_limits/1` are not applied by the send path; a host that wants them calls that function itself
 - **Queue management** — view and manage outgoing email queue
 - **Archival** — retention cleanup and stored-body removal (run by hand from the settings page, by calling `cleanup_old_logs/1` / `compress_old_bodies/1`, or nightly by `RetentionWorker` when its box is ticked), and S3 archival of old email data (hourly `ArchiveWorker`). **Nothing is deleted automatically unless an admin ticks "Delete old email logs automatically" or "Remove old stored bodies automatically"**: both are off on every install and stay off on upgrade
 - **Webhook processing** — process incoming delivery/bounce/complaint webhooks. The SNS endpoint accepts a notice whose signature verifies for up to 1 hour 5 minutes after SNS published it (SNS keeps that timestamp across its retries), an unverified one (signature checking off) for 5 minutes; a database error while recording an event is answered 503 so SNS retries
@@ -165,7 +164,7 @@ Add `phoenix_kit_emails` to your dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:phoenix_kit_emails, "~> 0.10"}
+    {:phoenix_kit_emails, "~> 0.11"}
   ]
 end
 ```
@@ -274,6 +273,15 @@ Emails.archive_to_s3(180)
 `default` queue, each only when its own switch is on (both off by default).
 `mix phoenix_kit.install` / `mix phoenix_kit.update` add its crontab entry
 (declared through `oban_crons/0`); the entry does nothing until a box is ticked.
+The same declarations write the tracker-reconcile and hourly archival cron
+entries and the event queues (`sqs_polling`, `brevo_polling`,
+`event_tracker_reconcile`, `email_archival`) when missing — existing limits and
+schedules are never changed. The send queue `:emails` remains the host's own
+opt-in: add `emails: N` to the Oban queues only if you want queued sending.
+
+With S3 archival on, mind the two periods: rows are archived once they are older
+than `email_retention_days`, and a body removed before that (after
+`email_compress_body` days, 30 by default) is not in the archive.
 
 ## Settings
 

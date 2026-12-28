@@ -15,6 +15,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.SQSProcessor
+  alias PhoenixKitEmails.Test.Repo
 
   setup do
     # find_email_log_by_message_id/1 routes through Emails.get_log_by_message_id/1,
@@ -479,6 +480,119 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
         |> put_in(["mail", "messageId"], nil)
 
       assert {:error, :invalid_message_id} = SQSProcessor.process_email_event(event)
+    end
+  end
+
+  describe "process_email_event/1 — redelivered notices do not re-apply the log update" do
+    defp delay_event(message_id) do
+      %{
+        "eventType" => "DeliveryDelay",
+        "mail" => %{
+          "messageId" => message_id,
+          "destination" => ["to@example.com"],
+          "source" => "sender@example.com",
+          "commonHeaders" => %{"subject" => "Test"},
+          "timestamp" => "2026-07-12T10:00:00.000Z"
+        },
+        "deliveryDelay" => %{
+          "delayType" => "InternalFailure",
+          "expirationTime" => "2026-07-19T10:00:00.000Z",
+          "timestamp" => "2026-07-12T10:00:00.000Z"
+        }
+      }
+    end
+
+    defp reject_event(message_id) do
+      %{
+        "eventType" => "Reject",
+        "mail" => %{
+          "messageId" => message_id,
+          "destination" => ["to@example.com"],
+          "source" => "sender@example.com",
+          "commonHeaders" => %{"subject" => "Test"},
+          "timestamp" => "2026-07-12T10:00:00.000Z"
+        },
+        "reject" => %{
+          "reason" => "Virus detected",
+          "timestamp" => "2026-07-12T10:00:00.000Z"
+        }
+      }
+    end
+
+    test "a delay notice does not move a complaint log back to delayed" do
+      message_id = unique_message_id()
+      log = create_log_for(message_id, "to@example.com")
+      recipients = [%{"emailAddress" => "to@example.com"}]
+
+      assert {:ok, _} =
+               SQSProcessor.process_email_event(complaint_event(recipients, message_id))
+
+      assert Repo.get!(Log, log.uuid).status == "complaint"
+
+      assert {:ok, _} = SQSProcessor.process_email_event(delay_event(message_id))
+
+      # The old clause moved everything not in its list — complaint, rejected,
+      # failed included — back to "delayed".
+      assert Repo.get!(Log, log.uuid).status == "complaint"
+    end
+
+    test "a redelivered notice does not drift the log's timestamps" do
+      message_id = unique_message_id()
+      log = create_log_for(message_id, "to@example.com")
+      recipients = [%{"emailAddress" => "to@example.com"}]
+
+      assert {:ok, _} =
+               SQSProcessor.process_email_event(complaint_event(recipients, message_id))
+
+      first = Repo.get!(Log, log.uuid)
+      assert first.status == "complaint"
+      assert first.complained_at
+
+      # The same notice delivered again (at-least-once SQS): the event row
+      # already exists, so the log update must not run again.
+      assert {:ok, %{new_event: false}} =
+               SQSProcessor.process_email_event(complaint_event(recipients, message_id))
+
+      again = Repo.get!(Log, log.uuid)
+      assert again.status == "complaint"
+      assert again.complained_at == first.complained_at
+    end
+
+    test "a redelivered reject does not re-apply its status or timestamp" do
+      message_id = unique_message_id()
+      log = create_log_for(message_id, "to@example.com")
+
+      assert {:ok, _} = SQSProcessor.process_email_event(reject_event(message_id))
+      first = Repo.get!(Log, log.uuid)
+      assert first.status == "rejected"
+      assert first.rejected_at
+
+      assert {:ok, %{new_event: false}} =
+               SQSProcessor.process_email_event(reject_event(message_id))
+
+      again = Repo.get!(Log, log.uuid)
+      assert again.status == "rejected"
+      assert again.rejected_at == first.rejected_at
+    end
+
+    test "a hard bounce after a soft one still upgrades the log and blocklists" do
+      message_id = unique_message_id()
+      log = create_log_for(message_id, "to@example.com")
+      recipients = [%{"emailAddress" => "to@example.com", "status" => "5.1.1"}]
+
+      assert {:ok, _} =
+               SQSProcessor.process_email_event(bounce_event("Transient", recipients, message_id))
+
+      assert Repo.get!(Log, log.uuid).status == "soft_bounced"
+
+      # A different notice (the bounce type differs), but one bounce row per
+      # log is kept — the log must still read hard-bounced and the recipient
+      # must still be blocklisted.
+      assert {:ok, _} =
+               SQSProcessor.process_email_event(bounce_event("Permanent", recipients, message_id))
+
+      assert Repo.get!(Log, log.uuid).status == "hard_bounced"
+      assert RateLimiter.is_blocked?("to@example.com")
     end
   end
 end

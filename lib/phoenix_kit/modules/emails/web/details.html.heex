@@ -408,7 +408,7 @@
               </div>
 
               <%!-- Message Tags --%>
-              <%= if map_size(@email_log.message_tags) > 0 do %>
+              <%= if is_map(@email_log.message_tags) and map_size(@email_log.message_tags) > 0 do %>
                 <div class="card bg-base-100 shadow-sm">
                   <div class="card-body">
                     <h3 class="card-title text-base mb-4">{gettext("Message Tags")}</h3>

@@ -421,12 +421,45 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
       Application.get_env(:phoenix_kit, :email_provider, PhoenixKit.Modules.Emails.Provider)
 
     case provider.send_test_tracking_email(recipient, user_uuid) do
-      # `{:ok, _}` that is not a send: core suppressed the message.
-      {:ok, %{suppressed: true} = response} ->
+      # `deliver_email/2` answers `{:ok, _}` for things that are not a send:
+      # the local dev mailbox being off, a recipient nobody can deliver to,
+      # and a hand-over to the send queue. A test that says "sent" then is
+      # the one message the operator came here to get right (core's own
+      # settings page handles the same shapes for the same reason).
+      {:ok, %{suppressed: true, id: "dev-mailbox-suppressed"}} ->
         {:noreply,
          socket
          |> assign(:test_email_sending, false)
-         |> put_flash(:warning, not_sent_message(response, recipient))}
+         |> put_flash(
+           :warning,
+           gettext(
+             "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+           )
+         )}
+
+      {:ok, %{suppressed: true}} ->
+        {:noreply,
+         socket
+         |> assign(:test_email_sending, false)
+         |> put_flash(
+           :warning,
+           gettext("Not sent: %{recipient} is not an address mail can be delivered to.",
+             recipient: recipient
+           )
+         )}
+
+      {:ok, %{queued: true}} ->
+        {:noreply,
+         socket
+         |> assign(:test_email_sending, false)
+         |> assign(:show_test_email_modal, false)
+         |> put_flash(
+           :info,
+           gettext(
+             "Test email to %{recipient} handed to the send queue; it goes out when the queue runs.",
+             recipient: recipient
+           )
+         )}
 
       {:ok, _email} ->
         Logger.info("Test email sent successfully", %{
@@ -496,18 +529,6 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
   end
 
   ## --- Private Helper Functions ---
-
-  defp not_sent_message(%{id: "dev-mailbox-suppressed"}, _recipient),
-    do:
-      gettext(
-        "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
-      )
-
-  defp not_sent_message(_response, recipient),
-    do:
-      gettext("Not sent: %{recipient} is not an address mail can be delivered to.",
-        recipient: recipient
-      )
 
   defp without_arguments({module, function, args, location}) when is_list(args),
     do: {module, function, length(args), location}

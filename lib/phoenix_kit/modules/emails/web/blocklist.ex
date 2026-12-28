@@ -533,8 +533,14 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   does not parse is skipped, not imported as a permanent block.
   """
   def import_blocklist_csv(csv_content) do
+    # Spreadsheet programs save UTF-8 CSV with a byte order mark, which would
+    # hide the header line.
     lines =
-      String.split(csv_content, "\n") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+      csv_content
+      |> String.trim_leading("\uFEFF")
+      |> String.split("\n")
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
 
     {columns, lines} = csv_columns(lines)
 
@@ -579,7 +585,16 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
 
   defp csv_columns([]), do: {:positional, []}
 
-  defp split_csv_line(line), do: line |> String.split(",") |> Enum.map(&String.trim/1)
+  # NimbleCSV rather than a split on commas: the exports quote a cell that
+  # holds a comma or a quote, and such a line must import back. A line with
+  # broken quoting has no cells, so it is skipped and counted like any other
+  # unreadable one instead of failing the whole import.
+  defp split_csv_line(line) do
+    [cells] = NimbleCSV.RFC4180.parse_string(line, skip_headers: false)
+    Enum.map(cells, &String.trim/1)
+  rescue
+    NimbleCSV.ParseError -> []
+  end
 
   defp parse_csv_line(line, :positional) do
     case split_csv_line(line) do

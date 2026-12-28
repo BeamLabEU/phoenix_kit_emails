@@ -350,14 +350,27 @@ defmodule PhoenixKit.Modules.Emails.Web.Details do
     end
   end
 
-  # Build error flash message
+  # Build error flash message. The context answers atoms for the configuration
+  # refusals — matching English literals across the module boundary is how the
+  # previous branches silently died (they matched sentences the context never
+  # returned, so every error fell through to the generic message). Anything
+  # else — a rescue sentence, an event-processing error — keeps the reason.
   defp build_error_flash_message(reason, message_id, socket, id_type) do
     case reason do
-      "AWS credentials not configured. Please set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables." ->
-        "❌ AWS credentials not configured. Please set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables."
+      :aws_credentials_not_configured ->
+        gettext(
+          "AWS credentials not configured. Configure via Web UI at %{path} or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables.",
+          path: Paths.settings()
+        )
 
-      "Email is disabled. Please enable it in settings." ->
-        "❌ Email is disabled. Please enable it in admin settings."
+      :email_system_disabled ->
+        # Reuses the queue page's existing msgid so the catalogues stay small.
+        gettext("Email system is disabled")
+
+      :ses_events_disabled ->
+        gettext(
+          "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
+        )
 
       reason ->
         id_info = build_id_info(message_id, socket.assigns.email_log, id_type)
