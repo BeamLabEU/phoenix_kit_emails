@@ -17,6 +17,7 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.FakeSmtp
   alias PhoenixKitEmails.Test.Repo
+  alias Swoosh.Adapters.SMTP
   alias Swoosh.Email
 
   # Answers whatever the test put there.
@@ -182,7 +183,7 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       config = FakeSmtp.start(script)
 
       capture_log(fn ->
-        send(self(), {:result, Swoosh.Adapters.SMTP.deliver(email_for(nil), config)})
+        send(self(), {:result, SMTP.deliver(email_for(nil), config)})
       end)
 
       assert_received {:result, result}

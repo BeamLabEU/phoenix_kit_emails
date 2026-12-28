@@ -56,18 +56,8 @@ defmodule PhoenixKit.Modules.Emails.Provider do
               {:ok, response} ->
                 Interceptor.update_after_send(log, response)
 
-              # A send of unknown outcome is neither "sent" nor "failed". The
-              # inline path (auth mail, attachments, queue: false, hosts
-              # without an :emails queue) is never retried, but a row reading
-              # "failed" for a delivered mail invites an operator to resend it.
               {:error, error} ->
-                case SendOutcome.classify(error) do
-                  {:uncertain, sentence} ->
-                    Interceptor.update_after_uncertain_send(log, sentence)
-
-                  :retry ->
-                    Interceptor.update_after_failure(log, error)
-                end
+                record_failed_send(log, error)
 
               _ ->
                 :ok
@@ -78,6 +68,17 @@ defmodule PhoenixKit.Modules.Emails.Provider do
     error ->
       Logger.error("Failed to update email tracking: #{inspect(error)}")
       :ok
+  end
+
+  # A send of unknown outcome is neither "sent" nor "failed". The inline path
+  # (auth mail, attachments, queue: false, hosts without an :emails queue) is
+  # never retried, but a row reading "failed" for a delivered mail invites an
+  # operator to resend it.
+  defp record_failed_send(log, error) do
+    case SendOutcome.classify(error) do
+      {:uncertain, sentence} -> Interceptor.update_after_uncertain_send(log, sentence)
+      :retry -> Interceptor.update_after_failure(log, error)
+    end
   end
 
   # AWS config — delegates to main Emails module
