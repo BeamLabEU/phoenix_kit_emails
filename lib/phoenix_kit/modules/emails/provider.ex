@@ -16,6 +16,7 @@ defmodule PhoenixKit.Modules.Emails.Provider do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Interceptor
   alias PhoenixKit.Modules.Emails.Queue
+  alias PhoenixKit.Modules.Emails.SendOutcome
   alias PhoenixKit.Modules.Emails.Utils
 
   # Interception — delegates to Interceptor
@@ -55,18 +56,8 @@ defmodule PhoenixKit.Modules.Emails.Provider do
               {:ok, response} ->
                 Interceptor.update_after_send(log, response)
 
-              # The relay may have taken the message and then stopped answering
-              # (core's SMTP deadline expired, or the adapter raised mid-send):
-              # neither "sent" nor "failed". SendJob maps this to "delayed" for
-              # queued sends; the inline path (auth mail, attachments,
-              # queue: false, hosts without an :emails queue) never had the
-              # mapping, so the row read "failed" for a mail that may have been
-              # delivered — and an operator resending it would duplicate it.
-              {:error, {:delivery_exception, _}} ->
-                Interceptor.update_after_uncertain_send(log, uncertain_send_message())
-
               {:error, error} ->
-                Interceptor.update_after_failure(log, error)
+                record_failed_send(log, error)
 
               _ ->
                 :ok
@@ -79,12 +70,15 @@ defmodule PhoenixKit.Modules.Emails.Provider do
       :ok
   end
 
-  # The sentence the log row's error_message column carries for an
-  # uncertain-outcome send, matching the one SendJob writes for the same
-  # outcome on the queued path.
-  defp uncertain_send_message do
-    "Outcome unknown: the relay stopped answering after the message was handed over, " <>
-      "so it may have been sent."
+  # A send of unknown outcome is neither "sent" nor "failed". The inline path
+  # (auth mail, attachments, queue: false, hosts without an :emails queue) is
+  # never retried, but a row reading "failed" for a delivered mail invites an
+  # operator to resend it.
+  defp record_failed_send(log, error) do
+    case SendOutcome.classify(error) do
+      {:uncertain, sentence} -> Interceptor.update_after_uncertain_send(log, sentence)
+      :retry -> Interceptor.update_after_failure(log, error)
+    end
   end
 
   # AWS config — delegates to main Emails module

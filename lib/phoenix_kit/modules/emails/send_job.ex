@@ -17,16 +17,17 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
 
   ## Delivery is at-least-once
 
-  If the relay accepts the message but the connection drops before its reply,
-  the send looks like a failure, Oban retries, and the recipient gets the mail
-  twice (up to `max_attempts`). That is inherent to handing delivery to a queue
+  If an HTTP relay accepts the message but the connection drops before its
+  reply, the send looks like a failure, Oban retries, and the recipient gets the
+  mail twice (up to `max_attempts`). That is inherent to handing delivery to a queue
   — it is why authentication mail is excluded by default, and why a caller that
   cannot tolerate a duplicate should pass `queue: false`.
 
-  Where core can tell the message may have left (`{:delivery_exception, _}`:
-  its SMTP deadline expired, or the adapter raised mid-send), the job is
-  cancelled instead of retried and the log row closes as `delayed`, outcome
-  unknown.
+  Where the error says the message may have left (`SendOutcome.classify/1`),
+  the job is cancelled instead of retried and the log row closes as `delayed`,
+  outcome unknown. An HTTP request whose connection dropped, or that timed out
+  in a client that does not say in which phase, is still retried, so a duplicate
+  remains possible there.
 
   ## Host setup
 
@@ -48,6 +49,7 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Interceptor
   alias PhoenixKit.Modules.Emails.Queue
+  alias PhoenixKit.Modules.Emails.SendOutcome
 
   @log_header "X-PhoenixKit-Log-Id"
 
@@ -76,38 +78,20 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
         reject_log(args, "Recipient is on the blocklist")
         {:cancel, :recipient_blocked}
 
-      # The message was handed to the relay and the answer never came (core's
-      # SMTP deadline expired, or the adapter raised mid-send). The relay may
-      # have taken it, so a retry risks sending it twice: cancel, and close the
-      # row as "outcome unknown" rather than "failed".
-      {:error, {:delivery_exception, _} = reason} ->
-        Logger.warning("[Emails.SendJob] send outcome unknown, not retrying: #{inspect(reason)}")
-
-        uncertain_log(
-          args,
-          "Outcome unknown: the relay stopped answering after the message was handed over, " <>
-            "so it may have been sent. Not retried, to avoid a duplicate."
-        )
-
-        {:cancel, reason}
-
       {:error, reason} ->
-        case permanent_failure(reason) do
-          nil ->
-            # Return the error so Oban records it and retries with backoff. A
-            # failed send has updated the log row through the after-send hook;
-            # an error raised before the send (a connection that is not set up
-            # yet) has not, so the last attempt closes a row still "queued".
-            Logger.warning("[Emails.SendJob] delivery failed: #{inspect(reason)}")
-            if last_attempt?(job), do: fail_queued_log(args, "Not sent: #{inspect(reason)}")
-            {:error, reason}
+        case SendOutcome.classify(reason) do
+          # The server may have the message, so a retry risks sending it twice:
+          # cancel, and close the row as "outcome unknown" rather than "failed".
+          {:uncertain, sentence} ->
+            Logger.warning(
+              "[Emails.SendJob] send outcome unknown, not retrying: #{inspect(reason)}"
+            )
 
-          sentence ->
-            # Fails the same way on every retry, and nothing has touched the
-            # log row: cancel and close it now.
-            Logger.warning("[Emails.SendJob] cannot be sent, cancelling: #{inspect(reason)}")
-            fail_log(args, sentence)
+            uncertain_log(args, sentence <> " Not retried, to avoid a duplicate.")
             {:cancel, reason}
+
+          :retry ->
+            retry_or_cancel(job, args, reason)
         end
     end
   rescue
@@ -130,6 +114,27 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     # times against the same malformed args.
     Logger.error("[Emails.SendJob] malformed job args: #{inspect(args)}")
     {:cancel, :malformed_args}
+  end
+
+  # A send treated as not delivered: retried, unless no retry can help.
+  defp retry_or_cancel(job, args, reason) do
+    case permanent_failure(reason) do
+      nil ->
+        # Return the error so Oban records it and retries with backoff. A
+        # failed send has updated the log row through the after-send hook;
+        # an error raised before the send (a connection that is not set up
+        # yet) has not, so the last attempt closes a row still "queued".
+        Logger.warning("[Emails.SendJob] delivery failed: #{inspect(reason)}")
+        if last_attempt?(job), do: fail_queued_log(args, "Not sent: #{inspect(reason)}")
+        {:error, reason}
+
+      sentence ->
+        # Fails the same way on every retry, and nothing has touched the
+        # log row: cancel and close it now.
+        Logger.warning("[Emails.SendJob] cannot be sent, cancelling: #{inspect(reason)}")
+        fail_log(args, sentence)
+        {:cancel, reason}
+    end
   end
 
   # A message queued from `deliver_via_integration/3` goes out on that same
