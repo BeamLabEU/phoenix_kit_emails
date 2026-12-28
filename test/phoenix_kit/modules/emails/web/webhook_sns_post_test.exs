@@ -246,7 +246,8 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     refute lines =~ String.duplicate("a", 101)
   end
 
-  test "a processed notice names its recipient only masked", %{key: key} do
+  # What a notice for a known email logs, once per `to`.
+  defp processed_lines(key, tos) do
     {:ok, _} = Emails.enable_system()
     {:ok, _} = Emails.set_ses_events(true)
     {:ok, _} = Emails.set_sns_topic_arn(@topic)
@@ -265,18 +266,35 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     Logger.configure(level: :info)
     on_exit(fn -> Logger.configure(level: level) end)
 
-    message = ses_delivery("ses-seen", "Ann Zz9 <zz9local@example.com>")
-
-    line =
+    for to <- tos do
       key
-      |> post_logged([message: message], 200)
+      |> post_logged([message: ses_delivery("ses-seen", to)], 200)
       |> String.split("\n")
       |> Enum.find(&(&1 =~ "Email webhook event processed successfully"))
+    end
+  end
+
+  test "a processed notice names its recipient only masked", %{key: key} do
+    assert [line] = processed_lines(key, ["Ann Zz9 <zz9local@example.com>"])
 
     assert line =~ "ses-seen"
     assert line =~ "z***@example.com"
     refute line =~ "zz9local"
     refute line =~ "Ann Zz9"
+  end
+
+  test "two addresses in one string are both masked", %{key: key} do
+    tos = [
+      "zz9local@example.com, zz9other@example.org",
+      "Ann <zz9local@example.com>, Bob <zz9other@example.org>",
+      "zz9local@example.com;zz9other@example.org"
+    ]
+
+    for {line, to} <- Enum.zip(processed_lines(key, tos), tos) do
+      assert line =~ "z***@example.com, z***@example.org", to
+      refute line =~ "zz9local", to
+      refute line =~ "zz9other", to
+    end
   end
 
   test "an event the database refuses is logged without what was in it", %{key: key} do

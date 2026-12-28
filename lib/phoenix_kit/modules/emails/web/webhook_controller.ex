@@ -543,23 +543,28 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
-  # `commonHeaders.to` is `Name <address>` or a bare address. The log keeps
-  # enough of the address to tell events apart, and none of the name.
+  # `commonHeaders.to` is `Name <address>`, a bare address, or several of them in
+  # one string. The log keeps enough of each address to tell events apart, and
+  # none of the names.
   defp masked_recipient(event_data) do
     case first_recipient(event_data) do
-      nil -> nil
-      recipient -> recipient |> address() |> Mailer.mask_address() |> label()
+      nil ->
+        nil
+
+      recipient ->
+        recipient |> addresses() |> Enum.map_join(", ", &Mailer.mask_address/1) |> label()
     end
   end
 
-  defp address(recipient) when is_binary(recipient) do
-    case Regex.scan(~r/<([^<>]*)>/, recipient) do
-      [] -> recipient
-      matches -> matches |> List.last() |> List.last()
+  # What has no address in it goes to `mask_address/1` whole, which names it so.
+  defp addresses(recipient) when is_binary(recipient) do
+    case Regex.scan(~r/[^\s<>,;:"'()]+@[^\s<>,;:"'()]+/, recipient) do
+      [] -> [recipient]
+      found -> Enum.map(found, &hd/1)
     end
   end
 
-  defp address(other), do: other
+  defp addresses(other), do: [other]
 
   # Process individual email event. A database error while recording it
   # (connection lost, timeout, the table briefly unavailable) is transient:
