@@ -369,6 +369,31 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def mask(text) when is_binary(text), do: text |> readable() |> redact()
 
   @doc """
+  An exception's message as one plain line, for a job's errors: credentials and
+  addresses masked, cut short. Unlike `log_reason/1` it is not inspected, so it
+  reads without quotes and escapes.
+  """
+  @spec plain_line(String.t()) :: String.t()
+  def plain_line(text) when is_binary(text) do
+    text
+    |> mask()
+    |> mask_addresses()
+    |> String.replace(~r/\s+/u, " ")
+    |> String.trim()
+    |> truncate()
+  end
+
+  # What core's `describe_delivery_error/1` takes for an address; it has no
+  # function for a plain text.
+  defp mask_addresses(text) do
+    Regex.replace(
+      ~r/[\w.!\#$%&'*+\/=?^`{|}~-]+@[^\s<>"(),;:\[\]\\]+/u,
+      text,
+      &Mailer.mask_address/1
+    )
+  end
+
+  @doc """
   The reason as one line for the server log, a log row or a job's errors:
   addresses and credentials masked, and an exception named by its module only —
   its message can carry the adapter's whole configuration. A changeset is its

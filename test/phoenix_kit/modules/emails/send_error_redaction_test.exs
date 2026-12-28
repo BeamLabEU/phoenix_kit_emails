@@ -6,6 +6,7 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
   """
   use PhoenixKitEmails.DataCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import ExUnit.CaptureLog
 
   alias PhoenixKit.Modules.Emails.ApplicationIntegration
@@ -15,6 +16,7 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.Provider
   alias PhoenixKit.Modules.Emails.Queue
+  alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.SendJob
   alias PhoenixKit.Settings
   alias PhoenixKitEmails.Test.Repo
@@ -175,6 +177,189 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     assert_received {:result, {:error, reason}}
     refute inspect(reason) =~ @secret
     refute log =~ @secret
+  end
+
+  # Rebuilding the message raises here, and the exception quotes the value it
+  # was given. Stands for any raise between the queue and the adapter.
+  defp raising_job(attempt, log) do
+    headers = %{
+      "X-PhoenixKit-Log-Id" => log.uuid,
+      "X-Extra" => %{"api_key" => @secret, "for" => "ann@example.com"}
+    }
+
+    %Oban.Job{
+      attempt: attempt,
+      max_attempts: 5,
+      args: %{"email" => Map.put(Queue.serialize(email_for(log)), "headers", headers)}
+    }
+  end
+
+  defp raised(job) do
+    SendJob.perform(job)
+  rescue
+    error -> {error, __STACKTRACE__}
+  end
+
+  test "a job that raises keeps the credential and the call's arguments out of its errors" do
+    for attempt <- [1, 5] do
+      log = queued_log()
+      lines = capture_log(fn -> send(self(), {:raised, raised(raising_job(attempt, log))}) end)
+      assert_received {:raised, {error, stacktrace}}
+
+      # What Oban writes into the job's errors.
+      written = Exception.format(:error, error, stacktrace)
+      refute written =~ @secret
+      refute lines =~ @secret
+      assert written =~ "ArgumentError"
+      assert written =~ "header/3 expects"
+      refute written =~ "ann@example.com"
+      # One plain line: no quotes around the message, no escapes in it.
+      assert error.message =~ ~r/\AArgumentError: header\/3 expects[^\n]*\z/
+      refute error.message =~ "\\n"
+      assert Enum.all?(stacktrace, fn frame -> is_integer(elem(frame, tuple_size(frame) - 2)) end)
+
+      row = Repo.get!(Log, log.uuid)
+      # Only the last attempt closes the row; before it Oban retries.
+      assert row.status == if(attempt == 5, do: "failed", else: "queued")
+      refute inspect(row, limit: :infinity, printable_limit: :infinity) =~ @secret
+    end
+  end
+
+  # Here the value is not in the exception's message but among the arguments of
+  # the call that had no clause for it, in the top frame of the stacktrace.
+  test "a job that raises keeps a call's arguments out of its errors" do
+    log = queued_log()
+
+    job = %Oban.Job{
+      attempt: 5,
+      max_attempts: 5,
+      args: %{"email" => Map.put(Queue.serialize(email_for(log)), "to", @secret)}
+    }
+
+    lines = capture_log(fn -> send(self(), {:raised, raised(job)}) end)
+    assert_received {:raised, {error, stacktrace}}
+
+    written = Exception.format(:error, error, stacktrace)
+    refute written =~ @secret
+    refute lines =~ @secret
+    assert written =~ "FunctionClauseError"
+    assert written =~ "Queue.put_recipients/3"
+  end
+
+  test "a row deleted under the after-send hook is not printed into the log" do
+    log = queued_log()
+    handler = "delete-under-the-hook-#{log.uuid}"
+    test = self()
+
+    # The retention cleanup can delete a row between the hook's read and write;
+    # Ecto's stale error then carries the whole row.
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_emails, :test, :repo, :query],
+      fn _event, _measurements, %{source: source, query: query}, _config ->
+        if self() == test and source == "phoenix_kit_email_logs" and
+             String.starts_with?(query, "SELECT") do
+          :telemetry.detach(handler)
+          Repo.delete_all(from(l in Log, where: l.uuid == ^log.uuid))
+        end
+      end,
+      nil
+    )
+
+    lines =
+      capture_log(fn -> Provider.handle_after_send(email_for(log), {:error, :timeout}) end)
+
+    assert lines =~ "Failed to update email tracking: "
+    assert lines =~ "Ecto.StaleEntryError"
+    refute lines =~ "ann@example.com"
+  end
+
+  test "a long reason is still recorded as a failed event, cut to the column" do
+    log = queued_log()
+    reason = String.duplicate("щ", 240) <> " api_key=#{@secret} " <> String.duplicate("x", 200)
+
+    capture_log(fn -> Provider.handle_after_send(email_for(log), {:error, reason}) end)
+
+    assert [event] = Event.for_email_log_by_type(log.uuid, "failed")
+    assert String.length(event.failure_reason) == 255
+    refute event.failure_reason =~ "zz9"
+    assert event.event_data["reason"] =~ "api_key=***"
+  end
+
+  # Each of these writers reads the row and then writes it. The retention cleanup
+  # can delete it in between, and Ecto's stale error carries the whole row.
+  test "a row deleted under the job's own writes is not printed into the log" do
+    depth = :erlang.system_flag(:backtrace_depth, 60)
+    on_exit(fn -> :erlang.system_flag(:backtrace_depth, depth) end)
+
+    reject = fn log ->
+      :ok = RateLimiter.add_to_blocklist("ann@example.com", "manual_block")
+      job = job_for(log, 1)
+      assert {:cancel, :recipient_blocked} = SendJob.perform(job)
+    end
+
+    # Without the after-send hook nothing has touched the row, so it is the job
+    # that writes it.
+    unhooked = fn reason, attempt ->
+      fn log ->
+        Application.delete_env(:phoenix_kit, :email_provider)
+        Application.put_env(:phoenix_kit_emails, :scripted_reason, reason)
+        SendJob.perform(job_for(log, attempt))
+        ApplicationIntegration.register()
+      end
+    end
+
+    cases = [
+      {:fail_log, "could not close", fn log -> raised(raising_job(5, log)) end},
+      {:uncertain_log, "could not close", unhooked.({:delivery_exception, :boom}, 1)},
+      {:fail_queued_log, "could not close", unhooked.({429, %{"message" => "slow"}}, 5)},
+      {:reject_log, "could not reject", reject}
+    ]
+
+    for {writer, words, run} <- cases do
+      log = queued_log()
+      delete_under(writer, log)
+
+      lines = capture_log(fn -> run.(log) end) |> own_lines()
+
+      assert lines =~ "[Emails.SendJob] #{words} the log row: ", "no warning from #{writer}"
+      assert lines =~ "Ecto.StaleEntryError"
+      refute lines =~ "ann@example.com", "#{writer} printed the recipient"
+    end
+  end
+
+  defp job_for(log, attempt) do
+    %Oban.Job{
+      attempt: attempt,
+      max_attempts: 5,
+      args: %{"email" => Queue.serialize(email_for(log))}
+    }
+  end
+
+  # Deletes the row right after the read `SendJob.writer/_` makes of it.
+  defp delete_under(writer, log) do
+    handler = "delete-under-#{writer}-#{log.uuid}"
+    test = self()
+
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_emails, :test, :repo, :query],
+      fn _event, _measurements, %{source: source, query: query}, _config ->
+        if self() == test and source == "phoenix_kit_email_logs" and
+             String.starts_with?(query, "SELECT") and in_function?(writer) do
+          :telemetry.detach(handler)
+          Repo.delete_all(from(l in Log, where: l.uuid == ^log.uuid))
+        end
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
+  defp in_function?(function) do
+    {:current_stacktrace, frames} = Process.info(self(), :current_stacktrace)
+    Enum.any?(frames, &match?({SendJob, ^function, _, _}, &1))
   end
 
   defp assert_row_hidden(log, reason) do

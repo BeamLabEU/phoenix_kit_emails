@@ -67,7 +67,8 @@ defmodule PhoenixKit.Modules.Emails.Provider do
     end
   rescue
     error ->
-      Logger.error("Failed to update email tracking: #{inspect(error)}")
+      # Named, not inspected: a stale-row error carries the whole log row.
+      Logger.error("Failed to update email tracking: #{SendErrorMessage.log_reason(error)}")
       :ok
   end
 
