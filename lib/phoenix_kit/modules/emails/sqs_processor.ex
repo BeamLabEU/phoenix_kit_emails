@@ -1296,13 +1296,11 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
     # the gate; the webhook path skips the update the same way
     # (Emails.record_event_for_log/2 creates the event row first). The unique
     # index remains the atomic backstop for two pollers racing this pre-check.
-    if Event.event_exists?(log.uuid, event_type) do
-      # One row per (log, type): a hard bounce after a soft one of the same
-      # message is not stored as a new row, but the log must still read
-      # hard-bounced — the same exception the webhook path makes
-      # (Emails.maybe_upgrade_to_hard_bounce/2).
-      upgraded? = maybe_upgrade_to_hard_bounce(log, event_data, event_type)
-
+    #
+    # The exception is a hard bounce after a soft one: it gets no row of its
+    # own, but the log must still take its status and its reason.
+    if Event.event_exists?(log.uuid, event_type) and
+         not hard_bounce_upgrade?(log, event_type, update_attrs) do
       handle_event_creation(
         log,
         event_data,
@@ -1316,7 +1314,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
        %{
          type: event_type,
          log_uuid: log.uuid,
-         updated: upgraded?,
+         updated: false,
          new_event: false
        }}
     else
@@ -1352,23 +1350,12 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   end
 
   # Only from a bounce status: a log already at complaint (or any other
-  # status) keeps it. Mirrors Emails.maybe_upgrade_to_hard_bounce/2 on the
-  # webhook path; bounce_changes keeps the first bounce's timestamp.
-  defp maybe_upgrade_to_hard_bounce(
-         %Log{status: status} = log,
-         %{"bounceType" => "Permanent"},
-         "bounce"
-       )
-       when status in ["soft_bounced", "bounced"] do
-    changes = %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()}
+  # status) keeps it, as on the webhook path.
+  defp hard_bounce_upgrade?(%Log{status: status}, "bounce", %{status: "hard_bounced"})
+       when status in ["soft_bounced", "bounced"],
+       do: true
 
-    case Log.update_log(log, Log.bounce_changes(log, changes)) do
-      {:ok, _updated} -> true
-      _ -> false
-    end
-  end
-
-  defp maybe_upgrade_to_hard_bounce(_log, _event_data, _event_type), do: false
+  defp hard_bounce_upgrade?(_log, _event_type, _update_attrs), do: false
 
   defp handle_event_creation(
          log,
