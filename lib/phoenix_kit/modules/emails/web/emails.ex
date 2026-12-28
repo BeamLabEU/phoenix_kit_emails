@@ -421,6 +421,13 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
       Application.get_env(:phoenix_kit, :email_provider, PhoenixKit.Modules.Emails.Provider)
 
     case provider.send_test_tracking_email(recipient, user_uuid) do
+      # `{:ok, _}` that is not a send: core suppressed the message.
+      {:ok, %{suppressed: true} = response} ->
+        {:noreply,
+         socket
+         |> assign(:test_email_sending, false)
+         |> put_flash(:warning, not_sent_message(response, recipient))}
+
       {:ok, _email} ->
         Logger.info("Test email sent successfully", %{
           recipient: recipient,
@@ -489,6 +496,18 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
   end
 
   ## --- Private Helper Functions ---
+
+  defp not_sent_message(%{id: "dev-mailbox-suppressed"}, _recipient),
+    do:
+      gettext(
+        "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+      )
+
+  defp not_sent_message(_response, recipient),
+    do:
+      gettext("Not sent: %{recipient} is not an address mail can be delivered to.",
+        recipient: recipient
+      )
 
   defp without_arguments({module, function, args, location}) when is_list(args),
     do: {module, function, length(args), location}

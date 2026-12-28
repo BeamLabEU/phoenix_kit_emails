@@ -1495,7 +1495,7 @@ msgstr "Kirjade säilitusaeg uuendati %{days} päevani"
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Kirjade valimi määr uuendati %{rate}%-ni"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:485
+#: lib/phoenix_kit/modules/emails/web/emails.ex:492
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Viga testkirja saatmisel: %{message}"
@@ -1515,7 +1515,7 @@ msgstr "Kirja andmete laadimine ebaõnnestus"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Puhastuse käivitamine ebaõnnestus. Üksikasjade jaoks vaadake logisid."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:459
+#: lib/phoenix_kit/modules/emails/web/emails.ex:466
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Testkirja saatmine ebaõnnestus: %{reason}"
@@ -1619,7 +1619,7 @@ msgstr "SQS nähtavuse aegumine uuendati %{seconds} sekundini"
 msgid "Successfully imported %{count} blocked emails"
 msgstr "Edukalt imporditi %{count} blokeeritud kirja"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:436
+#: lib/phoenix_kit/modules/emails/web/emails.ex:443
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr "Testkiri edukalt saadetud aadressile %{recipient}! Kontrollige oma kirju, et näha haldusandmeid."
@@ -1769,7 +1769,7 @@ msgstr "E-kirjade jälgimine"
 msgid "Email not found"
 msgstr "E-kirja ei leitud"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:621
+#: lib/phoenix_kit/modules/emails/web/emails.ex:640
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "E-kirja olek uuendatud"
@@ -1794,8 +1794,8 @@ msgstr "%{label} jälgimise uuendamine ebaõnnestus"
 msgid "Failed to update account polling"
 msgstr "Konto pollimise seadete uuendamine ebaõnnestus"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:625
-#: lib/phoenix_kit/modules/emails/web/emails.ex:635
+#: lib/phoenix_kit/modules/emails/web/emails.ex:644
+#: lib/phoenix_kit/modules/emails/web/emails.ex:654
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "E-kirja staatuse uuendamine ebaõnnestus"
@@ -1805,7 +1805,7 @@ msgstr "E-kirja staatuse uuendamine ebaõnnestus"
 msgid "Failed to update interval: %{reason}"
 msgstr "Intervalli uuendamine ebaõnnestus: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:678
+#: lib/phoenix_kit/modules/emails/web/emails.ex:697
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Tabeli veergude uuendamine ebaõnnestus"
@@ -1913,7 +1913,7 @@ msgid "No message ID available to sync this email"
 msgstr "Selle kirja sünkroonimiseks pole sõnumi ID-d saadaval"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:642
+#: lib/phoenix_kit/modules/emails/web/emails.ex:661
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "Uusi sündmusi pole"
@@ -1951,7 +1951,7 @@ msgid "Provider Message ID"
 msgstr "Pakkuja sõnumi ID"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:648
+#: lib/phoenix_kit/modules/emails/web/emails.ex:667
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Uusi sündmusi saadud: %{count}"
@@ -1997,7 +1997,7 @@ msgstr "Seiskunud"
 msgid "State"
 msgstr "Olek"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:673
+#: lib/phoenix_kit/modules/emails/web/emails.ex:692
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Tabeli veerud edukalt uuendatud"
@@ -2985,3 +2985,13 @@ msgstr "Ühendus katkes enne meiliserveri kinnitust. Kiri võis olla saadetud; k
 #, elixir-autogen, elixir-format
 msgid "The sender or recipient address is not valid."
 msgstr "Saatja või saaja aadress on vigane."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:508
+#, elixir-autogen, elixir-format
+msgid "Not sent: %{recipient} is not an address mail can be delivered to."
+msgstr "Ei saadetud: aadressile %{recipient} ei saa kirju kohale toimetada."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:502
+#, elixir-autogen, elixir-format
+msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+msgstr "Ei saadetud: kohalik arenduspostkast on välja lülitatud, seega kirjutati kiri serveri logisse. Valige vaikimisi integratsioon või lülitage postkast sisse."

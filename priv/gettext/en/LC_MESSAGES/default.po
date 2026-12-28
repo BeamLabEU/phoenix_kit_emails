@@ -1494,7 +1494,7 @@ msgstr "Email retention period updated to %{days} days"
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Email sampling rate updated to %{rate}%"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:485
+#: lib/phoenix_kit/modules/emails/web/emails.ex:492
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Error sending test email: %{message}"
@@ -1514,7 +1514,7 @@ msgstr "Failed to load email data"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Failed to run cleanup. Please check logs for details."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:459
+#: lib/phoenix_kit/modules/emails/web/emails.ex:466
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Failed to send test email: %{reason}"
@@ -1618,7 +1618,7 @@ msgstr "SQS visibility timeout updated to %{seconds} seconds"
 msgid "Successfully imported %{count} blocked emails"
 msgstr "Successfully imported %{count} blocked emails"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:436
+#: lib/phoenix_kit/modules/emails/web/emails.ex:443
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr "Test email sent successfully to %{recipient}! Check your emails to see the management data."
@@ -1768,7 +1768,7 @@ msgstr "Email Tracking"
 msgid "Email not found"
 msgstr "Email not found"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:621
+#: lib/phoenix_kit/modules/emails/web/emails.ex:640
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "Email status updated"
@@ -1793,8 +1793,8 @@ msgstr "Failed to update %{label} tracking"
 msgid "Failed to update account polling"
 msgstr "Failed to update account polling"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:625
-#: lib/phoenix_kit/modules/emails/web/emails.ex:635
+#: lib/phoenix_kit/modules/emails/web/emails.ex:644
+#: lib/phoenix_kit/modules/emails/web/emails.ex:654
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "Failed to update email status"
@@ -1804,7 +1804,7 @@ msgstr "Failed to update email status"
 msgid "Failed to update interval: %{reason}"
 msgstr "Failed to update interval: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:678
+#: lib/phoenix_kit/modules/emails/web/emails.ex:697
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Failed to update table columns"
@@ -1912,7 +1912,7 @@ msgid "No message ID available to sync this email"
 msgstr "No message ID available to sync this email"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:642
+#: lib/phoenix_kit/modules/emails/web/emails.ex:661
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "No new events"
@@ -1950,7 +1950,7 @@ msgid "Provider Message ID"
 msgstr "Provider Message ID"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:648
+#: lib/phoenix_kit/modules/emails/web/emails.ex:667
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Received %{count} new event(s)"
@@ -1996,7 +1996,7 @@ msgstr "Stalled"
 msgid "State"
 msgstr "State"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:673
+#: lib/phoenix_kit/modules/emails/web/emails.ex:692
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Table columns updated successfully"
@@ -2982,3 +2982,13 @@ msgstr "The connection broke off before the mail server confirmed. The message m
 #, elixir-autogen, elixir-format
 msgid "The sender or recipient address is not valid."
 msgstr "The sender or recipient address is not valid."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:508
+#, elixir-autogen, elixir-format
+msgid "Not sent: %{recipient} is not an address mail can be delivered to."
+msgstr "Not sent: %{recipient} is not an address mail can be delivered to."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:502
+#, elixir-autogen, elixir-format
+msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+msgstr "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."

@@ -1495,7 +1495,7 @@ msgstr ""
 msgid "Email sampling rate updated to %{rate}%"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:485
+#: lib/phoenix_kit/modules/emails/web/emails.ex:492
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr ""
@@ -1515,7 +1515,7 @@ msgstr ""
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:459
+#: lib/phoenix_kit/modules/emails/web/emails.ex:466
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr ""
@@ -1619,7 +1619,7 @@ msgstr ""
 msgid "Successfully imported %{count} blocked emails"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:436
+#: lib/phoenix_kit/modules/emails/web/emails.ex:443
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr ""
@@ -1769,7 +1769,7 @@ msgstr ""
 msgid "Email not found"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:621
+#: lib/phoenix_kit/modules/emails/web/emails.ex:640
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr ""
@@ -1794,8 +1794,8 @@ msgstr ""
 msgid "Failed to update account polling"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:625
-#: lib/phoenix_kit/modules/emails/web/emails.ex:635
+#: lib/phoenix_kit/modules/emails/web/emails.ex:644
+#: lib/phoenix_kit/modules/emails/web/emails.ex:654
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr ""
@@ -1805,7 +1805,7 @@ msgstr ""
 msgid "Failed to update interval: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:678
+#: lib/phoenix_kit/modules/emails/web/emails.ex:697
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr ""
@@ -1913,7 +1913,7 @@ msgid "No message ID available to sync this email"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:642
+#: lib/phoenix_kit/modules/emails/web/emails.ex:661
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr ""
@@ -1951,7 +1951,7 @@ msgid "Provider Message ID"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:648
+#: lib/phoenix_kit/modules/emails/web/emails.ex:667
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr ""
@@ -1997,7 +1997,7 @@ msgstr ""
 msgid "State"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:673
+#: lib/phoenix_kit/modules/emails/web/emails.ex:692
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr ""
@@ -2982,4 +2982,14 @@ msgstr ""
 #: lib/phoenix_kit/modules/emails/web/send_error_message.ex:208
 #, elixir-autogen, elixir-format
 msgid "The sender or recipient address is not valid."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:508
+#, elixir-autogen, elixir-format
+msgid "Not sent: %{recipient} is not an address mail can be delivered to."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:502
+#, elixir-autogen, elixir-format
+msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
 msgstr ""

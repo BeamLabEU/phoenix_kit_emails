@@ -262,6 +262,30 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       socket.assigns.flash["error"]
     end
 
+    defp warning_after(response) do
+      Process.put(:stub_send, {:ok, response})
+
+      socket = %Phoenix.LiveView.Socket{
+        assigns: %{__changed__: %{}, flash: %{}},
+        private: %{live_temp: %{}}
+      }
+
+      {:noreply, socket} =
+        EmailsLive.handle_info({:send_test_email, "to@example.com", nil}, socket)
+
+      refute socket.assigns.test_email_sending
+      refute socket.assigns.flash["info"]
+      socket.assigns.flash["warning"]
+    end
+
+    test "a suppressed message is not reported as sent" do
+      off = warning_after(%{id: "dev-mailbox-suppressed", suppressed: true})
+      assert off =~ "Not sent: the local dev mailbox is off"
+
+      nobody = warning_after(%{id: "no-deliverable-recipients", suppressed: true})
+      assert nobody =~ "Not sent: to@example.com"
+    end
+
     test "writes the cause into the log line itself" do
       log =
         capture_log(fn ->

@@ -1496,7 +1496,7 @@ msgstr "Срок хранения писем обновлён до %{days} дн�
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Коэффициент выборки писем обновлён до %{rate}%"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:485
+#: lib/phoenix_kit/modules/emails/web/emails.ex:492
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Ошибка при отправке тестового письма: %{message}"
@@ -1516,7 +1516,7 @@ msgstr "Не удалось загрузить данные письма"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Не удалось запустить очистку. Проверьте логи для подробностей."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:459
+#: lib/phoenix_kit/modules/emails/web/emails.ex:466
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Не удалось отправить тестовое письмо: %{reason}"
@@ -1620,7 +1620,7 @@ msgstr "Тайм-аут видимости SQS обновлён до %{seconds} 
 msgid "Successfully imported %{count} blocked emails"
 msgstr "Успешно импортировано %{count} заблокированных писем"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:436
+#: lib/phoenix_kit/modules/emails/web/emails.ex:443
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr "Тестовое письмо успешно отправлено на %{recipient}! Проверьте почту для просмотра данных управления."
@@ -1771,7 +1771,7 @@ msgstr "Отслеживание писем"
 msgid "Email not found"
 msgstr "Письмо не найдено"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:621
+#: lib/phoenix_kit/modules/emails/web/emails.ex:640
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "Статус письма обновлён"
@@ -1796,8 +1796,8 @@ msgstr "Не удалось обновить отслеживание %{label}"
 msgid "Failed to update account polling"
 msgstr "Не удалось обновить настройку опроса аккаунта"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:625
-#: lib/phoenix_kit/modules/emails/web/emails.ex:635
+#: lib/phoenix_kit/modules/emails/web/emails.ex:644
+#: lib/phoenix_kit/modules/emails/web/emails.ex:654
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "Не удалось обновить статус письма"
@@ -1807,7 +1807,7 @@ msgstr "Не удалось обновить статус письма"
 msgid "Failed to update interval: %{reason}"
 msgstr "Не удалось обновить интервал: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:678
+#: lib/phoenix_kit/modules/emails/web/emails.ex:697
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Не удалось обновить столбцы таблицы"
@@ -1915,7 +1915,7 @@ msgid "No message ID available to sync this email"
 msgstr "Нет ID сообщения для синхронизации этого письма"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:642
+#: lib/phoenix_kit/modules/emails/web/emails.ex:661
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "Новых событий нет"
@@ -1953,7 +1953,7 @@ msgid "Provider Message ID"
 msgstr "ID сообщения провайдера"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:648
+#: lib/phoenix_kit/modules/emails/web/emails.ex:667
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Новых событий получено: %{count}"
@@ -1999,7 +1999,7 @@ msgstr "Зависло"
 msgid "State"
 msgstr "Статус"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:673
+#: lib/phoenix_kit/modules/emails/web/emails.ex:692
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Столбцы таблицы успешно обновлены"
@@ -2988,3 +2988,13 @@ msgstr "Соединение оборвалось до подтверждени�
 #, elixir-autogen, elixir-format
 msgid "The sender or recipient address is not valid."
 msgstr "Адрес отправителя или получателя недопустим."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:508
+#, elixir-autogen, elixir-format
+msgid "Not sent: %{recipient} is not an address mail can be delivered to."
+msgstr "Не отправлено: на адрес %{recipient} письма не доставляются."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:502
+#, elixir-autogen, elixir-format
+msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+msgstr "Не отправлено: локальный почтовый ящик разработки выключен, поэтому письмо записано в журнал сервера. Выберите интеграцию по умолчанию или включите ящик."
