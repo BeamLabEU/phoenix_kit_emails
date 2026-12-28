@@ -12,15 +12,15 @@ defmodule PhoenixKit.Modules.Emails.SendOutcome do
   does not know is retried.
   """
 
-  @stopped_answering "Outcome unknown: the relay stopped answering after the message was handed over, " <>
-                       "so it may have been sent."
+  @interrupted "Outcome unknown: the send was interrupted, so the message may have been sent."
   @broke_off "Outcome unknown: the connection to the mail server broke off before it confirmed " <>
                "the message, so it may have been sent."
   @unreadable "Outcome unknown: the mail server's answer could not be read, " <>
                 "so the message may have been sent."
   @no_answer "Outcome unknown: the mail server did not answer in time, " <>
                "so the message may have been sent."
-  @accepted "The server accepted the message, but its reply could not be read."
+  @multiline "Outcome unknown: the server answered with a multiline success reply, " <>
+               "so the message may have been sent."
 
   # What Mint's HTTP/1 client answers when the response cannot be parsed. Its
   # other reasons (a header it refuses to send, a connection already closed)
@@ -54,20 +54,24 @@ defmodule PhoenixKit.Modules.Emails.SendOutcome do
       `Mint.TransportError`, and Finch before 0.25.
   """
   @spec classify(term()) :: {:uncertain, String.t()} | :retry
-  # Core's SMTP deadline expired, or the adapter raised mid-send.
-  def classify({:delivery_exception, _}), do: {:uncertain, @stopped_answering}
+  # Core's answer for a send it cannot vouch for: its SMTP deadline expired, or
+  # the adapter raised or exited. Some of these failed before anything left.
+  def classify({:delivery_exception, _}), do: {:uncertain, @interrupted}
 
   # gen_smtp, with the session open. It reports a connection lost before the
   # message body and one lost after it in the same way.
   def classify({:send, {:network_failure, _host, _}}), do: {:uncertain, @broke_off}
   def classify({:send, {:unexpected_response, _host, _}}), do: {:uncertain, @unreadable}
 
-  # A multiline 250 after the body: gen_smtp expects "250 " and calls anything
-  # else a permanent failure. Only that prefix: `MAIL` and `RCPT` take "250-" as
-  # success, while another 2xx can be the refusal of a recipient.
-  def classify({:send, {:permanent_failure, _host, "250-" <> _}}), do: {:uncertain, @accepted}
+  # A multiline 250 where gen_smtp expects "250 ", which it calls a permanent
+  # failure: after the body, the server has accepted the message. The same shape
+  # can answer `DATA` itself, before the body, so it is only "may have been sent".
+  # Only that prefix: `MAIL` and `RCPT` take "250-" as success, while another 2xx
+  # can be the refusal of a recipient.
+  def classify({:send, {:permanent_failure, _host, "250-" <> _}}), do: {:uncertain, @multiline}
 
-  # The request was written and no response came.
+  # No response in time. Finch reports a timeout while writing the request the
+  # same way.
   def classify(%{__struct__: Finch.TransportError, reason: :timeout, phase: nil}),
     do: {:uncertain, @no_answer}
 

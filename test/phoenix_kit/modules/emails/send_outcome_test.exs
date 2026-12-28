@@ -39,13 +39,13 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
 
   defp uncertain do
     [
-      {{:delivery_exception, :timeout}, "relay stopped answering"},
-      {{:delivery_exception, ArgumentError}, "relay stopped answering"},
+      {{:delivery_exception, :timeout}, "send was interrupted"},
+      {{:delivery_exception, ArgumentError}, "send was interrupted"},
       {{:send, {:network_failure, ~c"smtp.test", {:error, :closed}}}, "broke off"},
       {{:send, {:network_failure, ~c"smtp.test", {:error, :timeout}}}, "broke off"},
       {{:send, {:unexpected_response, ~c"smtp.test", "garbage\r\n"}}, "could not be read"},
       {{:send, {:permanent_failure, ~c"smtp.test", "250-queued\r\n250 ok\r\n"}},
-       "accepted the message"},
+       "multiline success reply"},
       {http(:invalid_status_line), "could not be read"},
       {http(:invalid_header), "could not be read"},
       {http(:invalid_chunk_size), "could not be read"},
@@ -92,6 +92,8 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       http(:invalid_header, Mint.HTTP2),
       %Req.HTTPError{protocol: :http2, reason: :invalid_header},
       %Req.HTTPError{protocol: :http2, reason: :request_timeout},
+      # Req wraps Finch.Error as HTTP/2, "never sent" reasons included.
+      %Req.HTTPError{protocol: :http2, reason: :pool_not_available},
       %Mint.HTTPError{module: Mint.HTTP2, reason: :invalid_header},
       %Req.HTTPError{protocol: :http1, reason: {:invalid_header_value, "api-key", "k\n"}},
       %Req.TransportError{reason: :timeout},
@@ -207,11 +209,11 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       assert {:uncertain, _} = SendOutcome.classify(reason)
     end
 
-    test "a multiline 250 after the body is an accepted message" do
+    test "a multiline 250 after the body may have delivered" do
       assert {:error, reason} = send_to(body: "250-queued\r\n250 ok\r\n")
       assert {:send, {:permanent_failure, _, "250-" <> _}} = reason
       assert {:uncertain, sentence} = SendOutcome.classify(reason)
-      assert sentence =~ "accepted the message"
+      assert sentence =~ "multiline success reply"
     end
 
     test "a 2xx that refuses a recipient sent nothing" do
