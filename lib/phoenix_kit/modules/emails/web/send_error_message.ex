@@ -327,11 +327,13 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp clean(_), do: ""
 
   # A reply in another encoding keeps its ASCII part, which holds the SMTP code.
+  # A NUL is valid UTF-8, but Postgres refuses it in `text` and `jsonb`: the
+  # write that closes the log row would raise.
   defp readable(text) do
     if String.valid?(text) do
-      text
+      String.replace(text, <<0>>, "?")
     else
-      for <<byte <- text>>, into: "", do: if(byte < 128, do: <<byte>>, else: "?")
+      for <<byte <- text>>, into: "", do: if(byte in 1..127, do: <<byte>>, else: "?")
     end
   end
 

@@ -141,6 +141,17 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     end
   end
 
+  # Postgres refuses a NUL in `text` and `jsonb`, so the write would raise and
+  # the row would stay "queued".
+  test "a reason with a NUL byte still closes the row" do
+    for reason <- ["Mailbox \0 unavailable", {550, "Mailbox \0 unavailable"}, <<255, 0, "gone">>] do
+      log = queued_log()
+      assert {:ok, %Log{status: "failed"} = row} = Interceptor.update_after_failure(log, reason)
+      refute row.error_message =~ <<0>>
+      assert [_] = Event.for_email_log_by_type(log.uuid, "failed")
+    end
+  end
+
   test "a job without a message does not log what it holds" do
     log =
       capture_log(fn ->
