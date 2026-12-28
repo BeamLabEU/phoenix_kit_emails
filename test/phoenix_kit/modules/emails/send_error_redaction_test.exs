@@ -317,6 +317,16 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     end
   end
 
+  test "a NUL in the reason does not keep the failure from being recorded" do
+    log = queued_log()
+
+    assert {:ok, %Log{status: "failed", error_message: "550 no? such box"}} =
+             Interceptor.update_after_failure(log, {:error, "550 no\0 such box"})
+
+    assert [%Event{failure_reason: "550 no? such box"}] =
+             Enum.filter(Event.for_email_log(log.uuid), &(&1.event_type == "failed"))
+  end
+
   test "a raise or an exit while logging a message keeps its values out of the log" do
     email =
       Email.new()

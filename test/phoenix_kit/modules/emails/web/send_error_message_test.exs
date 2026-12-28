@@ -311,6 +311,14 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
     defp straddling(text, visible),
       do: "x" <> String.duplicate(" ", @window - visible - 1) <> text
 
+    test "carries no NUL, which Postgres takes in neither text nor jsonb" do
+      for text <- ["550 no\0 such box", <<"caf", 0xE9, 0, " x">>] do
+        refute SendErrorMessage.mask(text) =~ <<0>>
+        refute SendErrorMessage.plain_line(text) =~ <<0>>
+        refute SendErrorMessage.message({500, %{"message" => text}}) =~ <<0>>
+      end
+    end
+
     test "a plain line that cannot be built does not raise, and does not quote why" do
       raising = fn _ -> raise ArgumentError, "zz9SECRET" end
 

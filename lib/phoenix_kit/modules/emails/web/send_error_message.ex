@@ -332,10 +332,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp one_line(text), do: String.replace(text, ~r/\s+/u, " ")
 
   # Every text is brought to this before a pattern runs over it: valid UTF-8,
-  # and not so long that masking it takes seconds.
+  # no NUL (Postgres takes one in neither text nor jsonb, and Oban repeats such
+  # a write for ever), and not so long that masking it takes seconds.
   defp readable(text) do
     text
     |> valid()
+    |> String.replace(<<0>>, "?")
     |> bounded()
   end
 
@@ -402,7 +404,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   @doc """
   A text from a provider or an exception with the usual ways a credential is
   written masked, for the log row's error message. Otherwise as it came, save
-  for what a column cannot hold (bytes that are not UTF-8) and the tail
+  for what a column cannot hold (a NUL, bytes that are not UTF-8) and the tail
   of a very long text.
   """
   @spec mask(String.t()) :: String.t()
