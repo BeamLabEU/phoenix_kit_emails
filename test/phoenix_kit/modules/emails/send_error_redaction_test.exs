@@ -317,6 +317,37 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
     end
   end
 
+  test "a raise or an exit while logging a message keeps its values out of the log" do
+    email =
+      Email.new()
+      |> Email.to("ann@example.com")
+      |> Email.from("noreply@example.com")
+      |> Email.subject("Hi")
+      |> Email.text_body("text")
+
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    for {fail, kept} <- [
+          {fn -> raise ArgumentError, "api_key: \"#{@secret}\"" end, "ArgumentError"},
+          # The value is not in the message but in the call that had no clause.
+          {fn -> List.first(Process.get(:unset, %{body: @secret})) end, "FunctionClauseError"},
+          {fn -> exit({:timeout, {GenServer, :call, [:pool, {:insert, @secret}, 5000]}}) end,
+           "GenServer"}
+        ] do
+      Repo.run_on(:insert, fail)
+
+      lines =
+        capture_log([metadata: :all], fn ->
+          assert Interceptor.intercept_before_send(email) == email
+        end)
+
+      Repo.run_on(nil, nil)
+
+      assert lines =~ kept
+      refute lines =~ @secret, "leaked with #{kept}"
+    end
+  end
+
   defp job_for(log, attempt) do
     %Oban.Job{
       attempt: attempt,

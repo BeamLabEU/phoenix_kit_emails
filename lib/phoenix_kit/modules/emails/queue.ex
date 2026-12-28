@@ -200,19 +200,33 @@ defmodule PhoenixKit.Modules.Emails.Queue do
     # Postgres refused the statement (a missing table, a constraint): the
     # INSERT did not commit, so an inline send cannot duplicate anything.
     error in Postgrex.Error ->
-      Logger.error("[Emails.Queue] enqueue refused, sending inline: #{Exception.message(error)}")
+      Logger.error("[Emails.Queue] enqueue refused, sending inline: #{failure_detail(error)}")
       :continue
 
     # Anything else raised — a dropped connection, a pool error — may have
     # happened after the row was committed.
     error ->
-      after_unclear_insert(email, ref, Exception.message(error), never_connected?(error))
+      after_unclear_insert(email, ref, failure_detail(error), never_connected?(error))
   catch
     # DBConnection timeouts and ownership errors exit rather than raise: the
     # same "may have been written" case.
     :exit, reason ->
-      after_unclear_insert(email, ref, SendErrorMessage.log_reason(reason), false)
+      after_unclear_insert(email, ref, SendErrorMessage.log_exit(reason), false)
   end
+
+  # What a failed insert may put in the log. A database error's text can quote
+  # the row it refused, and any other error's the value it could not take: both
+  # are the job's args, with the message in them.
+  defp failure_detail(%DBConnection.ConnectionError{message: message}), do: message
+
+  defp failure_detail(%Postgrex.Error{postgres: %{code: code} = postgres}) do
+    for {name, value} <- [table: postgres[:table], constraint: postgres[:constraint]],
+        value,
+        into: to_string(code),
+        do: ", #{name} #{value}"
+  end
+
+  defp failure_detail(error), do: SendErrorMessage.log_reason(error)
 
   # The pool never handed out a connection, so this insert reached no database.
   # It is what a database that is down looks like from here.

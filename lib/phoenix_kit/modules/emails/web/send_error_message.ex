@@ -19,6 +19,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   @max_reply 300
 
+  # How much of a text the patterns are run over.
+  @max_text 10_000
+
   # SES error codes whose message can quote the signed request, access key
   # included. The code alone says what is wrong.
   @ses_credential_codes ~w(
@@ -318,16 +321,35 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp clean(text) when is_binary(text) do
     text
     |> readable()
+    |> one_line()
     |> redact()
-    |> String.replace(~r/\s+/u, " ")
     |> String.trim()
     |> truncate()
   end
 
   defp clean(_), do: ""
 
-  # A reply in another encoding keeps its ASCII part, which holds the SMTP code.
+  defp one_line(text), do: String.replace(text, ~r/\s+/u, " ")
+
+  # Every text is brought to this before a pattern runs over it: valid UTF-8,
+  # and not so long that masking it takes seconds.
   defp readable(text) do
+    text
+    |> valid()
+    |> bounded()
+  end
+
+  # The cut can go through a credential, and no pattern knows half of one: the
+  # word it falls in goes too.
+  defp bounded(text) do
+    case String.split_at(text, @max_text) do
+      {whole, ""} -> whole
+      {kept, _rest} -> Regex.replace(~r/(?<!\S)\S++\z/u, kept, "") <> "…"
+    end
+  end
+
+  # A reply in another encoding keeps its ASCII part, which holds the SMTP code.
+  defp valid(text) do
     if String.valid?(text) do
       text
     else
@@ -335,8 +357,18 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     end
   end
 
-  @secret_keys "password|passwd|(?<![a-z])pass|(?<![a-z])pwd|secret(?:[-_ ]?(?:access[-_ ]?)?key)?|" <>
-                 "api[-_ ]?key|access[-_ ]?key|token|signature"
+  # Between the words of a key's name, a line break included.
+  @gap ~S/(?:[-_]|\s+)?/
+
+  @secret_keys "password|passwd|(?<![a-z])pass|(?<![a-z])pwd|secret(?:#{@gap}(?:access#{@gap})?key)?|" <>
+                 "api#{@gap}key|access#{@gap}key|token|signature"
+
+  # A header whose value is a secret, though its name is not a key's.
+  @secret_names @secret_keys <> "|authorization"
+
+  # A string or a charlist as `inspect` writes it. One that never closes (cut
+  # short, say) runs to the end of the text.
+  @quoted ~S/(?:~[a-z])?(?:"(?:[^"\\]++|\\.)*+(?:"|\\?\z)|'(?:[^'\\]++|\\.)*+(?:'|\\?\z))/
 
   defp redact(text) do
     text
@@ -344,14 +376,22 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
     |> String.replace(~r/\b(?:xkeysib|xsmtpsib)-[\w-]+|\bSG\.[\w-]+\.[\w-]+/, "***")
     |> String.replace(~r/\bBearer\s+[\w.~+\/=-]+/i, "Bearer ***")
     |> String.replace(~r/:\/\/[^\/\s:@"']*:[^\/\s"']*@/, "://***@")
-    |> String.replace(
-      Regex.compile!(
-        ~s/((?:#{@secret_keys})["']?\\s*(?:=>|[:=])\\s*)(?:"[^"]*"|'[^']*'|[^\\s"',;&\\]\\)}]+)/,
-        "i"
-      ),
-      "\\1***"
+    # A pair such as a header: `{"api-key", "…"}`.
+    |> mask_after(~s/\\{\\s*(?:~c)?["'][\\w-]*(?:#{@secret_names})["']\\s*,\\s*/, @quoted)
+    |> mask_after(~S/authorization["']?\s*(?:=>|[:=])\s*/, @quoted)
+    # Only with a scheme: "Authorization: denied" is a sentence.
+    |> mask_after(
+      ~S/authorization["']?\s*(?:=>|[:=])\s*(?:basic|token|apikey)\s+/,
+      ~S/[\w.~+\/=-]+/
+    )
+    |> mask_after(
+      ~s/(?:#{@secret_keys})["']?\\s*(?:=>|[:=])\\s*/,
+      ~s/(?:#{@quoted}|[^\\s"',;&\\]\\)}]+)/
     )
   end
+
+  defp mask_after(text, name, value),
+    do: String.replace(text, Regex.compile!("(#{name})#{value}", "i"), "\\1***")
 
   defp truncate(text) do
     if String.length(text) > @max_reply,
@@ -361,7 +401,9 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
 
   @doc """
   A text from a provider or an exception with the usual ways a credential is
-  written masked; otherwise as it came. For the log row's error message.
+  written masked, for the log row's error message. Otherwise as it came, save
+  for what a column cannot hold (bytes that are not UTF-8) and the tail
+  of a very long text.
   """
   @spec mask(String.t()) :: String.t()
   def mask(text) when is_binary(text), do: text |> readable() |> redact()
@@ -372,24 +414,67 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   reads without quotes and escapes.
   """
   @spec plain_line(String.t()) :: String.t()
-  def plain_line(text) when is_binary(text) do
+  def plain_line(text) when is_binary(text), do: plain_line(text, &Mailer.mask_address/1)
+
+  # As `log_line/2`: the line is built while the job is already failing, and
+  # `mask_address/1` is core's. Takes it as an argument for the test only.
+  @doc false
+  def plain_line(text, mask_address) do
     text
-    |> mask()
-    |> mask_addresses()
-    |> String.replace(~r/\s+/u, " ")
+    |> readable()
+    |> one_line()
+    |> redact()
+    |> mask_addresses(mask_address)
     |> String.trim()
     |> truncate()
+  rescue
+    error -> not_described(inspect(error.__struct__))
+  catch
+    kind, _ -> not_described(Atom.to_string(kind))
   end
 
   # What core's `describe_delivery_error/1` takes for an address; it has no
-  # function for a plain text.
-  defp mask_addresses(text) do
+  # function for a plain text. The lookbehind keeps a long word without an `@`
+  # from being tried again from each of its characters.
+  defp mask_addresses(text, mask_address) do
     Regex.replace(
-      ~r/[\w.!\#$%&'*+\/=?^`{|}~-]+@[^\s<>"(),;:\[\]\\]+/u,
+      ~r/(?<![\w.!\#$%&'*+\/=?^`{|}~-])[\w.!\#$%&'*+\/=?^`{|}~-]++@[^\s<>"(),;:\[\]\\]+/u,
       text,
-      &Mailer.mask_address/1
+      mask_address
     )
   end
+
+  @doc """
+  A stacktrace with each call's arguments replaced by their count: a frame can
+  hold them, and a message with them.
+  """
+  @spec without_arguments(Exception.stacktrace()) :: Exception.stacktrace()
+  def without_arguments(stacktrace) do
+    Enum.map(stacktrace, fn
+      {module, function, arguments, location} ->
+        {module, function, arity(arguments), Keyword.take(location, [:file, :line])}
+
+      {function, arguments, location} ->
+        {function, arity(arguments), Keyword.take(location, [:file, :line])}
+    end)
+  end
+
+  defp arity(arguments) when is_list(arguments), do: length(arguments)
+  defp arity(arity), do: arity
+
+  @doc """
+  An exit for the server log: what failed and in which call. Never the call's
+  arguments, or the value a server crashed on.
+  """
+  @spec log_exit(term()) :: String.t()
+  def log_exit({why, {module, function, arguments}})
+      when is_atom(module) and is_atom(function) and is_list(arguments),
+      do: "#{log_exit(why)} in #{inspect(module)}.#{function}/#{length(arguments)}"
+
+  def log_exit(why) when is_atom(why), do: inspect(why)
+  def log_exit({%module{__exception__: true}, _}), do: inspect(module)
+  def log_exit({why, _}), do: log_exit(why)
+  def log_exit(_), do: "an unnamed reason"
 
   @doc """
   The reason as one line for the server log, a log row or a job's errors:
@@ -450,7 +535,7 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   # An entry is named apart from its value, so the name alone marks a secret.
   defp scrub_value(key, value) do
     if (is_atom(key) or is_binary(key)) and
-         Regex.match?(Regex.compile!("(?:#{@secret_keys})$", "i"), to_string(key)),
+         Regex.match?(Regex.compile!("(?:#{@secret_names})$", "i"), to_string(key)),
        do: "***",
        else: scrub(value)
   end

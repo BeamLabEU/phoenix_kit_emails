@@ -57,6 +57,37 @@ defmodule PhoenixKit.Modules.Emails.QueueIntegrationSendTest do
     end
   end
 
+  defmodule RefusedByDatabase do
+    @moduledoc false
+    # What a database says when it refuses the row: it quotes the job's args.
+    def insert(_changeset) do
+      raise %Postgrex.Error{
+        postgres: %{
+          severity: "ERROR",
+          pg_code: "23514",
+          code: :check_violation,
+          table: "oban_jobs",
+          constraint: "attempt_range",
+          message: "new row violates a check constraint near zz9SECRET",
+          detail: "Failing row contains (zz9SECRET)."
+        }
+      }
+    end
+  end
+
+  defmodule UnencodableArgs do
+    @moduledoc false
+    # An error that quotes the value it could not take.
+    def insert(_changeset), do: raise(ArgumentError, "cannot encode zz9SECRET")
+  end
+
+  defmodule ExitNamingTheCall do
+    @moduledoc false
+    # An exit names the call that failed, arguments and all.
+    def insert(changeset),
+      do: exit({:timeout, {GenServer, :call, [:pool, {:insert, changeset.changes.args}, 5000]}})
+  end
+
   setup do
     start_supervised!({Oban, repo: Repo, testing: :manual, queues: [], plugins: false})
 
@@ -187,6 +218,45 @@ defmodule PhoenixKit.Modules.Emails.QueueIntegrationSendTest do
     end)
 
     assert send_jobs() == []
+  end
+
+  test "a refused insert is logged without the row the database quotes" do
+    Application.put_env(:phoenix_kit_emails, :queue_inserter, RefusedByDatabase)
+
+    lines = capture_log(fn -> assert Queue.maybe_enqueue(email(), []) == :continue end)
+
+    assert lines =~ "enqueue refused"
+    assert lines =~ "check_violation"
+    assert lines =~ "oban_jobs"
+    assert lines =~ "attempt_range"
+    refute lines =~ "zz9SECRET"
+  end
+
+  test "an insert that raised is logged by the error's name, not its text" do
+    Application.put_env(:phoenix_kit_emails, :queue_inserter, UnencodableArgs)
+
+    lines = capture_log(fn -> assert Queue.maybe_enqueue(email(), []) == :continue end)
+
+    assert lines =~ "ArgumentError"
+    refute lines =~ "zz9SECRET"
+  end
+
+  test "an insert that exited is logged without the message in the call's arguments" do
+    Application.put_env(:phoenix_kit_emails, :queue_inserter, ExitNamingTheCall)
+
+    email =
+      email()
+      |> Email.subject("zz9 subject")
+      |> Email.text_body("zz9 body")
+
+    lines =
+      capture_log([metadata: :all], fn ->
+        assert Queue.maybe_enqueue(email, []) == :continue
+      end)
+
+    assert lines =~ "enqueue failed (:timeout in GenServer.call/3)"
+    refute lines =~ "ann@"
+    refute lines =~ "zz9"
   end
 
   test "with the database down the message is sent inline, not reported as queued" do

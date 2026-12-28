@@ -222,6 +222,46 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       end
     end
 
+    test "masks a key named apart from its value, and a Basic header" do
+      for text <- [
+            ~s({"api-key", "zz9SECRET"}),
+            ~s([{"x-api-key", "zz9SECRET"}]),
+            ~s({"client_secret", "zz9SECRET"}),
+            ~s({"Authorization", "Basic zz9SECRET"}),
+            ~s({"proxy-authorization", "zz9SECRET"}),
+            ~s(Authorization: Basic zz9SECRET),
+            ~s(%{"authorization" => "Basic zz9SECRET"}),
+            ~s(password: ~c"zz9SECRET"),
+            ~s(secret: ~c"two words zz9SECRET")
+          ] do
+        refute SendErrorMessage.mask(text) =~ "zz9SECRET", text
+        refute SendErrorMessage.message({500, %{"message" => text}}) =~ "zz9SECRET", text
+      end
+
+      for term <- [
+            {"Authorization", "Basic zz9SECRET"},
+            [{"Authorization", "Basic zz9SECRET"}],
+            %{headers: [{"authorization", "Basic zz9SECRET"}]},
+            %{"Proxy-Authorization" => "Basic zz9SECRET"},
+            [password: ~c"zz9SECRET"]
+          ] do
+        refute SendErrorMessage.log_reason(term) =~ "zz9SECRET", inspect(term)
+      end
+    end
+
+    test "leaves the words around a credential's name readable" do
+      for text <- [
+            "Basic authentication failed",
+            "Authorization: denied for this sender",
+            "the api key is missing",
+            "invalid API key",
+            "the api key\nis missing",
+            ~s(missing fields: ["api_key", "secret_key"])
+          ] do
+        assert SendErrorMessage.mask(text) == text
+      end
+    end
+
     test "keeps the readable part of a reply that is not UTF-8, on one line" do
       reply = <<"550 no  such\r\n user ", 0xE9, "\r\n">>
       message = SendErrorMessage.message({:send, {:permanent_failure, "h", reply}})
@@ -261,6 +301,66 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, "et", fn ->
         refute SendErrorMessage.message(:not_configured) =~ "not configured"
       end)
+    end
+  end
+
+  describe "text from outside, as it is stored or logged" do
+    # The length a text is cut to before any pattern runs over it.
+    @window 10_000
+
+    defp straddling(text, visible),
+      do: "x" <> String.duplicate(" ", @window - visible - 1) <> text
+
+    test "a plain line that cannot be built does not raise, and does not quote why" do
+      raising = fn _ -> raise ArgumentError, "zz9SECRET" end
+
+      assert SendErrorMessage.plain_line("to ann@example.com", raising) ==
+               "(the reason could not be described: ArgumentError)"
+    end
+
+    test "knows a key's name written over a line break" do
+      for text <- [
+            "api\nkey=zz9SECRET",
+            "access\r\n  key: zz9SECRET",
+            "secret\naccess\nkey=zz9SECRET"
+          ] do
+        refute SendErrorMessage.mask(text) =~ "zz9SECRET", text
+        refute SendErrorMessage.plain_line(text) =~ "zz9SECRET", text
+        refute SendErrorMessage.message({500, %{"message" => text}}) =~ "zz9SECRET", text
+        refute SendErrorMessage.log_reason({:x, text}) =~ "zz9SECRET", text
+      end
+    end
+
+    test "a very long word before an @ does not stall the masking" do
+      text = String.duplicate("a", 60_000) <> "@x"
+
+      {microseconds, _} =
+        :timer.tc(fn ->
+          SendErrorMessage.plain_line(text)
+          SendErrorMessage.log_reason({:x, text})
+        end)
+
+      assert microseconds < 5_000_000
+    end
+
+    test "a cut through a credential leaves no piece of it" do
+      for {text, visible, piece} <- [
+            {"AKIA0123456789ABCDEF", 8, "AKIA"},
+            {"https://user:zz9SECRET@relay.test", 16, "zz9"},
+            {~s(password="two words zz9SECRET"), 17, "two"},
+            {~s({"api-key", "two words zz9SECRET"}), 20, "two"}
+          ] do
+        masked = SendErrorMessage.mask(straddling(text, visible))
+
+        assert String.length(masked) <= @window + 1
+        refute masked =~ piece, text
+      end
+    end
+
+    test "a quoted credential that never closes is masked to the end" do
+      for text <- [~s(password="two words zz9SECRET), ~s({"api-key", "zz9SECRET)] do
+        refute SendErrorMessage.mask(text) =~ "zz9SECRET", text
+      end
     end
   end
 
