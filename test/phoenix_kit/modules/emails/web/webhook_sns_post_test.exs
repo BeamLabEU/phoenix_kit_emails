@@ -49,7 +49,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
   defp notification(key, topic, opts \\ []) do
     message = %{
       "Type" => "Notification",
-      "MessageId" => Ecto.UUID.generate(),
+      "MessageId" => Keyword.get_lazy(opts, :message_id, &Ecto.UUID.generate/0),
       "TopicArn" => topic,
       "Message" =>
         Keyword.get_lazy(opts, :message, fn ->
@@ -154,6 +154,160 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
       conn = post_like_sns(JSON.encode!(notification(key, @topic, message: message)))
       assert conn.status == 503
     end)
+  end
+
+  test "a database error is logged by its name, not by the row it quotes", %{key: key} do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, _} =
+      Log.create_log(%{
+        message_id: "ses-refused",
+        aws_message_id: "ses-refused",
+        to: "someone@example.com",
+        from: "sender@example.com",
+        provider: "aws_ses",
+        status: "sent"
+      })
+
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    Repo.run_on(:insert, fn ->
+      raise %Postgrex.Error{
+        postgres: %{
+          severity: "ERROR",
+          pg_code: "P0001",
+          code: :raise_exception,
+          message: "refused row for zz9@example.com",
+          detail: "Failing row contains (zz9SECRET)."
+        }
+      }
+    end)
+
+    body = JSON.encode!(notification(key, @topic, message: ses_delivery("ses-refused")))
+
+    lines =
+      capture_log([metadata: :all], fn ->
+        conn = post_like_sns(body)
+        assert conn.status == 503
+        assert conn.resp_body == "Service Unavailable"
+      end)
+
+    assert lines =~ "Webhook event not recorded"
+    assert lines =~ "Postgrex.Error"
+    refute lines =~ "zz9"
+  end
+
+  # A notice as SES writes it: the recipient, the subject and both addresses.
+  defp ses_delivery(message_id, to \\ "zz9@example.com") do
+    JSON.encode!(%{
+      "eventType" => "Delivery",
+      "mail" => %{
+        "messageId" => message_id,
+        "destination" => [to],
+        "commonHeaders" => %{"to" => [to], "subject" => "zz9 subject"}
+      },
+      "delivery" => %{
+        "timestamp" => "2026-07-12T12:00:00.000Z",
+        "recipients" => [to]
+      }
+    })
+  end
+
+  defp post_logged(key, opts, status) do
+    body = JSON.encode!(notification(key, @topic, opts))
+
+    capture_log([metadata: :all], fn ->
+      assert post_like_sns(body).status == status
+    end)
+  end
+
+  test "a notice that is not JSON is logged by its size, not its text", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    cut = binary_part(ses_delivery("ses-cut"), 0, 150)
+
+    lines = post_logged(key, [message: cut, message_id: "id-cut"], 400)
+
+    assert lines =~ "Failed to parse SNS message JSON"
+    assert lines =~ "id-cut"
+    assert lines =~ "150"
+    refute lines =~ "zz9"
+  end
+
+  test "the envelope's own id is logged short and on one line", %{key: key} do
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+    id = "one\ntwo\e[31m" <> String.duplicate("a", 500)
+
+    lines = post_logged(key, [message: "{", message_id: id], 400)
+
+    assert lines =~ "one?two?[31m"
+    refute lines =~ "one\ntwo"
+    refute lines =~ String.duplicate("a", 101)
+  end
+
+  test "a processed notice names its recipient only masked", %{key: key} do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, _} =
+      Log.create_log(%{
+        message_id: "ses-seen",
+        aws_message_id: "ses-seen",
+        to: "zz9local@example.com",
+        from: "sender@example.com",
+        provider: "aws_ses",
+        status: "sent"
+      })
+
+    level = Logger.level()
+    Logger.configure(level: :info)
+    on_exit(fn -> Logger.configure(level: level) end)
+
+    message = ses_delivery("ses-seen", "Ann Zz9 <zz9local@example.com>")
+
+    line =
+      key
+      |> post_logged([message: message], 200)
+      |> String.split("\n")
+      |> Enum.find(&(&1 =~ "Email webhook event processed successfully"))
+
+    assert line =~ "ses-seen"
+    assert line =~ "z***@example.com"
+    refute line =~ "zz9local"
+    refute line =~ "Ann Zz9"
+  end
+
+  test "an event the database refuses is logged without what was in it", %{key: key} do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, log} =
+      Log.create_log(%{
+        message_id: "ses-gone",
+        aws_message_id: "ses-gone",
+        to: "zz9@example.com",
+        from: "sender@example.com",
+        subject: "zz9 subject",
+        provider: "aws_ses",
+        status: "sent"
+      })
+
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    # The row goes between the lookup and the event's insert, as the retention
+    # cleanup can do: the insert answers a changeset.
+    Repo.run_on(:insert, fn ->
+      Repo.query!("DELETE FROM phoenix_kit_email_logs WHERE uuid::text = $1", [log.uuid])
+    end)
+
+    lines = post_logged(key, [message: ses_delivery("ses-gone")], 400)
+
+    assert lines =~ "Failed to process email event"
+    assert lines =~ "email_log_uuid"
+    refute lines =~ "zz9"
   end
 
   test "a topic configured on an SES account's tracking row is accepted", %{key: key} do

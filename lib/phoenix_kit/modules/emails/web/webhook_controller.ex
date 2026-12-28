@@ -86,7 +86,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
   require Logger
 
+  alias PhoenixKit.Mailer
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.RateLimiter.Backend, as: RateLimiterBackend
   alias PhoenixKit.Utils.Date, as: UtilsDate
@@ -219,7 +221,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
       {:error, reason} ->
         Logger.error("Webhook processing failed", %{
-          reason: inspect(reason),
+          reason: SendErrorMessage.log_reason(reason),
           remote_ip: get_remote_ip(conn)
         })
 
@@ -478,7 +480,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   end
 
   # Process email event notification
-  defp process_email_event_notification(%{"Message" => message_json})
+  defp process_email_event_notification(%{"Message" => message_json} = notification)
        when is_binary(message_json) do
     case JSON.decode(message_json) do
       {:ok, event_data} when is_map(event_data) ->
@@ -490,9 +492,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         {:error, :invalid_message}
 
       {:error, reason} ->
+        # Never the message itself: it names the recipients and the subject.
         Logger.error("Failed to parse SNS message JSON", %{
-          reason: inspect(reason),
-          message: String.slice(message_json, 0, 200)
+          reason: decode_error(reason),
+          type: label(notification["Type"]),
+          sns_message_id: label(notification["MessageId"]),
+          bytes: byte_size(message_json)
         })
 
         {:error, :invalid_json}
@@ -502,6 +507,21 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   defp process_email_event_notification(_message) do
     {:error, :missing_message}
   end
+
+  # The kind only: the rest of a decode error can quote the text.
+  defp decode_error(reason) when is_tuple(reason), do: elem(reason, 0)
+  defp decode_error(reason) when is_atom(reason), do: reason
+  defp decode_error(_reason), do: :unreadable
+
+  # A label of the envelope, which comes from outside: short, one line, no
+  # control characters.
+  defp label(value) when is_binary(value) do
+    for <<byte <- binary_part(value, 0, min(byte_size(value), 100))>>,
+      into: "",
+      do: if(byte in 0x20..0x7E, do: <<byte>>, else: "?")
+  end
+
+  defp label(_value), do: nil
 
   defp json_type(v) when is_map(v), do: "map"
   defp json_type(v) when is_list(v), do: "list"
@@ -523,6 +543,24 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
+  # `commonHeaders.to` is `Name <address>` or a bare address. The log keeps
+  # enough of the address to tell events apart, and none of the name.
+  defp masked_recipient(event_data) do
+    case first_recipient(event_data) do
+      nil -> nil
+      recipient -> recipient |> address() |> Mailer.mask_address() |> label()
+    end
+  end
+
+  defp address(recipient) when is_binary(recipient) do
+    case Regex.scan(~r/<([^<>]*)>/, recipient) do
+      [] -> recipient
+      matches -> matches |> List.last() |> List.last()
+    end
+  end
+
+  defp address(other), do: other
+
   # Process individual email event. A database error while recording it
   # (connection lost, timeout, the table briefly unavailable) is transient:
   # answered 503 so SNS delivers the notice again rather than losing it.
@@ -531,7 +569,8 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   rescue
     error in [DBConnection.ConnectionError, Postgrex.Error] ->
       Logger.error("Webhook event not recorded, asking SNS to retry", %{
-        error: Exception.message(error),
+        # A database error can quote the row, recipient and all.
+        error: SendErrorMessage.log_reason(error),
         event_type: event_data["eventType"]
       })
 
@@ -554,7 +593,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
             event_type: event_data["eventType"],
             message_id: get_in(event_data, ["mail", "messageId"]),
             event_id: event.uuid,
-            recipient: first_recipient(event_data)
+            recipient: masked_recipient(event_data)
           })
 
           {:ok, :event_processed}
@@ -580,7 +619,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
         {:error, reason} ->
           Logger.error("Failed to process email event", %{
-            reason: inspect(reason),
+            reason: SendErrorMessage.log_reason(reason),
             event_type: event_data["eventType"]
           })
 

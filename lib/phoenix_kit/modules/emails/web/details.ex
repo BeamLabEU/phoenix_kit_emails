@@ -372,6 +372,10 @@ defmodule PhoenixKit.Modules.Emails.Web.Details do
           "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
         )
 
+      # The text of the exception stays in the server log.
+      :sync_failed ->
+        gettext("An internal error occurred. Details are in the server log.")
+
       reason ->
         id_info = build_id_info(message_id, socket.assigns.email_log, id_type)
         "❌ Sync failed: #{reason}#{id_info}"

@@ -74,6 +74,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   require Logger
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.{Event, Log}
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Modules.Storage.Endpoint
   alias PhoenixKit.Modules.Storage.Providers.S3Request
   alias PhoenixKit.Settings
@@ -436,7 +437,10 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
     # streaming transaction (the whole run rolls back atomically) must not crash
     # the background compaction job. Report zero progress for this run.
     error ->
-      Logger.error("Email archiver: body compression run failed: #{Exception.message(error)}")
+      Logger.error(
+        "Email archiver: body compression run failed: #{SendErrorMessage.log_reason(error)}"
+      )
+
       {0, 0}
   end
 
@@ -513,7 +517,8 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
        ) do
     archive_loop(cutoff_date, bucket, prefix, batch_size, format, include_events, delete_after, 0)
   rescue
-    error -> {:error, Exception.message(error)}
+    # The answer goes to the worker's log and the job's errors.
+    error -> {:error, SendErrorMessage.log_reason(error)}
   end
 
   # Same reason `archive_batch_to_s3/6` carries one: dialyzer resolves
@@ -691,14 +696,17 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
         Logger.error("S3 access denied for bucket: #{bucket}")
         {:error, "Access denied to S3 bucket. Check IAM permissions."}
 
+      # S3's answer can quote the access key, an exception the batch being sent.
       {:error, reason} ->
-        Logger.error("Failed to upload to S3: #{inspect(reason)}")
-        {:error, "S3 upload failed: #{inspect(reason)}"}
+        detail = SendErrorMessage.log_reason(reason)
+        Logger.error("Failed to upload to S3: #{detail}")
+        {:error, "S3 upload failed: #{detail}"}
     end
   rescue
     error ->
-      Logger.error("S3 upload exception: #{inspect(error)}")
-      {:error, "S3 upload exception: #{Exception.message(error)}"}
+      detail = SendErrorMessage.log_reason(error)
+      Logger.error("S3 upload exception: #{detail}")
+      {:error, "S3 upload exception: #{detail}"}
   end
 
   # `YYYY/MM/DD/HHMMSS`. The key used to embed a full ISO-8601 timestamp, which

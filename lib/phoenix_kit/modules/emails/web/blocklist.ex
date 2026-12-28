@@ -75,6 +75,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.Routes
 
@@ -561,8 +562,9 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
     # `RateLimiter.add_to_blocklist/3`, which "Invalid CSV format" mislabels.
     error ->
       Logger.error("Blocklist CSV import failed", %{
-        error: Exception.message(error),
-        stacktrace: Exception.format_stacktrace(__STACKTRACE__)
+        error: SendErrorMessage.log_reason(error),
+        stacktrace:
+          __STACKTRACE__ |> SendErrorMessage.without_arguments() |> Exception.format_stacktrace()
       })
 
       {:error, "Invalid CSV format"}

@@ -115,6 +115,7 @@ defmodule PhoenixKit.Modules.Emails do
     Utils
   }
 
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.Date, as: UtilsDate
 
@@ -266,7 +267,8 @@ defmodule PhoenixKit.Modules.Emails do
   ## Returns
 
   - `{:ok, result}` - Successful sync with processing results
-  - `{:error, reason}` - Error during sync process
+  - `{:error, reason}` - an atom: why the sync was refused, or `:sync_failed`
+    when it raised (the server log names the error)
 
   ## Examples
 
@@ -404,11 +406,12 @@ defmodule PhoenixKit.Modules.Emails do
     error ->
       Logger.error("Error during email status sync", %{
         message_id: message_id,
-        error: inspect(error),
-        stacktrace: Exception.format_stacktrace(__STACKTRACE__)
+        error: SendErrorMessage.log_reason(error),
+        stacktrace:
+          __STACKTRACE__ |> SendErrorMessage.without_arguments() |> Exception.format_stacktrace()
       })
 
-      {:error, "Failed to sync email status: #{Exception.message(error)}"}
+      {:error, :sync_failed}
   end
 
   # One event of a manual sync. A main-queue message is deleted only once its
