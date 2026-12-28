@@ -250,6 +250,23 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       end
     end
 
+    test "a request that could not be built was not sent, and the key is not quoted" do
+      for reason <- [
+            {:invalid_header_value, "api-key", "zz9KEY\n"},
+            {:invalid_header_name, "zz9KEY\n"},
+            {:invalid_request_target, "/zz9KEY\n"},
+            {:invalid_request_method, "zz9KEY\n"}
+          ] do
+        error = %Finch.HTTPError{reason: reason, module: Mint.HTTP1}
+        message = SendErrorMessage.message(error)
+
+        assert message =~ "was not sent", inspect(reason)
+        assert message =~ "invisible characters", inspect(reason)
+        refute message =~ "zz9KEY"
+        refute SendErrorMessage.log_reason(error) =~ "zz9KEY"
+      end
+    end
+
     test "a timeout during the SMTP send is not called a broken connection" do
       message =
         SendErrorMessage.message({:send, {:network_failure, "smtp.test", {:error, :timeout}}})
@@ -289,10 +306,17 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       refute line =~ "zz9"
     end
 
-    test "a log line that cannot be built does not raise" do
-      line = SendErrorMessage.log_reason(:boom, fn _ -> raise UndefinedFunctionError end)
+    test "a log line that cannot be built does not raise, and does not quote why" do
+      for describe <- [
+            fn _ -> raise "zz9SECRET" end,
+            fn _ -> exit("zz9SECRET") end,
+            fn _ -> throw("zz9SECRET") end
+          ] do
+        line = SendErrorMessage.log_line(:boom, describe)
 
-      assert line =~ "could not be described"
+        assert line =~ "could not be described"
+        refute line =~ "zz9SECRET"
+      end
     end
   end
 

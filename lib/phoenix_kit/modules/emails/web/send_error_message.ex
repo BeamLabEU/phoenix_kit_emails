@@ -117,6 +117,14 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   def message(%Finch.Error{reason: reason}) when reason in @network_reasons,
     do: transport(reason, nil)
 
+  # Mint refused to build the request, so nothing left. The value it names can
+  # be the API key itself, so it is never quoted.
+  def message(%Finch.HTTPError{reason: {:invalid_header_value, _, _}}), do: bad_request()
+
+  def message(%Finch.HTTPError{reason: {kind, _}})
+      when kind in [:invalid_header_name, :invalid_request_target, :invalid_request_method],
+      do: bad_request()
+
   # The request had left; what came back is not valid HTTP.
   def message(%Finch.HTTPError{}), do: unreadable()
 
@@ -215,6 +223,12 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
         "The mail server's answer could not be read. The message may have been sent; check before trying again."
       )
 
+  defp bad_request,
+    do:
+      gettext(
+        "The message was not sent: the request could not be built. Check the API key and the server address for extra spaces or invisible characters."
+      )
+
   defp bad_address, do: gettext("The sender or recipient address is not valid.")
 
   defp timed_out, do: gettext("The mail server did not answer in time.")
@@ -310,17 +324,25 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   and an exception named by its module only — its message can carry the
   adapter's whole configuration.
   """
+  @spec log_reason(term()) :: String.t()
+  def log_reason(reason), do: log_line(reason, &Mailer.describe_delivery_error/1)
+
   # `describe_delivery_error/1` is hidden in core, so it may change; the log
-  # line is built before the flash and must not take it down.
-  @spec log_reason(term(), (term() -> String.t())) :: String.t()
-  def log_reason(reason, describe \\ &Mailer.describe_delivery_error/1) do
+  # line is built before the flash and must not take it down. Takes it as an
+  # argument for the test only.
+  @doc false
+  def log_line(reason, describe) do
     reason
     |> scrub()
     |> describe.()
     |> redact()
   rescue
-    error -> "(the reason could not be described: #{inspect(error.__struct__)})"
+    error -> not_described(inspect(error.__struct__))
+  catch
+    kind, _ -> not_described(Atom.to_string(kind))
   end
+
+  defp not_described(why), do: "(the reason could not be described: #{why})"
 
   # Before `inspect`: strings are masked while they are still whole, so the
   # address masking cannot leave half of a password from a URL behind.
