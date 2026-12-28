@@ -297,6 +297,15 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     end
   end
 
+  # A pattern tried from every character of a word this long takes minutes, and
+  # the test runner's own timeout ends the test.
+  test "a long word beside the address does not stall the masking", %{key: key} do
+    to = String.duplicate("a", 100_000) <> " <zz9local@example.com>"
+
+    assert [line] = processed_lines(key, [to])
+    assert line =~ "z***@example.com"
+  end
+
   test "an event the database refuses is logged without what was in it", %{key: key} do
     {:ok, _} = Emails.enable_system()
     {:ok, _} = Emails.set_ses_events(true)

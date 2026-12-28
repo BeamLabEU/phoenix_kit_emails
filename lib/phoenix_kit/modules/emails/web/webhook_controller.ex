@@ -557,8 +557,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   end
 
   # What has no address in it goes to `mask_address/1` whole, which names it so.
+  # An address is tried from the start of a word only: from each of its
+  # characters, a long word takes seconds.
   defp addresses(recipient) when is_binary(recipient) do
-    case Regex.scan(~r/[^\s<>,;:"'()]+@[^\s<>,;:"'()]+/, recipient) do
+    case Regex.scan(~r/(?<![^\s<>,;:"'()])[^\s<>,;:"'()@]++@[^\s<>,;:"'()]+/, recipient) do
       [] -> [recipient]
       found -> Enum.map(found, &hd/1)
     end
