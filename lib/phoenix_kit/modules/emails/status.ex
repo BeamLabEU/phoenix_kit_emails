@@ -198,7 +198,7 @@ defmodule PhoenixKit.Modules.Emails.Status do
     }
   rescue
     error ->
-      Logger.warning("Queue status: today's counts unavailable", %{error: inspect(error)})
+      Logger.warning("Email status: today's counts unavailable", %{error: inspect(error)})
       %{logged: 0, sent: 0, failed: 0, queued: 0}
   end
 

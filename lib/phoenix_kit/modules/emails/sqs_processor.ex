@@ -976,45 +976,55 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         # Update headers if empty
         update_log_headers_if_empty(log, mail_data)
 
-        # Only update if current status is not more advanced
-        status_update =
-          case log.status do
-            s
-            when s in [
-                   "delivered",
-                   "bounced",
-                   "hard_bounced",
-                   "soft_bounced",
-                   "clicked",
-                   "opened"
-                 ] ->
-              %{delayed_at: UtilsDate.utc_now()}
+        # A redelivered notice must not re-apply the log update: the event row
+        # (one per log for this single-occurrence type) records that the notice
+        # was already applied — the same gate update_log_and_create_event/7
+        # uses for bounce/complaint/reject/rendering_failure, and the same rule
+        # the webhook path enforces by creating the event row first.
+        if Event.event_exists?(log.uuid, "delivery_delay") do
+          Logger.info("Email delivery delay (duplicate skipped)", %{
+            log_uuid: log.uuid,
+            message_id: message_id,
+            delay_type: delay_type
+          })
 
-            _ ->
+          {:ok, %{type: "delivery_delay", log_uuid: log.uuid, updated: false, new_event: false}}
+        else
+          # A delay says nothing new about a mail that has since arrived,
+          # bounced, complained, been rejected or failed: only a pre-delivery
+          # status may move to "delayed" — the same rule the webhook path
+          # applies (Emails.update_log_status_from_event/2). The old clause
+          # let everything not in its list — complaint, rejected, failed
+          # included — regress to "delayed".
+          status_update =
+            if log.status in ["queued", "sent", "delayed"] do
               %{status: "delayed", delayed_at: UtilsDate.utc_now()}
+            else
+              %{delayed_at: UtilsDate.utc_now()}
+            end
+
+          case Log.update_log(log, status_update) do
+            {:ok, updated_log} ->
+              # Create event record
+              create_delivery_delay_event(updated_log, delay_data)
+
+              Logger.info("Email delivery delayed", %{
+                log_uuid: updated_log.uuid,
+                message_id: message_id,
+                delay_type: delay_type,
+                expiration_time: expiration_time
+              })
+
+              {:ok, %{type: "delivery_delay", log_uuid: updated_log.uuid, updated: true}}
+
+            {:error, reason} ->
+              Logger.error("Failed to update delay status", %{
+                log_uuid: log.uuid,
+                reason: inspect(reason)
+              })
+
+              {:error, reason}
           end
-
-        case Log.update_log(log, status_update) do
-          {:ok, updated_log} ->
-            # Create event record
-            create_delivery_delay_event(updated_log, delay_data)
-
-            Logger.info("Email delivery delayed", %{
-              log_uuid: updated_log.uuid,
-              message_id: message_id,
-              delay_type: delay_type,
-              expiration_time: expiration_time
-            })
-
-            {:ok, %{type: "delivery_delay", log_uuid: updated_log.uuid, updated: true}}
-
-          {:error, reason} ->
-            Logger.error("Failed to update delay status", %{
-              log_uuid: log.uuid,
-              reason: inspect(reason)
-            })
-
-            {:error, reason}
         end
 
       {:error, :not_found} ->
@@ -1276,35 +1286,89 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
     update_attrs =
       if event_type == "bounce", do: Log.bounce_changes(log, update_attrs), else: update_attrs
 
-    case Log.update_log(log, update_attrs) do
-      {:ok, updated_log} ->
-        created =
-          handle_event_creation(
-            updated_log,
-            event_data,
-            event_type,
-            create_event_fn,
-            message_id,
-            extra_log_data
-          )
+    # A notice whose event row already exists was applied on an earlier
+    # delivery (at-least-once SQS redelivery, a manual sync, a notice that
+    # also arrived through the SNS webhook): re-applying the log update would
+    # regress the status and drift the timestamps — a redelivered complaint
+    # moved a hard-bounced log back to "complaint", a reject took a delivered
+    # log back to "rejected". All four types routed here are
+    # single-occurrence (one row per (log, type)), so the row's existence is
+    # the gate; the webhook path skips the update the same way
+    # (Emails.record_event_for_log/2 creates the event row first). The unique
+    # index remains the atomic backstop for two pollers racing this pre-check.
+    if Event.event_exists?(log.uuid, event_type) do
+      # One row per (log, type): a hard bounce after a soft one of the same
+      # message is not stored as a new row, but the log must still read
+      # hard-bounced — the same exception the webhook path makes
+      # (Emails.maybe_upgrade_to_hard_bounce/2).
+      upgraded? = maybe_upgrade_to_hard_bounce(log, event_data, event_type)
 
-        {:ok,
-         %{
-           type: event_type,
-           log_uuid: updated_log.uuid,
-           updated: true,
-           new_event: new_event?(created, is_nil(log.bounced_at))
-         }}
+      handle_event_creation(
+        log,
+        event_data,
+        event_type,
+        create_event_fn,
+        message_id,
+        extra_log_data
+      )
 
-      {:error, reason} ->
-        Logger.error("Failed to update #{event_type} status", %{
-          log_uuid: log.uuid,
-          reason: inspect(reason)
-        })
+      {:ok,
+       %{
+         type: event_type,
+         log_uuid: log.uuid,
+         updated: upgraded?,
+         new_event: false
+       }}
+    else
+      case Log.update_log(log, update_attrs) do
+        {:ok, updated_log} ->
+          created =
+            handle_event_creation(
+              updated_log,
+              event_data,
+              event_type,
+              create_event_fn,
+              message_id,
+              extra_log_data
+            )
 
-        {:error, reason}
+          {:ok,
+           %{
+             type: event_type,
+             log_uuid: updated_log.uuid,
+             updated: true,
+             new_event: new_event?(created, is_nil(log.bounced_at))
+           }}
+
+        {:error, reason} ->
+          Logger.error("Failed to update #{event_type} status", %{
+            log_uuid: log.uuid,
+            reason: inspect(reason)
+          })
+
+          {:error, reason}
+      end
     end
   end
+
+  # Only from a bounce status: a log already at complaint (or any other
+  # status) keeps it. Mirrors Emails.maybe_upgrade_to_hard_bounce/2 on the
+  # webhook path; bounce_changes keeps the first bounce's timestamp.
+  defp maybe_upgrade_to_hard_bounce(
+         %Log{status: status} = log,
+         %{"bounceType" => "Permanent"},
+         "bounce"
+       )
+       when status in ["soft_bounced", "bounced"] do
+    changes = %{status: "hard_bounced", bounced_at: UtilsDate.utc_now()}
+
+    case Log.update_log(log, Log.bounce_changes(log, changes)) do
+      {:ok, _updated} -> true
+      _ -> false
+    end
+  end
+
+  defp maybe_upgrade_to_hard_bounce(_log, _event_data, _event_type), do: false
 
   defp handle_event_creation(
          log,

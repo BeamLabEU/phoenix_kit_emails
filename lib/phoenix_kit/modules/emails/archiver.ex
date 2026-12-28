@@ -107,7 +107,19 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
       {count, estimated_saved} = Archiver.compress_old_bodies(30, dry_run: true)
   """
   def compress_old_bodies(days_old \\ nil, opts \\ []) do
-    days_old = days_old || get_compress_days()
+    days_old = clamp_days_old(days_old || get_compress_days())
+
+    if is_nil(days_old) do
+      # A non-integer days value (the setting written directly through the
+      # Settings API): no-op rather than crash, keeping the {count, saved}
+      # shape — the same choice Log.compress_old_bodies/2 makes.
+      {0, 0}
+    else
+      do_compress_old_bodies(days_old, opts)
+    end
+  end
+
+  defp do_compress_old_bodies(days_old, opts) do
     batch_size = Keyword.get(opts, :batch_size, 1000)
     dry_run = Keyword.get(opts, :dry_run, false)
     preserve_errors = Keyword.get(opts, :preserve_errors, true)
@@ -198,21 +210,36 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
       )
   """
   def archive_to_s3(days_old, opts \\ []) do
-    if s3_archival_enabled?() do
-      bucket = present_string(Keyword.get(opts, :bucket)) || get_s3_bucket()
-      prefix = Keyword.get(opts, :prefix, "email-logs/")
-      batch_size = Keyword.get(opts, :batch_size, 500)
-      format = Keyword.get(opts, :format, :json)
-      delete_after = Keyword.get(opts, :delete_after_archive, false)
-      include_events = Keyword.get(opts, :include_events, true)
+    days_old = clamp_days_old(days_old)
 
-      if bucket do
-        do_s3_archival(days_old, bucket, prefix, batch_size, format, delete_after, include_events)
-      else
-        {:error, :no_bucket_configured}
-      end
-    else
-      {:error, :s3_not_configured}
+    cond do
+      is_nil(days_old) ->
+        {:error, :invalid_days_old}
+
+      not s3_archival_enabled?() ->
+        {:error, :s3_not_configured}
+
+      true ->
+        bucket = present_string(Keyword.get(opts, :bucket)) || get_s3_bucket()
+        prefix = Keyword.get(opts, :prefix, "email-logs/")
+        batch_size = Keyword.get(opts, :batch_size, 500)
+        format = Keyword.get(opts, :format, :json)
+        delete_after = Keyword.get(opts, :delete_after_archive, false)
+        include_events = Keyword.get(opts, :include_events, true)
+
+        if bucket do
+          do_s3_archival(
+            days_old,
+            bucket,
+            prefix,
+            batch_size,
+            format,
+            delete_after,
+            include_events
+          )
+        else
+          {:error, :no_bucket_configured}
+        end
     end
   end
 
@@ -330,6 +357,16 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   end
 
   defp present_string(_), do: nil
+
+  # The retention/compress settings are clamped by the settings UI but can be
+  # written directly through the Settings API as 0 or a negative — and an
+  # unclamped cutoff of `now` (or the future) selects every row, so one bad
+  # setting would mass-archive (and, with delete_after_archive or the nightly
+  # cleanup, mass-delete) the whole table. Clamp integers to the 1-day floor,
+  # the same rule Log.cleanup_old_logs/2 applies; a non-integer reads as nil
+  # and each caller no-ops or errors on it.
+  defp clamp_days_old(days_old) when is_integer(days_old), do: max(days_old, 1)
+  defp clamp_days_old(_days_old), do: nil
 
   ## --- Query Builders ---
 
@@ -950,14 +987,28 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   defp csv_escape(nil), do: ""
 
   defp csv_escape(value) when is_binary(value) do
-    if String.contains?(value, [",", "\"", "\n"]) do
+    # Sanitize before quoting, exactly like the download exports
+    # (ExportController.escape_csv_field/1): a cell that starts with = + - @
+    # (or a tab/CR) executes as a formula when the archive CSV is opened in a
+    # spreadsheet, and the archive carries the same attacker-influenceable
+    # columns (to, subject).
+    value = sanitize_csv_formula(value)
+
+    if String.contains?(value, [",", "\"", "\n", "\r"]) do
       "\"#{String.replace(value, "\"", "\"\"")}\""
     else
       value
     end
   end
 
-  defp csv_escape(value), do: to_string(value)
+  defp csv_escape(value), do: value |> to_string() |> csv_escape()
+
+  defp sanitize_csv_formula(<<first, _::binary>> = value)
+       when first in [?=, ?+, ?-, ?@, ?\t, ?\r] do
+    "'" <> value
+  end
+
+  defp sanitize_csv_formula(value), do: value
 
   # Gets the configured repository for database operations
   defp repo do

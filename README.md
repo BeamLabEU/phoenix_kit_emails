@@ -273,6 +273,11 @@ Emails.archive_to_s3(180)
 `default` queue, each only when its own switch is on (both off by default).
 `mix phoenix_kit.install` / `mix phoenix_kit.update` add its crontab entry
 (declared through `oban_crons/0`); the entry does nothing until a box is ticked.
+The same declarations write the tracker-reconcile and hourly archival cron
+entries and the event queues (`sqs_polling`, `brevo_polling`,
+`event_tracker_reconcile`, `email_archival`) when missing — existing limits and
+schedules are never changed. The send queue `:emails` remains the host's own
+opt-in: add `emails: N` to the Oban queues only if you want queued sending.
 
 With S3 archival on, mind the two periods: rows are archived once they are older
 than `email_retention_days`, and a body removed before that (after

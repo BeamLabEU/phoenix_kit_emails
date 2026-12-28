@@ -56,6 +56,8 @@ AWS SES events flow through SQS:
 
 The `Supervisor` kicks off Oban polling at boot conditionally based on settings (`email_enabled`, `email_ses_events`, `sqs_polling_enabled`, and queue URL presence); polling can also be toggled at runtime via `SQSPollingManager` without a restart.
 
+The module declares its Oban needs through core's callbacks: `oban_queues/0` (`sqs_polling`, `brevo_polling`, `event_tracker_reconcile`, `email_archival` — written by `mix phoenix_kit.install`/`update` when missing, existing limits never changed) and `oban_crons/0` (`RetentionWorker` nightly, `EventTrackerReconcileWorker` every 2 min as the chain resurrector, `ArchiveWorker` hourly). The send queue `:emails` is deliberately NOT declared — `Queue.runnable?/0` gates queueing on the host declaring it itself.
+
 ### Outgoing Send Queue
 
 Core offers every outgoing message to `Provider.maybe_enqueue/2` (optional `PhoenixKit.Email.Provider` callback) right after interception, on both delivery paths:

@@ -110,7 +110,6 @@ defmodule PhoenixKit.Modules.Emails do
     AwsRequest,
     Event,
     Log,
-    Paths,
     SQSPollingJob,
     SQSProcessor,
     Utils
@@ -280,138 +279,152 @@ defmodule PhoenixKit.Modules.Emails do
   def sync_email_status(message_id) when is_binary(message_id) do
     Logger.info("Starting email status sync", %{message_id: message_id})
 
-    if enabled?() do
-      if sync_credentials_available?() do
-        try do
-          # Determine the search strategy based on message ID type
-          {existing_log, aws_message_id, search_strategy} = determine_search_strategy(message_id)
+    case sync_refusal() do
+      nil -> do_sync_email_status(message_id)
+      refusal -> refusal
+    end
+  end
 
-          # Get events from SQS and DLQ using the appropriate message ID
-          Logger.debug("Fetching events from SQS and DLQ queues", %{
-            search_strategy: search_strategy,
-            aws_message_id: aws_message_id,
-            original_message_id: message_id
-          })
+  # The refusals, as atoms the LiveViews map to their own (gettext) messages —
+  # matching English literals across the module boundary is how the old flash
+  # branches in the details page silently died. Event processing off refuses
+  # too: the webhook refuses notices while it is, and a manual sync must not
+  # process — and delete — queue messages either, or the notices are gone with
+  # no event rows recorded.
+  defp sync_refusal do
+    cond do
+      not enabled?() -> {:error, :email_system_disabled}
+      not ses_events_enabled?() -> {:error, :ses_events_disabled}
+      not sync_credentials_available?() -> {:error, :aws_credentials_not_configured}
+      true -> nil
+    end
+  end
 
-          # The log knows which account sent it (when the send path could tell);
-          # searching only that account's queue is both faster and honest.
-          search_opts =
-            case existing_log do
-              %{integration_uuid: uuid} when is_binary(uuid) and uuid != "" ->
-                [integration_uuid: uuid]
+  defp do_sync_email_status(message_id) do
+    # Determine the search strategy based on message ID type
+    {existing_log, aws_message_id, search_strategy} = determine_search_strategy(message_id)
 
-              _ ->
-                []
-            end
+    # Get events from SQS and DLQ using the appropriate message ID
+    Logger.debug("Fetching events from SQS and DLQ queues", %{
+      search_strategy: search_strategy,
+      aws_message_id: aws_message_id,
+      original_message_id: message_id
+    })
 
-          # The main queue's messages stay on the queue until their event is
-          # processed (see below); `sqs_matches` carries what deleting needs.
-          sqs_matches = find_sqs_matches_for_message(aws_message_id, search_opts)
-          sqs_events = Enum.map(sqs_matches, & &1.event)
-          dlq_events = fetch_dlq_events_for_message(aws_message_id, search_opts)
+    # The log knows which account sent it (when the send path could tell);
+    # searching only that account's queue is both faster and honest.
+    search_opts =
+      case existing_log do
+        %{integration_uuid: uuid} when is_binary(uuid) and uuid != "" ->
+          [integration_uuid: uuid]
 
-          # Every event is processed, not one per (message, event type): one
-          # mail has many opens and clicks, and the events table's unique
-          # indexes already drop a notice that is recorded twice.
-          all_events = sqs_events ++ dlq_events
-
-          Logger.info("Event search results", %{
-            message_id: message_id,
-            sqs_events: length(sqs_events),
-            dlq_events: length(dlq_events),
-            total_events: length(all_events)
-          })
-
-          if Enum.empty?(all_events) do
-            message =
-              if existing_log do
-                "No new events found in SQS/DLQ for this email"
-              else
-                "No events found and no email log exists for this message ID"
-              end
-
-            {:ok,
-             %{
-               events_processed: 0,
-               total_events_found: 0,
-               sqs_events_found: 0,
-               dlq_events_found: 0,
-               log_updated: false,
-               existing_log_found: existing_log != nil,
-               message: message
-             }}
-          else
-            # Process events through SQS processor. A main-queue message is
-            # deleted only once its event is processed: one that fails stays
-            # on the queue, and the poller gets it when its visibility timeout
-            # ends. (DLQ messages are never deleted here.)
-            results =
-              (Enum.map(sqs_matches, &{&1.event, &1}) ++ Enum.map(dlq_events, &{&1, nil}))
-              |> Enum.with_index(1)
-              |> Enum.map(fn {{event, sqs_match}, index} ->
-                result = SQSProcessor.process_email_event(event)
-
-                case result do
-                  {:ok, _} ->
-                    if sqs_match, do: delete_sqs_matches([sqs_match])
-                    result
-
-                  {:error, reason} ->
-                    Logger.warning("Failed to process event #{index}: #{inspect(reason)}")
-                    result
-                end
-              end)
-
-            successful_results =
-              Enum.filter(results, fn
-                {:ok, _} -> true
-                _ -> false
-              end)
-
-            failed_results =
-              Enum.filter(results, fn
-                {:error, _} -> true
-                _ -> false
-              end)
-
-            Logger.info("Event processing completed", %{
-              message_id: message_id,
-              total_events: length(all_events),
-              successful: length(successful_results),
-              failed: length(failed_results)
-            })
-
-            {:ok,
-             %{
-               events_processed: length(successful_results),
-               events_failed: length(failed_results),
-               total_events_found: length(all_events),
-               sqs_events_found: length(sqs_events),
-               dlq_events_found: length(dlq_events),
-               log_updated: not Enum.empty?(successful_results),
-               existing_log_found: existing_log != nil,
-               results: successful_results,
-               failed_results: failed_results,
-               message:
-                 "Successfully processed #{length(successful_results)}/#{length(all_events)} events"
-             }}
-          end
-        rescue
-          error ->
-            Logger.error("Error during email status sync", %{
-              message_id: message_id,
-              error: inspect(error),
-              stacktrace: Exception.format_stacktrace(__STACKTRACE__)
-            })
-
-            {:error, "Failed to sync email status: #{Exception.message(error)}"}
-        end
-      else
-        {:error,
-         "AWS credentials not configured. Configure via Web UI at #{Paths.settings()} or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables."}
+        _ ->
+          []
       end
+
+    # The main queue's messages stay on the queue until their event is
+    # processed (see below); `sqs_matches` carries what deleting needs.
+    sqs_matches = find_sqs_matches_for_message(aws_message_id, search_opts)
+    sqs_events = Enum.map(sqs_matches, & &1.event)
+    dlq_events = fetch_dlq_events_for_message(aws_message_id, search_opts)
+
+    # Every event is processed, not one per (message, event type): one
+    # mail has many opens and clicks, and the events table's unique
+    # indexes already drop a notice that is recorded twice.
+    all_events = sqs_events ++ dlq_events
+
+    Logger.info("Event search results", %{
+      message_id: message_id,
+      sqs_events: length(sqs_events),
+      dlq_events: length(dlq_events),
+      total_events: length(all_events)
+    })
+
+    if Enum.empty?(all_events) do
+      message =
+        if existing_log do
+          "No new events found in SQS/DLQ for this email"
+        else
+          "No events found and no email log exists for this message ID"
+        end
+
+      {:ok,
+       %{
+         events_processed: 0,
+         total_events_found: 0,
+         sqs_events_found: 0,
+         dlq_events_found: 0,
+         log_updated: false,
+         existing_log_found: existing_log != nil,
+         message: message
+       }}
     else
-      {:error, "Email system is disabled. Please enable it in settings."}
+      # Process events through SQS processor (see process_sync_event/1 for the
+      # delete-only-after-processing rule).
+      results =
+        (Enum.map(sqs_matches, &{&1.event, &1}) ++ Enum.map(dlq_events, &{&1, nil}))
+        |> Enum.with_index(1)
+        |> Enum.map(&process_sync_event/1)
+
+      successful_results =
+        Enum.filter(results, fn
+          {:ok, _} -> true
+          _ -> false
+        end)
+
+      failed_results =
+        Enum.filter(results, fn
+          {:error, _} -> true
+          _ -> false
+        end)
+
+      Logger.info("Event processing completed", %{
+        message_id: message_id,
+        total_events: length(all_events),
+        successful: length(successful_results),
+        failed: length(failed_results)
+      })
+
+      {:ok,
+       %{
+         events_processed: length(successful_results),
+         events_failed: length(failed_results),
+         total_events_found: length(all_events),
+         sqs_events_found: length(sqs_events),
+         dlq_events_found: length(dlq_events),
+         log_updated: not Enum.empty?(successful_results),
+         existing_log_found: existing_log != nil,
+         results: successful_results,
+         failed_results: failed_results,
+         message:
+           "Successfully processed #{length(successful_results)}/#{length(all_events)} events"
+       }}
+    end
+  rescue
+    error ->
+      Logger.error("Error during email status sync", %{
+        message_id: message_id,
+        error: inspect(error),
+        stacktrace: Exception.format_stacktrace(__STACKTRACE__)
+      })
+
+      {:error, "Failed to sync email status: #{Exception.message(error)}"}
+  end
+
+  # One event of a manual sync. A main-queue message is deleted only once its
+  # event is processed: one that fails stays on the queue, and the poller gets
+  # it when its visibility timeout ends. (DLQ messages are never deleted here.)
+  defp process_sync_event({{event, sqs_match}, index}) do
+    result = SQSProcessor.process_email_event(event)
+
+    case result do
+      {:ok, _} ->
+        if sqs_match, do: delete_sqs_matches([sqs_match])
+        result
+
+      {:error, reason} ->
+        Logger.warning("Failed to process event #{index}: #{inspect(reason)}")
+        result
     end
   end
 
@@ -1099,8 +1112,42 @@ defmodule PhoenixKit.Modules.Emails do
   # the two automatic-deletion switches on the settings page are the thing that
   # runs: no hand-added cron line between "ticked" and "happens". The worker does
   # nothing unless the system is on and a switch is ticked (both off by default).
+  #
+  # The reconcile entry is the tracker-lifecycle backbone: it is the only
+  # trigger that resurrects a polling chain that died (a transient settings
+  # read fails closed into "polling disabled", and the self-scheduling job
+  # then schedules no successor). The archival entry gives S3 archival its
+  # schedule; both workers no-op while their feature is off. A schedule the
+  # host wrote is never changed, and an entry the host commented out stays out.
   @impl PhoenixKit.Module
-  def oban_crons, do: [{"30 3 * * *", PhoenixKit.Modules.Emails.RetentionWorker}]
+  def oban_crons do
+    [
+      {"30 3 * * *", PhoenixKit.Modules.Emails.RetentionWorker},
+      {"*/2 * * * *", PhoenixKit.Modules.Emails.EventTrackerReconcileWorker},
+      {"0 * * * *", PhoenixKit.Modules.Emails.ArchiveWorker}
+    ]
+  end
+
+  # Written into the host's Oban config by `mix phoenix_kit.install` / `update`
+  # when missing (existing limits are never changed, `queues: false` nodes are
+  # left alone), so an enabled feature never silently piles jobs into a queue
+  # nobody runs. `:default` (RetentionWorker) is a core queue and needs no
+  # declaration.
+  #
+  # The send queue `:emails` is deliberately NOT declared: `Queue.runnable?/0`
+  # gates queueing on the host having declared it itself, so a host that never
+  # opted in never gets queued mail — and an update must not flip that default
+  # by writing the queue for them. Hosts that want queued sending add
+  # `emails: N` themselves, as the install task's next-steps printout says.
+  @impl PhoenixKit.Module
+  def oban_queues do
+    [
+      sqs_polling: 1,
+      brevo_polling: 1,
+      event_tracker_reconcile: 1,
+      email_archival: 1
+    ]
+  end
 
   @impl PhoenixKit.Module
   def route_module, do: PhoenixKit.Modules.Emails.Web.Routes
@@ -1389,7 +1436,13 @@ defmodule PhoenixKit.Modules.Emails do
   deletes nothing, only Run Cleanup Now does.
   """
   @spec auto_cleanup_enabled? :: boolean()
-  def auto_cleanup_enabled?, do: Settings.get_boolean_setting("email_auto_cleanup_enabled", false)
+  # Uncached, the way core reads its own automatic-deletion switch
+  # (Settings.prune_enabled?/1): this gate decides whether the nightly worker
+  # DELETES data, so a switch just turned off must hold at once on every node
+  # — the cached boolean read can keep deleting for up to the cache TTL on
+  # another node. The read also fails closed (an unreachable database reads
+  # as off), the safe direction for a deletion switch.
+  def auto_cleanup_enabled?, do: Settings.prune_enabled?("email_auto_cleanup_enabled")
 
   @doc "Sets `email_auto_cleanup_enabled`."
   def set_auto_cleanup_enabled(enabled) when is_boolean(enabled) do
@@ -1407,8 +1460,9 @@ defmodule PhoenixKit.Modules.Emails do
   logs is not agreeing to strip younger ones of their bodies.
   """
   @spec auto_body_removal_enabled? :: boolean()
+  # Uncached and fail-closed, for the same reason as auto_cleanup_enabled?/0.
   def auto_body_removal_enabled?,
-    do: Settings.get_boolean_setting("email_auto_body_removal_enabled", false)
+    do: Settings.prune_enabled?("email_auto_body_removal_enabled")
 
   @doc "Sets `email_auto_body_removal_enabled`."
   def set_auto_body_removal_enabled(enabled) when is_boolean(enabled) do
@@ -2966,10 +3020,10 @@ defmodule PhoenixKit.Modules.Emails do
   # it failed, that retry would read as a replay — the log never updated, and a
   # hard bounce or complaint never blocklisted (`SQSProcessor.with_blocklisting/2`).
   defp process_event_for_log(email_log, webhook_data) do
-    {:ok, result} =
-      repo().transaction(fn -> record_event_for_log(email_log, webhook_data) end)
-
-    result
+    case repo().transaction(fn -> record_event_for_log(email_log, webhook_data) end) do
+      {:ok, result} -> result
+      {:error, reason} -> {:error, reason}
+    end
   end
 
   defp record_event_for_log(email_log, webhook_data) do
@@ -2982,9 +3036,15 @@ defmodule PhoenixKit.Modules.Emails do
         duplicate
 
       {:ok, event} ->
-        # Update email log status based on event
-        update_log_status_from_event(email_log, event)
-        {:ok, event}
+        # The log update belongs to the same transaction: were the event row
+        # kept when the update returned an error, the SNS retry would read the
+        # row as a replay and the log would never be repaired (the failure
+        # this transaction exists to prevent — see process_event_for_log/2).
+        # update_log_status_from_event/2 answers {:ok, log} | {:error, _} | :ok.
+        case update_log_status_from_event(email_log, event) do
+          {:error, reason} -> repo().rollback(reason)
+          _other -> {:ok, event}
+        end
 
       error ->
         error

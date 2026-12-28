@@ -116,42 +116,21 @@ defmodule Mix.Tasks.PhoenixKitEmails.Install do
 
     Next steps:
     1. Run `mix deps.get` if you haven't already
-    2. Add Oban queues AND the reconcile Cron entry to config/config.exs —
-       ALL queues below are required (not just emails/sqs_polling):
-       one per event-tracker chain (sqs_polling, brevo_polling), plus
-       event_tracker_reconcile for the tracker-lifecycle correctness
-       backbone (see PhoenixKit.Modules.Emails.EventTrackerReconcileWorker's
-       moduledoc — without this queue+crontab entry, a tracker whose chain
-       dies or was never started is never resurrected until the next app
-       restart, only masked by the one-time boot reconcile):
+    2. Review the Oban config in config/config.exs:
+       - The event queues (sqs_polling, brevo_polling, event_tracker_reconcile,
+         email_archival) and the reconcile + archival cron entries are declared
+         by the module (oban_queues/0, oban_crons/0) and were written for you.
+         A limit or schedule you already had is never changed.
+       - The send queue `emails` is YOUR opt-in: add `emails: N` to `queues:`
+         only if you want outgoing mail handed to the send queue. Without it
+         mail is sent inline (never queued, never stuck).
+       - Merge the plugins into your existing `plugins:` list rather than
+         replacing it — Lifeline is not optional: a poller job left orphaned
+         in :executing by a node that died mid-cycle blocks the reconciler
+         from ever inserting a successor, and the admin panel keeps calling
+         that tracker "Active" while it polls nothing:
 
-         config :your_app, Oban,
-           queues: [
-             emails: 50,
-             sqs_polling: 1,
-             brevo_polling: 1,
-             event_tracker_reconcile: 1,
-             email_archival: 1
-           ],
-           plugins: [
-             Oban.Plugins.Pruner,
-             Oban.Plugins.Lifeline,
-             {Oban.Plugins.Cron,
-              crontab: [
-                {"*/2 * * * *", PhoenixKit.Modules.Emails.EventTrackerReconcileWorker},
-                {"0 * * * *", PhoenixKit.Modules.Emails.ArchiveWorker}
-              ]}
-           ]
-
-       The `email_archival` entry is what gives S3 archival a schedule.
-       Without it the feature is inert no matter what the settings page
-       says — the archiver is only ever called from that Cron tick.
-
-       MERGE that `plugins:` list into whatever you already have rather
-       than replacing it. Lifeline is not optional here: a poller job left
-       orphaned in :executing by a node that died mid-cycle blocks the
-       reconciler from ever inserting a successor, and the admin panel
-       keeps calling that tracker "Active" while it polls nothing.
+           plugins: [Oban.Plugins.Pruner, Oban.Plugins.Lifeline, {Oban.Plugins.Cron, crontab: [...]}]
 
     3. Configure AWS SES and/or Brevo credentials in Settings UI or
        config/prod.exs

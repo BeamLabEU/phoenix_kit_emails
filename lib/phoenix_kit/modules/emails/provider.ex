@@ -52,9 +52,24 @@ defmodule PhoenixKit.Modules.Emails.Provider do
 
           log ->
             case result do
-              {:ok, response} -> Interceptor.update_after_send(log, response)
-              {:error, error} -> Interceptor.update_after_failure(log, error)
-              _ -> :ok
+              {:ok, response} ->
+                Interceptor.update_after_send(log, response)
+
+              # The relay may have taken the message and then stopped answering
+              # (core's SMTP deadline expired, or the adapter raised mid-send):
+              # neither "sent" nor "failed". SendJob maps this to "delayed" for
+              # queued sends; the inline path (auth mail, attachments,
+              # queue: false, hosts without an :emails queue) never had the
+              # mapping, so the row read "failed" for a mail that may have been
+              # delivered — and an operator resending it would duplicate it.
+              {:error, {:delivery_exception, _}} ->
+                Interceptor.update_after_uncertain_send(log, uncertain_send_message())
+
+              {:error, error} ->
+                Interceptor.update_after_failure(log, error)
+
+              _ ->
+                :ok
             end
         end
     end
@@ -62,6 +77,14 @@ defmodule PhoenixKit.Modules.Emails.Provider do
     error ->
       Logger.error("Failed to update email tracking: #{inspect(error)}")
       :ok
+  end
+
+  # The sentence the log row's error_message column carries for an
+  # uncertain-outcome send, matching the one SendJob writes for the same
+  # outcome on the queued path.
+  defp uncertain_send_message do
+    "Outcome unknown: the relay stopped answering after the message was handed over, " <>
+      "so it may have been sent."
   end
 
   # AWS config — delegates to main Emails module

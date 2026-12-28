@@ -34,21 +34,18 @@ defmodule PhoenixKit.Modules.Emails.EventTrackerReconcileWorker do
 
   ## Oban queue + cron configuration
 
-  Add to your `config/config.exs`:
+  The queue (`:event_tracker_reconcile`) and the cron entry
+  (`{"*/2 * * * *", __MODULE__}`) are declared by the module itself —
+  `c:PhoenixKit.Module.oban_queues/0` and `c:PhoenixKit.Module.oban_crons/0` — so
+  `mix phoenix_kit.install` writes them into a new host config and
+  `mix phoenix_kit.update` adds them to an existing one when missing. A
+  schedule or limit the host wrote is never changed, and an entry the host
+  commented out of its crontab stays out. Nothing to hand-paste.
 
-      config :your_app, Oban,
-        queues: [
-          event_tracker_reconcile: 1,
-          # ... your other queues
-        ],
-        plugins: [
-          Oban.Plugins.Pruner,
-          Oban.Plugins.Lifeline,
-          {Oban.Plugins.Cron,
-           crontab: [
-             {"*/2 * * * *", PhoenixKit.Modules.Emails.EventTrackerReconcileWorker}
-           ]}
-        ]
+  The Oban *plugins* remain host configuration — merge them into whatever
+  `plugins:` list the host already has rather than replacing it:
+
+      plugins: [Oban.Plugins.Pruner, Oban.Plugins.Lifeline, {Oban.Plugins.Cron, crontab: [...]}]
 
   ## Why `Oban.Plugins.Lifeline` belongs in that list
 

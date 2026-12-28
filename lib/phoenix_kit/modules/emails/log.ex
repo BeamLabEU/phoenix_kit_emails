@@ -264,7 +264,11 @@ defmodule PhoenixKit.Modules.Emails.Log do
   Creates a changeset for email log creation and updates.
 
   Validates required fields and ensures data consistency.
-  Automatically sets sent_at on new records if not provided.
+  Sets `queued_at` on new records if not provided. `sent_at` is not set here:
+  the column carries `DEFAULT now() NOT NULL` at the database level, so a row
+  inserted without it (a send that has not succeeded yet) is stamped with its
+  insertion time, and the success paths overwrite it with the actual send
+  time. Retention and archival can therefore age every row by `sent_at`.
   """
   def changeset(email_log, attrs) do
     email_log
@@ -1190,6 +1194,8 @@ defmodule PhoenixKit.Modules.Emails.Log do
       {12, nil}  # 12 stored bodies removed
   """
   def compress_old_bodies(days_old \\ 30, opts \\ [])
+
+  def compress_old_bodies(days_old, opts)
       when is_integer(days_old) and days_old > 0 do
     cutoff_date = UtilsDate.utc_now() |> DateTime.add(-days_old, :day)
 
@@ -1209,6 +1215,17 @@ defmodule PhoenixKit.Modules.Emails.Log do
       )
     end)
   end
+
+  # The same hardening cleanup_old_logs/2 got: `email_compress_body` is clamped
+  # by the settings UI but can be written directly through the Settings API as
+  # 0 or a negative, and a FunctionClauseError here would fail the nightly
+  # RetentionWorker every night and crash the settings page's "Remove Old
+  # Bodies Now". Clamp 0/negative integers to the 1-day floor and no-op on
+  # non-integers, keeping the `{count, nil}` return shape.
+  def compress_old_bodies(days_old, opts) when is_integer(days_old),
+    do: compress_old_bodies(max(days_old, 1), opts)
+
+  def compress_old_bodies(_days_old, _opts), do: {0, nil}
 
   @default_batch_size 2_000
 

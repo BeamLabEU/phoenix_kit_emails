@@ -73,7 +73,7 @@ msgid "Track delivery, bounce, and complaint events from Amazon SES"
 msgstr "Jälgige Amazon SES-i kohaletoimetamise, tagasilükkamiste ja kaebuste sündmusi"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:62
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:379
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:380
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:250
 #, elixir-autogen, elixir-format
 msgid "Data Retention"
@@ -209,7 +209,7 @@ msgstr "Automaatne veebihookide käsitlemine tagasilükkamiste ja kaebuste sünd
 msgid "%{count} email(s) selected"
 msgstr "Valitud: %{count} kirja"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:381
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:382
 #, elixir-autogen, elixir-format
 msgid "%{days} days"
 msgstr "%{days} päeva"
@@ -261,7 +261,7 @@ msgstr "Toimingud"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:230
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:482
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:341
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:342
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:342
 #, elixir-autogen, elixir-format
 msgid "Active"
@@ -334,7 +334,7 @@ msgstr "Kõik olekud"
 msgid "All blocked email addresses"
 msgstr "Kõik blokeeritud aadressid"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:164
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:165
 #, elixir-autogen, elixir-format
 msgid "Apply"
 msgstr "Rakenda"
@@ -369,8 +369,8 @@ msgstr "Sisu eelvaade"
 msgid "Bounce Limit Exceeded"
 msgstr "Tagastuste piir ületatud"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:217
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:298
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:218
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:299
 #, elixir-autogen, elixir-format
 msgid "Bounce Rate"
 msgstr "Tagastuste määr"
@@ -401,9 +401,9 @@ msgstr "Kampaania"
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:95
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:143
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:172
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:654
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:791
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:166
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:655
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:792
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:167
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Tühista"
@@ -467,7 +467,7 @@ msgstr "Kohandatud"
 msgid "Custom Range"
 msgstr "Kohandatud vahemik"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:681
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:682
 #, elixir-autogen, elixir-format
 msgid "Customize Table Columns"
 msgstr "Kohanda tabeli veerge"
@@ -502,18 +502,18 @@ msgstr "Kohaletoimetatud"
 msgid "Delivered At"
 msgstr "Kohale toimetatud"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:201
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:295
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:202
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:296
 #, elixir-autogen, elixir-format
 msgid "Delivery Rate"
 msgstr "Kohaletoimetamise määr"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:254
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:255
 #, elixir-autogen, elixir-format
 msgid "Delivery Trends"
 msgstr "Kohaletoimetamise trendid"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:340
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:341
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr "E-post"
@@ -566,6 +566,7 @@ msgstr "E-kirjade järjekord"
 msgid "Email actions"
 msgstr "Kirja toimingud"
 
+#: lib/phoenix_kit/modules/emails/web/details.ex:368
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "Email system is disabled"
@@ -587,13 +588,13 @@ msgstr "E-kirjade valimi määr"
 msgid "Enable S3 Archival"
 msgstr "Luba S3 arhiveerimine"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:152
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:157
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:153
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:158
 #, elixir-autogen, elixir-format
 msgid "End Date"
 msgstr "Lõppkuupäev"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:268
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:269
 #, elixir-autogen, elixir-format
 msgid "Engagement Metrics"
 msgstr "Kaasamise analüütika"
@@ -681,12 +682,12 @@ msgstr "Ekspordi CSV"
 msgid "Export Selected"
 msgstr "Ekspordi valitud"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:116
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:117
 #, elixir-autogen, elixir-format
 msgid "Export as CSV"
 msgstr "Ekspordi CSV-na"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:121
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:122
 #, elixir-autogen, elixir-format
 msgid "Export as JSON"
 msgstr "Ekspordi JSON-na"
@@ -784,7 +785,7 @@ msgstr "Sisalda aegunud"
 msgid "Last 30 days"
 msgstr "Viimased 30 päeva"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:367
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:368
 #, elixir-autogen, elixir-format
 msgid "Last Updated"
 msgstr "Viimati uuendatud"
@@ -805,7 +806,7 @@ msgstr "Selgitus:"
 msgid "Loading activity..."
 msgstr "Tegevuse laadimine..."
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:177
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:178
 #, elixir-autogen, elixir-format
 msgid "Loading analytics data..."
 msgstr "Analüütika laadimine..."
@@ -921,7 +922,7 @@ msgstr "Selle kirja jaoks pole päiseid"
 msgid "No preview available"
 msgstr "Eelvaade pole saadaval"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:329
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:330
 #, elixir-autogen, elixir-format
 msgid "No provider data available"
 msgstr "Pakkuja andmeid pole saadaval"
@@ -946,7 +947,7 @@ msgstr "Võrguta"
 msgid "Online"
 msgstr "Võrgus"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:233
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:234
 #, elixir-autogen, elixir-format
 msgid "Open Rate"
 msgstr "Avamise määr"
@@ -966,14 +967,14 @@ msgid "Percentage of emails to fully track for analytics (0-100%)"
 msgstr "Analüütika jaoks täielikult jälgitavate kirjade osakaal (0–100%)"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:140
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:291
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:344
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:292
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:345
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.html.heex:13
 #, elixir-autogen, elixir-format
 msgid "Provider"
 msgstr "Pakkuja"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:284
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:285
 #, elixir-autogen, elixir-format
 msgid "Provider Performance"
 msgstr "Pakkuja jõudlus"
@@ -1020,8 +1021,8 @@ msgstr "Hiljutine tegevus (viimased 20 kirja)"
 msgid "Recipient"
 msgstr "Saaja"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:612
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:618
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:613
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:619
 #, elixir-autogen, elixir-format
 msgid "Recipient Email Address"
 msgstr "Saaja e-posti aadress"
@@ -1117,7 +1118,7 @@ msgstr "Otsi e-posti..."
 msgid "Select All on Page"
 msgstr "Vali kõik lehel"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:132
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:133
 #, elixir-autogen, elixir-format
 msgid "Select Custom Date Range"
 msgstr "Vali kohandatud kuupäevavahemik"
@@ -1127,25 +1128,25 @@ msgstr "Vali kohandatud kuupäevavahemik"
 msgid "Send Test"
 msgstr "Saada test"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:595
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:667
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:596
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:668
 #, elixir-autogen, elixir-format
 msgid "Send Test Email"
 msgstr "Saada testkiri"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:597
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:598
 #, elixir-autogen, elixir-format
 msgid "Send a test email to verify that email is working correctly. The test email will include test links."
 msgstr "Saada testkiri, et veenduda e-posti süsteemi toimimises. Testkiri sisaldab testlinke."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:665
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:666
 #, elixir-autogen, elixir-format
 msgid "Sending..."
 msgstr "Saatmine..."
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:66
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:389
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:293
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:294
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr "Saadetud"
@@ -1197,8 +1198,8 @@ msgstr "Lähtemoodul"
 msgid "Spam"
 msgstr "Rämpspost"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:141
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:146
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:142
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:147
 #, elixir-autogen, elixir-format
 msgid "Start Date"
 msgstr "Algkuupäev"
@@ -1249,7 +1250,7 @@ msgstr "Sünkroonimine..."
 msgid "System"
 msgstr "Süsteem"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:337
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:338
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "System Status"
@@ -1262,7 +1263,7 @@ msgstr "Süsteemi olek"
 msgid "Template"
 msgstr "Mall"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
 #, elixir-autogen, elixir-format
 msgid "Test email delivery management"
 msgstr "E-kirja kohaletoimetamise juhtimise test"
@@ -1272,7 +1273,7 @@ msgstr "E-kirja kohaletoimetamise juhtimise test"
 msgid "The email with ID %{uuid} could not be found."
 msgstr "ID-ga %{uuid} kirja ei leitud."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:639
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:640
 #, elixir-autogen, elixir-format
 msgid "This test email will:"
 msgstr "See testkiri:"
@@ -1304,13 +1305,13 @@ msgstr "Saajale:"
 msgid "Total Blocks"
 msgstr "Blokeeringuid kokku"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:373
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:374
 #, elixir-autogen, elixir-format
 msgid "Total Emails Today"
 msgstr "Tänaseid e-kirju kokku"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:10
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:187
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:188
 #, elixir-autogen, elixir-format
 msgid "Total Sent"
 msgstr "Saadetud kokku"
@@ -1353,7 +1354,7 @@ msgstr "Kasutajad"
 msgid "Value"
 msgstr "Väärtus"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:641
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
 #, elixir-autogen, elixir-format
 msgid "Verify AWS SES configuration (if enabled)"
 msgstr "Kontrolli AWS SES seadeid (kui lubatud)"
@@ -1495,7 +1496,7 @@ msgstr "Kirjade säilitusaeg uuendati %{days} päevani"
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Kirjade valimi määr uuendati %{rate}%-ni"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:473
+#: lib/phoenix_kit/modules/emails/web/emails.ex:513
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Viga testkirja saatmisel: %{message}"
@@ -1515,7 +1516,7 @@ msgstr "Kirja andmete laadimine ebaõnnestus"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Puhastuse käivitamine ebaõnnestus. Üksikasjade jaoks vaadake logisid."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:455
+#: lib/phoenix_kit/modules/emails/web/emails.ex:495
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Testkirja saatmine ebaõnnestus: %{reason}"
@@ -1619,7 +1620,7 @@ msgstr "SQS nähtavuse aegumine uuendati %{seconds} sekundini"
 msgid "Successfully imported %{count} blocked emails"
 msgstr "Edukalt imporditi %{count} blokeeritud kirja"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:435
+#: lib/phoenix_kit/modules/emails/web/emails.ex:475
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr "Testkiri edukalt saadetud aadressile %{recipient}! Kontrollige oma kirju, et näha haldusandmeid."
@@ -1656,7 +1657,7 @@ msgstr "%{label} jälgimine uuendatud"
 msgid "Accounts"
 msgstr "Kontod"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:743
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:744
 #, elixir-autogen, elixir-format
 msgid "Add columns from the options below"
 msgstr "Lisage veerud allolevast loendist"
@@ -1666,18 +1667,18 @@ msgstr "Lisage veerud allolevast loendist"
 msgid "Add this to your config/config.exs to start sending via Amazon SES:"
 msgstr "Lisage see faili config/config.exs, et alustada saatmist Amazon SES kaudu:"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:776
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:777
 #, elixir-autogen, elixir-format
 msgid "All fields are already selected"
 msgstr "Kõik väljad on juba valitud"
 
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:16
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:359
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:360
 #, elixir-autogen, elixir-format
 msgid "Amazon SES"
 msgstr "Amazon SES"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:360
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:361
 #, elixir-autogen, elixir-format
 msgid "Amazon SES (incomplete)"
 msgstr "Amazon SES (seadistus poolik)"
@@ -1687,12 +1688,12 @@ msgstr "Amazon SES (seadistus poolik)"
 msgid "Amazon SES is not configured yet."
 msgstr "Amazon SES pole veel seadistatud."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:785
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:786
 #, elixir-autogen, elixir-format
 msgid "Apply Changes"
 msgstr "Rakenda muudatused"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:752
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:753
 #, elixir-autogen, elixir-format
 msgid "Available Fields"
 msgstr "Saadaolevad väljad"
@@ -1703,7 +1704,7 @@ msgstr "Saadaolevad väljad"
 msgid "Clear search"
 msgstr "Tühjenda otsing"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:754
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:755
 #, elixir-autogen, elixir-format
 msgid "Click to add"
 msgstr "Klõpsake lisamiseks"
@@ -1729,12 +1730,12 @@ msgstr "Seadistatud rakenduse konfiguratsiooni kaudu — see admin paneel haldab
 msgid "Date"
 msgstr "Kuupäev"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:788
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:789
 #, elixir-autogen, elixir-format
 msgid "Default"
 msgstr "Lähtesta"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1075
+#: lib/phoenix_kit/modules/emails/emails.ex:1085
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr "Kohaletoimetamise sündmuste jälgimine"
@@ -1744,12 +1745,12 @@ msgstr "Kohaletoimetamise sündmuste jälgimine"
 msgid "Delivery log, events and tracking for this email"
 msgstr "Selle kirja kohaletoimetamise logi, sündmused ja jälgimine"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:708
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:709
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder"
 msgstr "Lohistage ümberjärjestamiseks"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:683
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:684
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder selected columns, or add new columns from the options below. The Actions column is always included."
 msgstr "Lohistage valitud veergude ümberjärjestamiseks või lisage uusi veerge allolevast loendist. Veerg Toimingud on alati kaasatud."
@@ -1759,7 +1760,7 @@ msgstr "Lohistage valitud veergude ümberjärjestamiseks või lisage uusi veerge
 msgid "Email #%{uuid}"
 msgstr "E-kiri #%{uuid}"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1069
+#: lib/phoenix_kit/modules/emails/emails.ex:1079
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr "E-kirjade jälgimine"
@@ -1769,7 +1770,7 @@ msgstr "E-kirjade jälgimine"
 msgid "Email not found"
 msgstr "E-kirja ei leitud"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:599
+#: lib/phoenix_kit/modules/emails/web/emails.ex:639
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "E-kirja olek uuendatud"
@@ -1794,8 +1795,8 @@ msgstr "%{label} jälgimise uuendamine ebaõnnestus"
 msgid "Failed to update account polling"
 msgstr "Konto pollimise seadete uuendamine ebaõnnestus"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:603
-#: lib/phoenix_kit/modules/emails/web/emails.ex:613
+#: lib/phoenix_kit/modules/emails/web/emails.ex:643
+#: lib/phoenix_kit/modules/emails/web/emails.ex:653
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "E-kirja staatuse uuendamine ebaõnnestus"
@@ -1805,7 +1806,7 @@ msgstr "E-kirja staatuse uuendamine ebaõnnestus"
 msgid "Failed to update interval: %{reason}"
 msgstr "Intervalli uuendamine ebaõnnestus: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:656
+#: lib/phoenix_kit/modules/emails/web/emails.ex:696
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Tabeli veergude uuendamine ebaõnnestus"
@@ -1877,7 +1878,7 @@ msgstr "Postiadapter pole veel seadistatud"
 msgid "No accounts yet"
 msgstr "Kontosid pole veel"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:742
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:743
 #, elixir-autogen, elixir-format
 msgid "No columns selected yet"
 msgstr "Veerge pole veel valitud"
@@ -1913,12 +1914,12 @@ msgid "No message ID available to sync this email"
 msgstr "Selle kirja sünkroonimiseks pole sõnumi ID-d saadaval"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:620
+#: lib/phoenix_kit/modules/emails/web/emails.ex:660
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "Uusi sündmusi pole"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:356
+#: lib/phoenix_kit/modules/emails/web/metrics.html.heex:357
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:34
 #, elixir-autogen, elixir-format
 msgid "Not Configured"
@@ -1951,7 +1952,7 @@ msgid "Provider Message ID"
 msgstr "Pakkuja sõnumi ID"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:626
+#: lib/phoenix_kit/modules/emails/web/emails.ex:666
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Uusi sündmusi saadud: %{count}"
@@ -1961,7 +1962,7 @@ msgstr "Uusi sündmusi saadud: %{count}"
 msgid "Recently sent emails will appear here"
 msgstr "Hiljuti saadetud kirjad kuvatakse siin"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:732
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:733
 #, elixir-autogen, elixir-format
 msgid "Remove column"
 msgstr "Eemalda veerg"
@@ -1982,7 +1983,7 @@ msgstr "Töötab normaalselt."
 msgid "Search..."
 msgstr "Otsi..."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:706
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:707
 #, elixir-autogen, elixir-format
 msgid "Selected Columns"
 msgstr "Valitud veerud"
@@ -1997,7 +1998,7 @@ msgstr "Seiskunud"
 msgid "State"
 msgstr "Olek"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:651
+#: lib/phoenix_kit/modules/emails/web/emails.ex:691
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Tabeli veerud edukalt uuendatud"
@@ -2625,7 +2626,7 @@ msgstr "Saatmine käib ühenduse %{name} kaudu"
 msgid "Which Integrations connection signs mail sent by the static Amazon SES mailer configured in your app"
 msgstr "Milline integratsioonide ühendus allkirjastab teie rakenduses seadistatud staatilise Amazon SES-i postisaatja saadetud kirjad"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:644
 #, elixir-autogen, elixir-format
 msgid "Appear in your emails with the template \"test_email\""
 msgstr "Ilmub teie kirjade hulka malliga „test_email“"
@@ -2810,3 +2811,28 @@ msgstr "Vana salvestatud sisu eemaldatakse igal ööl"
 #, elixir-autogen, elixir-format
 msgid "Remove old stored bodies automatically"
 msgstr "Eemalda vana salvestatud sisu automaatselt"
+
+#: lib/phoenix_kit/modules/emails/web/details.ex:361
+#, elixir-autogen, elixir-format
+msgid "AWS credentials not configured. Configure via Web UI at %{path} or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables."
+msgstr "AWS-i volitused pole seadistatud. Seadista need veebiliidese kaudu aadressil %{path} või määra keskkonnamuutujad AWS_ACCESS_KEY_ID ja AWS_SECRET_ACCESS_KEY."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:445
+#, elixir-autogen, elixir-format
+msgid "Not sent: %{recipient} is not an address mail can be delivered to."
+msgstr "Ei saadetud: %{recipient} ei ole aadress, kuhu posti saab toimetada."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:434
+#, elixir-autogen, elixir-format
+msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
+msgstr "Ei saadetud: arenduspostkast on välja lülitatud, seega kirjutati sõnum serveri logisse. Vali vaikimisi integratsioon või lülita postkast sisse."
+
+#: lib/phoenix_kit/modules/emails/web/details.ex:371
+#, elixir-autogen, elixir-format
+msgid "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
+msgstr "SES-i sündmuste töötlemine on keelatud. Lülita seadetes sisse kohaletoimetamise sündmuste jälgimine, et kirja olekut sünkroonida."
+
+#: lib/phoenix_kit/modules/emails/web/emails.ex:457
+#, elixir-autogen, elixir-format
+msgid "Test email to %{recipient} handed to the send queue; it goes out when the queue runs."
+msgstr "Testkiri saajale %{recipient} anti saatmisjärjekorda; see läheb välja, kui järjekord selle töötleb."

@@ -213,4 +213,35 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportControllerTest do
       assert body["daily_stats"] |> List.wrap() |> length() == 1
     end
   end
+
+  describe "csv formula injection" do
+    test "export_logs prefixes a subject that starts like a formula" do
+      log_with(%{subject: "=cmd|'/c calc'!A0"})
+
+      conn = ExportController.export_logs(conn(), %{"format" => "csv"})
+
+      assert conn.status == 200
+      assert conn.resp_body =~ "'=cmd|"
+      refute conn.resp_body =~ ",=cmd|"
+    end
+
+    test "export_blocklist prefixes a reason that starts like a formula" do
+      :ok = RateLimiter.add_to_blocklist("formula@example.com", "=1+1")
+
+      conn = ExportController.export_blocklist(conn(), %{"format" => "csv"})
+
+      assert conn.status == 200
+      assert conn.resp_body =~ "'=1+1"
+      refute conn.resp_body =~ ",=1+1"
+    end
+
+    test "an ordinary subject is left untouched" do
+      log_with(%{subject: "quarterly report"})
+
+      conn = ExportController.export_logs(conn(), %{"format" => "csv"})
+
+      assert conn.resp_body =~ "quarterly report"
+      refute conn.resp_body =~ "'quarterly"
+    end
+  end
 end

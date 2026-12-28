@@ -32,21 +32,15 @@ defmodule PhoenixKit.Modules.Emails.ArchiveWorker do
 
   ## Oban queue + cron configuration
 
-      config :your_app, Oban,
-        queues: [
-          email_archival: 1,
-          # ... your other queues
-        ],
-        plugins: [
-          {Oban.Plugins.Cron,
-           crontab: [
-             {"0 * * * *", PhoenixKit.Modules.Emails.ArchiveWorker}
-           ]}
-        ]
-
-  Without that entry the feature is exactly as inert as it was before this
-  worker existed — the settings page says so rather than implying a schedule
-  that does not exist.
+  The queue (`:email_archival`) and the hourly cron entry are declared by the
+  module itself — `c:PhoenixKit.Module.oban_queues/0` and
+  `c:PhoenixKit.Module.oban_crons/0` —
+  so `mix phoenix_kit.install` writes them into a new host config and
+  `mix phoenix_kit.update` adds them to an existing one when missing. A limit
+  or schedule the host wrote is never changed, and an entry the host commented
+  out of its crontab stays out (a host that declines the entry keeps the
+  feature exactly as inert as it was before this worker existed — the settings
+  page says so rather than implying a schedule that does not exist).
   """
 
   use Oban.Worker,
