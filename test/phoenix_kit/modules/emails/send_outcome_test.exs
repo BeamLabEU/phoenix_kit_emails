@@ -73,6 +73,9 @@ defmodule PhoenixKit.Modules.Emails.SendOutcomeTest do
       {:retries_exceeded, {:network_failure, ~c"smtp.test", {:error, :closed}}},
       {:no_more_hosts, {:permanent_failure, ~c"smtp.test", :auth_failed}},
       smtp(:temporary_failure),
+      # Before the session opened (banner, EHLO, AUTH), whatever the reply.
+      {:retries_exceeded, {:unexpected_response, ~c"smtp.test", "220 hello\r\n"}},
+      {:no_more_hosts, {:permanent_failure, ~c"smtp.test", "250-hello\r\n"}},
       {:send, {:permanent_failure, ~c"smtp.test", "550 no such user\r\n"}},
       # A 2xx refusal of a recipient comes before the body: nothing was sent.
       {:send, {:permanent_failure, ~c"smtp.test", "252 cannot verify\r\n"}},
