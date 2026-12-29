@@ -242,20 +242,36 @@ defmodule PhoenixKit.Modules.Emails.Utils do
   list items included.
 
   A NUL is valid UTF-8, but Postgres refuses it in `text` and `jsonb`: the
-  write would raise. A provider's notice can carry one, and the webhook
-  answers "try again" to a database error, so the same notice would be sent
-  for ever.
+  write would raise, the same way each time the notice carrying it comes back.
+  SNS sends a notice answered "try again" until its delivery policy gives up
+  (for an HTTP subscription three more times by default, within an hour at
+  most). A Brevo poll stops on its page for as long as the event is there, and
+  a queue with no dead-letter queue redelivers until the message expires.
   """
   @spec replace_nuls(Ecto.Changeset.t()) :: Ecto.Changeset.t()
   def replace_nuls(%Ecto.Changeset{changes: changes} = changeset),
     do: %{changeset | changes: Map.new(changes, fn {k, v} -> {k, without_nul(v)} end)}
 
-  defp without_nul(text) when is_binary(text), do: String.replace(text, <<0>>, "?")
-  defp without_nul(%{__struct__: _} = struct), do: struct
+  # The same replacement for a value compared with one already stored.
+  @doc false
+  def without_nul(text) when is_binary(text), do: String.replace(text, <<0>>, "?")
+  def without_nul(%{__struct__: _} = struct), do: struct
 
-  defp without_nul(%{} = map),
+  def without_nul(%{} = map),
     do: Map.new(map, fn {k, v} -> {without_nul(k), without_nul(v)} end)
 
-  defp without_nul(list) when is_list(list), do: Enum.map(list, &without_nul/1)
-  defp without_nul(other), do: other
+  def without_nul(list) when is_list(list), do: Enum.map(list, &without_nul/1)
+  def without_nul(other), do: other
+
+  @doc """
+  `text` cut to `width` code points, the way Postgres counts a `varchar`.
+  Anything but a string is returned as it is.
+  """
+  @spec cut_to_column(term(), pos_integer()) :: term()
+  def cut_to_column(text, width \\ 255)
+
+  def cut_to_column(text, width) when is_binary(text),
+    do: text |> String.codepoints() |> Enum.take(width) |> Enum.join()
+
+  def cut_to_column(other, _width), do: other
 end

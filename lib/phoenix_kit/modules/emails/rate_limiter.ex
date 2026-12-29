@@ -27,6 +27,8 @@ defmodule PhoenixKit.Modules.Emails.EmailBlocklist do
     |> cast(attrs, [:email, :reason, :expires_at, :user_uuid, :inserted_at, :updated_at])
     |> validate_required([:email, :reason])
     |> validate_format(:email, ~r/^[^\s]+@[^\s]+\.[^\s]+$/)
+    |> validate_length(:email, max: 255, count: :codepoints)
+    |> validate_length(:reason, max: 255, count: :codepoints)
     |> unique_constraint(:email)
   end
 end
@@ -307,8 +309,14 @@ defmodule PhoenixKit.Modules.Emails.RateLimiter do
            conflict_target: :email
          ) do
       {:ok, _} -> :ok
-      {:error, _changeset} -> {:error, :database_error}
+      {:error, changeset} -> {:error, block_refusal(changeset)}
     end
+  end
+
+  defp block_refusal(%Ecto.Changeset{errors: errors}) do
+    if Enum.any?(errors, fn {_field, {_message, options}} -> options[:validation] == :length end),
+      do: :too_long,
+      else: :database_error
   end
 
   @doc """

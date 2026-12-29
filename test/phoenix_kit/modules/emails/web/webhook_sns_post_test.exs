@@ -19,6 +19,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
+  alias PhoenixKit.Modules.Emails.Interceptor
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Web.WebhookController
@@ -393,6 +394,165 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
     assert %{status: "rejected", error_message: "Email rejected by SES: Bad?content"} =
              Repo.get!(Log, log.uuid)
+  end
+
+  # The notice can arrive before the id SES gave the email is stored on it.
+  defp unmarked_log(extra \\ %{}) do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, log} =
+      Log.create_log(
+        Map.merge(
+          %{
+            message_id: "pk_early#{System.unique_integer([:positive])}",
+            to: "zz9@example.com",
+            from: "sender@example.com",
+            provider: "aws_ses",
+            status: "sent"
+          },
+          extra
+        )
+      )
+
+    log
+  end
+
+  defp early_delivery(headers, age_seconds \\ 0) do
+    sent = DateTime.utc_now() |> DateTime.add(-age_seconds, :second) |> DateTime.to_iso8601()
+
+    "ses-early"
+    |> ses_delivery()
+    |> JSON.decode!()
+    |> update_in(["mail"], &Map.merge(&1, %{"timestamp" => sent, "headers" => headers}))
+    |> JSON.encode!()
+  end
+
+  defp log_header(uuid), do: [%{"name" => "X-PhoenixKit-Log-Id", "value" => uuid}]
+
+  defp events_of(log), do: Event.for_email_log(log.uuid)
+
+  test "a notice that names its email by the header is recorded on it", %{key: key} do
+    log = unmarked_log()
+
+    post_logged(key, [message: early_delivery(log_header(log.uuid))], 200)
+
+    assert %{aws_message_id: "ses-early", status: "delivered"} = Repo.get!(Log, log.uuid)
+    assert [%{event_type: "delivery"}] = events_of(log)
+  end
+
+  test "the id already stored on the email is kept", %{key: key} do
+    log = unmarked_log(%{aws_message_id: "ses-first"})
+
+    post_logged(key, [message: early_delivery(log_header(log.uuid))], 200)
+
+    assert Repo.get!(Log, log.uuid).aws_message_id == "ses-first"
+    assert [_] = events_of(log)
+  end
+
+  test "a header naming an email that is not here is answered for good", %{key: key} do
+    _log = unmarked_log()
+
+    post_logged(key, [message: early_delivery(log_header(UUIDv7.generate()))], 200)
+  end
+
+  test "without the header a fresh notice is asked for again", %{key: key} do
+    _log = unmarked_log()
+
+    post_logged(key, [message: early_delivery([])], 503)
+  end
+
+  test "without the header an old notice is answered for good", %{key: key} do
+    _log = unmarked_log()
+
+    post_logged(key, [message: early_delivery([], 10 * 60)], 200)
+  end
+
+  test "with signature checking off the header is not taken at its word", %{key: key} do
+    log = unmarked_log()
+    Settings.update_boolean_setting("webhook_verify_sns_signature", false)
+
+    post_logged(key, [message: early_delivery(log_header(log.uuid))], 503)
+
+    assert Repo.get!(Log, log.uuid).aws_message_id == nil
+    assert events_of(log) == []
+  end
+
+  test "a row closed as failed is delivered once a notice proves SES took the mail", %{key: key} do
+    log =
+      unmarked_log(%{
+        status: "failed",
+        failed_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        error_message: "the connection broke off"
+      })
+
+    {:ok, _} =
+      Event.create_event(%{
+        email_log_uuid: log.uuid,
+        event_type: "failed",
+        event_data: %{reason: "the connection broke off"}
+      })
+
+    post_logged(key, [message: early_delivery(log_header(log.uuid))], 200)
+
+    assert %{status: "delivered", failed_at: nil, error_message: nil, sent_at: %DateTime{}} =
+             Repo.get!(Log, log.uuid)
+
+    refute Event.event_exists?(log.uuid, "failed")
+
+    # The retry of the send goes through, and its own notice arrives.
+    capture_log(fn ->
+      {:ok, _} =
+        Interceptor.update_after_send(Repo.get!(Log, log.uuid), %{"MessageId" => "ses-retry"})
+    end)
+
+    post_logged(key, [message: ses_delivery("ses-retry")], 200)
+
+    assert Repo.get!(Log, log.uuid).status == "delivered"
+  end
+
+  defp other_headers(truncated) do
+    early_delivery([%{"name" => "Subject", "value" => "zz9"}])
+    |> JSON.decode!()
+    |> put_in(["mail", "headersTruncated"], truncated)
+    |> JSON.encode!()
+  end
+
+  test "a complete list of headers without ours is not this package's mail", %{key: key} do
+    _log = unmarked_log()
+
+    for truncated <- [false, "false"] do
+      post_logged(key, [message: other_headers(truncated)], 200)
+    end
+  end
+
+  test "a cut list of headers does not say whose mail it is", %{key: key} do
+    _log = unmarked_log()
+
+    for truncated <- [true, "true"] do
+      post_logged(key, [message: other_headers(truncated)], 503)
+    end
+  end
+
+  test "a lookup that finds the system off asks for the notice again", %{key: key} do
+    _log = unmarked_log()
+    depth = :erlang.system_flag(:backtrace_depth, 60)
+
+    on_exit(fn ->
+      :erlang.system_flag(:backtrace_depth, depth)
+      Repo.run_on(nil, nil)
+    end)
+
+    # A setting that cannot be read answers "off".
+    Repo.run_on(:all, fn ->
+      {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
+
+      if Enum.any?(stack, &match?({Emails, :get_log_by_message_id, _, _}, &1)),
+        do: raise("settings are away")
+    end)
+
+    post_logged(key, [message: ses_delivery("ses-away")], 503)
   end
 
   test "a NUL byte in a notice's message id is answered like an unknown id", %{key: key} do

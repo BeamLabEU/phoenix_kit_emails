@@ -1507,6 +1507,11 @@ msgstr "Ошибка при отправке тестового письма: %{
 msgid "Failed to block email: %{reason}"
 msgstr "Не удалось заблокировать email: %{reason}"
 
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex
+#, elixir-autogen, elixir-format
+msgid "the address or the reason is longer than 255 characters"
+msgstr "адрес или причина длиннее 255 знаков"
+
 #: lib/phoenix_kit/modules/emails/web/details.ex:255
 #, elixir-autogen, elixir-format
 msgid "Failed to load email data"
@@ -2636,8 +2641,8 @@ msgstr "Появится в ваших письмах с шаблоном «test
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.ex:361
 #, elixir-autogen, elixir-format
-msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address or an expiry that is not a date)"
-msgstr "Импортировано заблокированных адресов: %{count}; пропущено строк, которые не удалось прочитать: %{skipped} (неверное число столбцов, недопустимый адрес или срок, не являющийся датой)"
+msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address, an expiry that is not a date or a value longer than 255 characters)"
+msgstr "Импортировано заблокированных адресов: %{count}; пропущено строк, которые не удалось прочитать: %{skipped} (неверное число столбцов, недопустимый адрес, срок, не являющийся датой, или значение длиннее 255 знаков)"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:244
 #, elixir-autogen, elixir-format

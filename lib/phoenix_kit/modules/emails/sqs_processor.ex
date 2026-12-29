@@ -57,6 +57,8 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
   alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
+  alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Utils.Date, as: UtilsDate
 
   ## --- Public API ---
@@ -283,7 +285,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         {:error, reason} ->
           Logger.error("Failed to create placeholder log for #{event_type} event", %{
             message_id: message_id,
-            reason: inspect(reason)
+            reason: SendErrorMessage.log_reason(reason)
           })
 
           {:error, :email_log_not_found}
@@ -490,7 +492,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update delivery status", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -520,7 +522,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason} ->
               Logger.error("Failed to update placeholder log for delivery", %{
                 log_uuid: log.uuid,
-                reason: inspect(reason)
+                reason: SendErrorMessage.log_reason(reason)
               })
 
               {:error, reason}
@@ -679,6 +681,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
 
   @doc false
   def same_notice?(recorded, payload) when is_map(recorded) and is_map(payload) do
+    # What is stored had its NULs replaced; compare the new notice the same way.
+    payload = Utils.without_nul(payload)
+
     # A different bounce type is a different notice whatever else matches: a
     # Brevo soft bounce and hard bounce carry no feedbackId and can share a
     # timestamp to the second.
@@ -809,7 +814,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update open status", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -889,7 +894,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update click status", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -920,7 +925,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason} ->
               Logger.error("Failed to update placeholder log for click", %{
                 log_uuid: log.uuid,
-                reason: inspect(reason)
+                reason: SendErrorMessage.log_reason(reason)
               })
 
               {:error, reason}
@@ -1020,7 +1025,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason} ->
               Logger.error("Failed to update delay status", %{
                 log_uuid: log.uuid,
-                reason: inspect(reason)
+                reason: SendErrorMessage.log_reason(reason)
               })
 
               {:error, reason}
@@ -1060,7 +1065,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to create placeholder log for delay event", %{
               message_id: message_id,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, :email_log_not_found}
@@ -1125,7 +1130,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to create placeholder log for subscription event", %{
               message_id: message_id,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, :email_log_not_found}
@@ -1252,7 +1257,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update placeholder log for #{event_type}", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -1265,7 +1270,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
       {:error, reason} ->
         Logger.error("Failed to create placeholder log for #{event_type} event", %{
           message_id: message_id,
-          reason: inspect(reason)
+          reason: SendErrorMessage.log_reason(reason)
         })
 
         {:error, :email_log_not_found}
@@ -1341,7 +1346,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         {:error, reason} ->
           Logger.error("Failed to update #{event_type} status", %{
             log_uuid: log.uuid,
-            reason: inspect(reason)
+            reason: SendErrorMessage.log_reason(reason)
           })
 
           {:error, reason}
@@ -1390,11 +1395,9 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
       {:ok, _not_recorded} ->
         :ok
 
-      {:error, reason} ->
-        Logger.error("Failed to create #{event_type} event", %{
-          log_uuid: log.uuid,
-          reason: inspect(reason)
-        })
+      # `Event.create_event/1` has said so already, without the values.
+      {:error, _changeset} ->
+        :ok
     end
 
     created

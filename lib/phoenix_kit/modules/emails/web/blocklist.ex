@@ -262,7 +262,10 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
       {:error, reason} ->
         {:noreply,
          socket
-         |> put_flash(:error, gettext("Failed to block email: %{reason}", reason: reason))}
+         |> put_flash(
+           :error,
+           gettext("Failed to block email: %{reason}", reason: block_error(reason))
+         )}
     end
   end
 
@@ -360,7 +363,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
          |> put_flash(
            :warning,
            gettext(
-             "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address or an expiry that is not a date)",
+             "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address, an expiry that is not a date or a value longer than 255 characters)",
              count: imported_count,
              skipped: skipped_count
            )
@@ -509,6 +512,11 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
      |> put_flash(:info, message)
      |> load_blocklist_data()}
   end
+
+  defp block_error(:too_long),
+    do: gettext("the address or the reason is longer than 255 characters")
+
+  defp block_error(reason), do: reason
 
   @doc """
   The download link of the page's exports: the export controller's blocklist
