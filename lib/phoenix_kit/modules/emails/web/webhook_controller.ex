@@ -495,8 +495,8 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         # Never the message itself: it names the recipients and the subject.
         Logger.error("Failed to parse SNS message JSON", %{
           reason: decode_error(reason),
-          type: label(notification["Type"]),
-          sns_message_id: label(notification["MessageId"]),
+          type: envelope_label(notification["Type"]),
+          sns_message_id: envelope_label(notification["MessageId"]),
           bytes: byte_size(message_json)
         })
 
@@ -515,13 +515,13 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
   # A label of the envelope, which comes from outside: short, one line, no
   # control characters.
-  defp label(value) when is_binary(value) do
+  defp envelope_label(value) when is_binary(value) do
     for <<byte <- binary_part(value, 0, min(byte_size(value), 100))>>,
       into: "",
       do: if(byte in 0x20..0x7E, do: <<byte>>, else: "?")
   end
 
-  defp label(_value), do: nil
+  defp envelope_label(_value), do: nil
 
   defp json_type(v) when is_map(v), do: "map"
   defp json_type(v) when is_list(v), do: "list"
@@ -552,7 +552,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
         nil
 
       recipient ->
-        recipient |> addresses() |> Enum.map_join(", ", &Mailer.mask_address/1) |> label()
+        recipient
+        |> addresses()
+        |> Enum.map_join(", ", &Mailer.mask_address/1)
+        |> envelope_label()
     end
   end
 
