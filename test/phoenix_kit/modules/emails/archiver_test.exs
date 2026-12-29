@@ -480,6 +480,95 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
     end
   end
 
+  describe "what a failure says" do
+    alias PhoenixKitEmails.Test.AwsHttpRecorder
+
+    setup do
+      {:ok, _} = Emails.set_s3_archival(true)
+
+      # A connection of its own: without one the upload asks the machine for
+      # instance credentials, and the run fails before it gets to the point.
+      uuid =
+        seed_object_storage_stand_in(%{
+          "region" => "us-west-002",
+          "endpoint" => "s3.us-west-002.backblazeb2.com"
+        })
+
+      Emails.invalidate_aws_credentials_cache()
+      {:ok, _} = Emails.set_s3_integration(uuid)
+      on_exit(fn -> Repo.run_on(nil, nil) end)
+      :ok
+    end
+
+    defp archive_failing do
+      log =
+        ExUnit.CaptureLog.capture_log([metadata: :all], fn ->
+          send(self(), {:answer, Archiver.archive_to_s3(90, bucket: "archive")})
+        end)
+
+      assert_received {:answer, {:error, reason}}
+      {reason, log}
+    end
+
+    test "a compression run that raised does not print the row" do
+      # Written straight to the row: `create_log/1` drops a body while saving
+      # bodies is off. Long and repetitive enough to be stored compressed.
+      body = String.duplicate("zz9SECRET body ", 20)
+      Repo.update!(Ecto.Changeset.change(old_log(120), body_full: body))
+
+      Repo.run_on(:update, fn -> raise ArgumentError, "cannot store zz9SECRET body" end)
+
+      lines =
+        ExUnit.CaptureLog.capture_log([metadata: :all], fn ->
+          assert Archiver.compress_old_bodies(30) == {0, 0}
+        end)
+
+      assert lines =~ "body compression run failed"
+      assert lines =~ "ArgumentError"
+      refute lines =~ "zz9SECRET"
+    end
+
+    test "an archive run that raised answers without the batch" do
+      AwsHttpRecorder.install()
+      old_log(100)
+
+      Repo.run_on(:update_all, fn -> raise ArgumentError, "batch of zz9@example.com" end)
+
+      {reason, lines} = archive_failing()
+
+      assert reason =~ "ArgumentError"
+      refute reason =~ "zz9"
+      refute lines =~ "zz9"
+    end
+
+    test "an upload that raised answers without the error's text" do
+      AwsHttpRecorder.install(fn _request -> raise ArgumentError, "body: zz9@example.com" end)
+      old_log(100)
+
+      {reason, lines} = archive_failing()
+
+      assert reason == :upload_failed
+      assert lines =~ "S3 upload exception: ArgumentError"
+      refute lines =~ "zz9"
+    end
+
+    test "a refused upload keeps the access key S3 quotes to itself" do
+      answer =
+        "<Error><Code>InvalidArgument</Code>" <>
+          "<AWSAccessKeyId>AKIA0123456789ABCDEF</AWSAccessKeyId></Error>"
+
+      AwsHttpRecorder.install(fn _request -> {400, answer} end)
+      old_log(100)
+
+      {reason, lines} = archive_failing()
+
+      assert reason == :upload_failed
+      assert lines =~ "Failed to upload to S3"
+      assert lines =~ "400"
+      refute lines =~ "AKIA0123"
+    end
+  end
+
   describe "storage statistics" do
     test "archived rows are counted instead of being reported as zero" do
       log = old_log(120)

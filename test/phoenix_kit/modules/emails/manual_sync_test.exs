@@ -17,8 +17,10 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.Web.Details, as: DetailsLive
   alias PhoenixKit.Modules.Emails.Web.Emails, as: EmailsLive
   alias PhoenixKitEmails.Test.AwsHttpRecorder
+  alias PhoenixKitEmails.Test.Repo
 
   @known "known-message-id"
 
@@ -185,6 +187,60 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
     assert lines =~ "Exception while syncing email status"
     assert lines =~ "KeyError"
     refute lines =~ "zz9"
+  end
+
+  # Fails inside the lookup the sync starts with, and nowhere else: the
+  # settings reads before it go through the same repo.
+  defp fail_the_lookup(fun) do
+    depth = :erlang.system_flag(:backtrace_depth, 60)
+
+    on_exit(fn ->
+      :erlang.system_flag(:backtrace_depth, depth)
+      Repo.run_on(nil, nil)
+    end)
+
+    Repo.run_on(:all, fn ->
+      {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
+      if Enum.any?(stack, &match?({Log, :get_log_by_message_id, _, _}, &1)), do: fun.()
+    end)
+  end
+
+  test "a sync that raised answers an atom, and logs the error's name only" do
+    for {fail, name} <- [
+          {fn -> raise ArgumentError, "api_key: zz9SECRET for ann@example.com" end,
+           "ArgumentError"},
+          # The values are not in the message but in the call that had no clause.
+          {fn -> List.first(Process.get(:unset, %{to: "ann@example.com", key: "zz9SECRET"})) end,
+           "FunctionClauseError"}
+        ] do
+      fail_the_lookup(fail)
+
+      lines =
+        capture_log([metadata: :all], fn ->
+          assert Emails.sync_email_status(@known) == {:error, :sync_failed}
+        end)
+
+      assert lines =~ "Error during email status sync"
+      assert lines =~ name
+      refute lines =~ "zz9SECRET"
+      refute lines =~ "ann@"
+    end
+  end
+
+  test "the email's page says a failed sync in words of its own", %{log: log} do
+    fail_the_lookup(fn -> raise ArgumentError, "api_key: zz9SECRET" end)
+
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{__changed__: %{}, flash: %{}, email_log: %{log | aws_message_id: nil}},
+      private: %{live_temp: %{}}
+    }
+
+    capture_log(fn ->
+      assert {:noreply, socket} = DetailsLive.handle_event("sync_status", %{}, socket)
+
+      assert socket.assigns.flash["error"] ==
+               "An internal error occurred. Details are in the server log."
+    end)
   end
 
   test "refuses while SES event processing is off, so no notice is processed or deleted" do

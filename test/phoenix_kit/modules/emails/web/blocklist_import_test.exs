@@ -6,8 +6,11 @@ defmodule PhoenixKit.Modules.Emails.Web.BlocklistImportTest do
   """
   use PhoenixKitEmails.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Web.Blocklist
+  alias PhoenixKitEmails.Test.Repo
 
   defp entry(email) do
     case RateLimiter.list_blocklist(%{search: email, include_expired: true}) do
@@ -139,5 +142,27 @@ defmodule PhoenixKit.Modules.Emails.Web.BlocklistImportTest do
 
     assert socket.assigns.flash["warning"] =~ "skipped 1"
     refute Map.has_key?(socket.assigns.flash, "info")
+  end
+
+  test "an import that raised logs no address, from the text or from a call's arguments" do
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    for fail <- [
+          fn -> raise ArgumentError, "cannot store zz9@example.com" end,
+          fn -> List.first(Process.get(:unset, %{email: "zz9@example.com"})) end
+        ] do
+      Repo.run_on(:insert, fail)
+
+      lines =
+        capture_log([metadata: :all], fn ->
+          assert Blocklist.import_blocklist_csv("a@example.com,spam") ==
+                   {:error, "Invalid CSV format"}
+        end)
+
+      Repo.run_on(nil, nil)
+
+      assert lines =~ "Blocklist CSV import failed"
+      refute lines =~ "zz9"
+    end
   end
 end

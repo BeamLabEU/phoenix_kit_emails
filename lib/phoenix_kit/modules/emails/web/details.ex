@@ -140,7 +140,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Details do
             {:noreply, socket}
 
           {:error, reason} ->
-            flash_message = build_error_flash_message(reason, message_id, socket, id_type)
+            flash_message = build_error_flash_message(reason)
 
             socket =
               socket
@@ -341,21 +341,10 @@ defmodule PhoenixKit.Modules.Emails.Web.Details do
     end
   end
 
-  # Build ID info string for error messages
-  defp build_id_info(message_id, email_log, id_type) do
-    if message_id == email_log.message_id do
-      " (using #{id_type})"
-    else
-      " (using #{id_type}: #{String.slice(message_id, 0, 20)}...)"
-    end
-  end
-
-  # Build error flash message. The context answers atoms for the configuration
-  # refusals — matching English literals across the module boundary is how the
-  # previous branches silently died (they matched sentences the context never
-  # returned, so every error fell through to the generic message). Anything
-  # else — a rescue sentence, an event-processing error — keeps the reason.
-  defp build_error_flash_message(reason, message_id, socket, id_type) do
+  # The context answers atoms only — matching English literals across the module
+  # boundary is how the earlier branches silently died (they matched sentences the
+  # context never returned).
+  defp build_error_flash_message(reason) do
     case reason do
       :aws_credentials_not_configured ->
         gettext(
@@ -372,9 +361,9 @@ defmodule PhoenixKit.Modules.Emails.Web.Details do
           "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
         )
 
-      reason ->
-        id_info = build_id_info(message_id, socket.assigns.email_log, id_type)
-        "❌ Sync failed: #{reason}#{id_info}"
+      # The text of the exception stays in the server log.
+      :sync_failed ->
+        gettext("An internal error occurred. Details are in the server log.")
     end
   end
 end

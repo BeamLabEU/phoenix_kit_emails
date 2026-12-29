@@ -472,7 +472,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   The reason as one line for the server log, a log row or a job's errors:
   addresses and credentials masked, and an exception named by its module only —
   its message can carry the adapter's whole configuration. A changeset is its
-  errors: its changes can hold a whole message.
+  fields and the checks they failed: its changes can hold a whole message, and
+  an error's text can quote a value.
   """
   @spec log_reason(term()) :: String.t()
   def log_reason(reason), do: log_line(reason, &Mailer.describe_delivery_error/1)
@@ -506,7 +507,17 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessage do
   defp scrub(%module{__exception__: true}), do: module
   # The message itself: subject, body, sign-in link.
   defp scrub(%Swoosh.Email{}), do: Swoosh.Email
-  defp scrub(%Ecto.Changeset{errors: errors}), do: scrub(errors)
+
+  # Which field failed which check. A message and its options can quote the
+  # value, so neither is taken.
+  defp scrub(%Ecto.Changeset{errors: errors}) do
+    checks =
+      for {field, {_message, options}} <- errors,
+          do: {field, options[:validation] || options[:constraint] || :invalid}
+
+    {:invalid_changeset, checks}
+  end
+
   # The server log is in English, whoever reads the page.
   defp scrub(text) when is_binary(text),
     do: text |> readable("(too long, left out)") |> redact()

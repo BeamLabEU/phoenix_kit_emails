@@ -330,6 +330,21 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       end
     end
 
+    test "a changeset is logged as its fields and checks, never a value" do
+      changeset =
+        {%{}, %{to: :string, subject: :string}}
+        |> Ecto.Changeset.cast(%{to: "zz9@example.com", subject: "zz9 subject"}, [:to, :subject])
+        |> Ecto.Changeset.validate_length(:subject, max: 1)
+        |> Ecto.Changeset.add_error(:to, "zz9 is taken", value: "zz9")
+
+      logged = SendErrorMessage.log_reason(changeset)
+
+      assert logged =~ "to"
+      assert logged =~ "subject"
+      assert logged =~ "length"
+      refute logged =~ "zz9"
+    end
+
     test "knows a key's name written over a line break" do
       for text <- [
             "api\nkey=zz9SECRET",
