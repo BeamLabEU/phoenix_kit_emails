@@ -365,7 +365,17 @@
               <.icon name="hero-arrow-down-tray" class="w-4 h-4" />
               <span class="hidden sm:inline ml-1">{gettext("Import CSV")}</span>
             </button>
-            <a href={export_url()} download class="btn btn-sm btn-outline">
+            <a
+              href={
+                export_url(%{
+                  search_term: @search_term,
+                  reason_filter: @reason_filter,
+                  status_filter: @status_filter
+                })
+              }
+              download
+              class="btn btn-sm btn-outline"
+            >
               <.icon name="hero-arrow-up-tray" class="w-4 h-4" />
               <span class="hidden sm:inline ml-1">{gettext("Export CSV")}</span>
             </a>

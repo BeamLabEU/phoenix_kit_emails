@@ -520,15 +520,32 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
 
   @doc """
   The download link of the page's exports: the export controller's blocklist
-  route, for `emails` only when given (the selection). The buttons used to
-  push a "download" event that no script listened for, so nothing happened.
+  route. Given a list, only those addresses (the selection). Given the page's
+  filters (`:search_term`, `:reason_filter`, `:status_filter`), the rows the
+  page is showing, across all its pages. The buttons used to push a "download"
+  event that no script listened for, so nothing happened.
   """
-  def export_url(emails \\ []) do
-    base = Emails.Paths.export_blocklist("csv")
+  def export_url(emails_or_filters \\ [])
 
-    case emails do
-      [] -> base
-      emails -> base <> "?" <> URI.encode_query(%{"emails" => Enum.join(emails, ",")})
+  def export_url([]), do: Emails.Paths.export_blocklist("csv")
+
+  def export_url(emails) when is_list(emails) do
+    Emails.Paths.export_blocklist("csv") <>
+      "?" <> URI.encode_query(%{"emails" => Enum.join(emails, ",")})
+  end
+
+  def export_url(%{} = filters) do
+    query =
+      [
+        {"q", filters[:search_term]},
+        {"reason", filters[:reason_filter]},
+        {"status", filters[:status_filter]}
+      ]
+      |> Enum.reject(fn {_key, value} -> value in [nil, ""] end)
+
+    case query do
+      [] -> export_url([])
+      query -> export_url([]) <> "?" <> URI.encode_query(query)
     end
   end
 
