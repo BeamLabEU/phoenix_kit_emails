@@ -108,14 +108,15 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
       # discarded and nothing else will ever close that row: it would read
       # "queued" forever, the exact silent state this module's status card
       # exists to eliminate.
-      if last_attempt?(job), do: fail_log(args, Exception.message(error))
+      if last_attempt?(job), do: fail_log(args, not_prepared(error))
 
       # Oban writes the raised exception and its stacktrace into the job's
       # errors, and either can hold the mail or the connection config: the
       # message by quoting a value, a frame by carrying the call's arguments.
+      # So the log row above and the job name the exception's kind, not its text.
       reraise __MODULE__.Raised,
-              [message: describe_raised(error)],
-              without_arguments(__STACKTRACE__)
+              [message: SendErrorMessage.log_reason(error)],
+              SendErrorMessage.without_arguments(__STACKTRACE__)
   end
 
   def perform(%Oban.Job{args: args}) do
@@ -126,27 +127,14 @@ defmodule PhoenixKit.Modules.Emails.SendJob do
     {:cancel, :malformed_args}
   end
 
+  # What an admin reads on the email and in the queue after a send that raised.
+  defp not_prepared(error),
+    do: "The message could not be prepared for sending (#{SendErrorMessage.log_reason(error)})."
+
   # Oban writes what the job returns into its errors, where it stays for as long
   # as the job does.
   defp job_error(reason) when is_atom(reason), do: reason
   defp job_error(reason), do: SendErrorMessage.log_reason(reason)
-
-  defp describe_raised(%{__struct__: kind} = error),
-    do: "#{inspect(kind)}: #{SendErrorMessage.plain_line(Exception.message(error))}"
-
-  # Each frame keeps its function, arity, file and line: nothing with a value.
-  defp without_arguments(stacktrace) do
-    Enum.map(stacktrace, fn
-      {module, function, arguments, location} ->
-        {module, function, arity(arguments), Keyword.take(location, [:file, :line])}
-
-      {function, arguments, location} ->
-        {function, arity(arguments), Keyword.take(location, [:file, :line])}
-    end)
-  end
-
-  defp arity(arguments) when is_list(arguments), do: length(arguments)
-  defp arity(arity), do: arity
 
   # A send treated as not delivered: retried, unless no retry can help.
   defp retry_or_cancel(job, args, reason) do

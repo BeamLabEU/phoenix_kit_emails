@@ -668,7 +668,8 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
     error ->
       Logger.error("Exception while syncing email status", %{
         uuid: uuid,
-        error_message: Exception.message(error),
+        # The name only: a KeyError's text prints every assign of the page.
+        error_message: SendErrorMessage.log_reason(error),
         module: __MODULE__
       })
 

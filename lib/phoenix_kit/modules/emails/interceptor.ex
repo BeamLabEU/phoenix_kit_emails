@@ -153,8 +153,9 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
     # return the email untouched so it goes out untracked.
     error ->
       Logger.error("Email interception failed before send; sending untracked", %{
-        error: inspect(error),
-        stacktrace: Exception.format_stacktrace(__STACKTRACE__)
+        error: SendErrorMessage.log_reason(error),
+        stacktrace:
+          __STACKTRACE__ |> SendErrorMessage.without_arguments() |> Exception.format_stacktrace()
       })
 
       email
@@ -162,7 +163,7 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
     # A dead pool EXITS rather than raises; the promise above holds for it too.
     :exit, reason ->
       Logger.error("Email interception exited before send; sending untracked", %{
-        reason: inspect(reason, limit: 5)
+        reason: SendErrorMessage.log_exit(reason)
       })
 
       email

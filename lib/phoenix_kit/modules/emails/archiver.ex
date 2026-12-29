@@ -652,7 +652,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
   defp events_for(logs) do
     uuids = Enum.map(logs, & &1.uuid)
 
-    from(e in Event, where: e.email_log_uuid in ^uuids)
+    from(e in Event.with_full_link_urls(), where: e.email_log_uuid in ^uuids)
     |> repo().all()
     |> Enum.group_by(& &1.email_log_uuid)
   end

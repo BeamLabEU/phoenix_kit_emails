@@ -17,6 +17,7 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.Web.Emails, as: EmailsLive
   alias PhoenixKitEmails.Test.AwsHttpRecorder
 
   @known "known-message-id"
@@ -154,6 +155,36 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
     capture_log(fn ->
       assert {:ok, %{events_processed: 1}} = Emails.sync_email_status(@known)
     end)
+  end
+
+  test "an error on the emails page after a sync is logged by its name only", %{log: log} do
+    messages = [message("open-1", open_at("2026-07-12T12:00:00.000Z"))]
+
+    AwsHttpRecorder.install(fn {_method, _url, headers, _body} ->
+      case List.keyfind(headers, "x-amz-target", 0) do
+        {_, "AmazonSQS.ReceiveMessage"} -> {200, JSON.encode!(%{"Messages" => messages})}
+        _ -> {200, "{}"}
+      end
+    end)
+
+    # No `:logs` assign, so refreshing the row raises a KeyError, whose text
+    # prints every assign the page holds.
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{__changed__: %{}, flash: %{}, held: "zz9 recipient and body"},
+      private: %{live_temp: %{}}
+    }
+
+    lines =
+      capture_log([metadata: :all], fn ->
+        assert {:noreply, socket} =
+                 EmailsLive.handle_event("sync_log", %{"uuid" => log.uuid}, socket)
+
+        assert socket.assigns.flash["error"] == "Failed to update email status"
+      end)
+
+    assert lines =~ "Exception while syncing email status"
+    assert lines =~ "KeyError"
+    refute lines =~ "zz9"
   end
 
   test "refuses while SES event processing is off, so no notice is processed or deleted" do

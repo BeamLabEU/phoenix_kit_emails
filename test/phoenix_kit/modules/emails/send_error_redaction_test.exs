@@ -210,12 +210,9 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
       written = Exception.format(:error, error, stacktrace)
       refute written =~ @secret
       refute lines =~ @secret
-      assert written =~ "ArgumentError"
-      assert written =~ "header/3 expects"
       refute written =~ "ann@example.com"
-      # One plain line: no quotes around the message, no escapes in it.
-      assert error.message =~ ~r/\AArgumentError: header\/3 expects[^\n]*\z/
-      refute error.message =~ "\\n"
+      # The kind only: an exception's message quotes what it was given.
+      assert error.message == "ArgumentError"
       assert Enum.all?(stacktrace, fn frame -> is_integer(elem(frame, tuple_size(frame) - 2)) end)
 
       row = Repo.get!(Log, log.uuid)
@@ -223,6 +220,40 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
       assert row.status == if(attempt == 5, do: "failed", else: "queued")
       refute inspect(row, limit: :infinity, printable_limit: :infinity) =~ @secret
     end
+  end
+
+  # A `KeyError`, a `MatchError` or Swoosh's own check prints the term it was
+  # given, and in this job that term is a piece of the mail.
+  test "a job that raises leaves no word of the mail in the row, its event or its errors" do
+    log = queued_log()
+
+    headers = %{
+      "X-PhoenixKit-Log-Id" => log.uuid,
+      "X-Extra" => %{
+        "subject" => "zz9SUBJECT",
+        "body" => "Sign in: https://app.example.com/users/log-in/zz9SIGNIN"
+      }
+    }
+
+    job = %Oban.Job{
+      attempt: 5,
+      max_attempts: 5,
+      args: %{"email" => Map.put(Queue.serialize(email_for(log)), "headers", headers)}
+    }
+
+    lines = capture_log(fn -> send(self(), {:raised, raised(job)}) end)
+    assert_received {:raised, {error, stacktrace}}
+
+    refute Exception.format(:error, error, stacktrace) =~ "zz9"
+    refute lines =~ "zz9"
+
+    # What the admin reads on the email and in the queue.
+    sentence = "The message could not be prepared for sending (ArgumentError)."
+
+    assert %Log{status: "failed", error_message: ^sentence} = Repo.get!(Log, log.uuid)
+    assert [event] = Event.for_email_log_by_type(log.uuid, "failed")
+    assert event.failure_reason == sentence
+    refute inspect(event.event_data) =~ "zz9"
   end
 
   # Here the value is not in the exception's message but among the arguments of
@@ -325,6 +356,37 @@ defmodule PhoenixKit.Modules.Emails.SendErrorRedactionTest do
       assert lines =~ "[Emails.SendJob] #{words} the log row: ", "no warning from #{writer}"
       assert lines =~ "Ecto.StaleEntryError"
       refute lines =~ "ann@example.com", "#{writer} printed the recipient"
+    end
+  end
+
+  test "a raise or an exit while logging a message keeps its values out of the log" do
+    email =
+      Email.new()
+      |> Email.to("ann@example.com")
+      |> Email.from("noreply@example.com")
+      |> Email.subject("Hi")
+      |> Email.text_body("text")
+
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    for {fail, kept} <- [
+          {fn -> raise ArgumentError, "api_key: \"#{@secret}\"" end, "ArgumentError"},
+          # The value is not in the message but in the call that had no clause.
+          {fn -> List.first(Process.get(:unset, %{body: @secret})) end, "FunctionClauseError"},
+          {fn -> exit({:timeout, {GenServer, :call, [:pool, {:insert, @secret}, 5000]}}) end,
+           "GenServer"}
+        ] do
+      Repo.run_on(:insert, fail)
+
+      lines =
+        capture_log([metadata: :all], fn ->
+          assert Interceptor.intercept_before_send(email) == email
+        end)
+
+      Repo.run_on(nil, nil)
+
+      assert lines =~ kept
+      refute lines =~ @secret, "leaked with #{kept}"
     end
   end
 

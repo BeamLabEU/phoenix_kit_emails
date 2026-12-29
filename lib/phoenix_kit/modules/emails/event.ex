@@ -147,6 +147,12 @@ defmodule PhoenixKit.Modules.Emails.Event do
     # (so the cut cannot leave half of a credential unrecognised) and keeps the
     # whole text in `event_data`; other writers pass their text as it came.
     |> update_change(:failure_reason, &cut_to_column/1)
+    # A mail client names itself at any length; `event_data` keeps what SES sent.
+    |> update_change(:user_agent, &cut_to_column/1)
+    # SES words the reason; `event_data` keeps it whole.
+    |> update_change(:reject_reason, &cut_to_column/1)
+    # A link is not lost by the cut: see `with_full_link_urls/1`.
+    |> cut_link_url()
     |> foreign_key_constraint(:email_log_uuid)
     # Two partial unique indexes back these constraints (core migration V137):
     #   - single-occurrence types (delivery/bounce/complaint/send/...): one row
@@ -165,11 +171,61 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> validate_ip_address_format()
   end
 
-  # Postgres counts a `varchar` in characters, that is in code points.
+  # The width of the table's `varchar` columns. Postgres counts them in
+  # characters, that is in code points.
+  @column_width 255
+
   defp cut_to_column(text) when is_binary(text),
-    do: text |> String.codepoints() |> Enum.take(255) |> Enum.join()
+    do: text |> String.codepoints() |> Enum.take(@column_width) |> Enum.join()
 
   defp cut_to_column(other), do: other
+
+  # A tracked link is often longer than the column. The column takes its
+  # beginning and `event_data["link_url"]` the whole address, unless the
+  # provider's data has a key of that name already.
+  defp cut_link_url(changeset) do
+    url = get_change(changeset, :link_url)
+    cut = cut_to_column(url)
+
+    if cut == url do
+      changeset
+    else
+      data = get_field(changeset, :event_data) || %{}
+
+      data =
+        if Map.has_key?(data, "link_url") or Map.has_key?(data, :link_url),
+          do: data,
+          else: Map.put(data, "link_url", url)
+
+      changeset
+      |> put_change(:link_url, cut)
+      |> put_change(:event_data, data)
+    end
+  end
+
+  @doc """
+  A query over events whose `link_url` is the whole address that was clicked.
+
+  An address longer than the column is stored cut, with the whole of it in
+  `event_data["link_url"]`. Every read of an event in this package goes through
+  here. The kept value is used only when the column is its beginning, so a
+  provider's own `link_url` key is not mistaken for it.
+  """
+  def with_full_link_urls(queryable \\ __MODULE__) do
+    from(e in queryable,
+      select_merge: %{
+        link_url:
+          fragment(
+            "CASE WHEN left(?->>'link_url', ?) = ? THEN ?->>'link_url' ELSE ? END",
+            e.event_data,
+            ^@column_width,
+            e.link_url,
+            e.event_data,
+            e.link_url
+          )
+      }
+    )
+  end
 
   ## --- Business Logic Functions ---
 
@@ -280,7 +336,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
   """
   def get_event(id) when is_binary(id) do
     if UUIDUtils.valid?(id) do
-      __MODULE__
+      with_full_link_urls()
       |> where([e], e.uuid == ^id)
       |> preload([:email_log])
       |> repo().one()
@@ -320,7 +376,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
       [%PhoenixKit.Modules.Emails.Event{}, ...]
   """
   def for_email_log(email_log_uuid) when is_binary(email_log_uuid) do
-    from(e in __MODULE__,
+    from(e in with_full_link_urls(),
       where: e.email_log_uuid == ^email_log_uuid,
       order_by: [desc: e.occurred_at]
     )
@@ -337,7 +393,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
   """
   def for_email_log_by_type(email_log_uuid, event_type)
       when is_binary(email_log_uuid) and is_binary(event_type) do
-    from(e in __MODULE__,
+    from(e in with_full_link_urls(),
       where: e.email_log_uuid == ^email_log_uuid and e.event_type == ^event_type,
       order_by: [desc: e.occurred_at]
     )
@@ -471,7 +527,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
       [%PhoenixKit.Modules.Emails.Event{}, ...]
   """
   def for_period_by_type(start_date, end_date, event_type) do
-    from(e in __MODULE__,
+    from(e in with_full_link_urls(),
       where:
         e.occurred_at >= ^start_date and e.occurred_at <= ^end_date and
           e.event_type == ^event_type,
@@ -510,7 +566,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
   """
   def get_latest_event_by_type(email_log_uuid, event_type)
       when is_binary(email_log_uuid) and is_binary(event_type) do
-    from(e in __MODULE__,
+    from(e in with_full_link_urls(),
       where: e.email_log_uuid == ^email_log_uuid and e.event_type == ^event_type,
       order_by: [desc: e.occurred_at],
       limit: 1
@@ -737,10 +793,15 @@ defmodule PhoenixKit.Modules.Emails.Event do
       [%{url: "https://example.com/product", clicks: 150}, ...]
   """
   def get_top_clicked_links(start_date, end_date, limit \\ 10) do
-    from(e in __MODULE__,
-      where:
-        e.event_type == "click" and e.occurred_at >= ^start_date and e.occurred_at <= ^end_date,
-      where: not is_nil(e.link_url),
+    clicks =
+      from(e in __MODULE__,
+        where:
+          e.event_type == "click" and e.occurred_at >= ^start_date and e.occurred_at <= ^end_date,
+        where: not is_nil(e.link_url)
+      )
+
+    # By the whole address: two long links can share what the column holds.
+    from(e in subquery(with_full_link_urls(clicks)),
       group_by: e.link_url,
       select: %{url: e.link_url, clicks: count(e.uuid)},
       order_by: [desc: count(e.uuid)],
