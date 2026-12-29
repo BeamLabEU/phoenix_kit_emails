@@ -377,10 +377,10 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
         {:ok, updated_log}
 
       {:error, reason} ->
+        # Fields and checks only: the values hold ids and provider text.
         Logger.error("EmailInterceptor: Failed to update email log", %{
           log_uuid: log.uuid,
-          reason: inspect(reason),
-          update_attrs: update_attrs
+          reason: SendErrorMessage.log_reason(reason)
         })
 
         {:error, reason}

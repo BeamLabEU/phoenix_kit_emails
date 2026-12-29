@@ -10,6 +10,8 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
   # the same keys in another order deadlock.
   use PhoenixKitEmails.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
@@ -152,21 +154,36 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessorTest do
     end
 
     test "an exception while blocklisting a recipient does not break bounce event processing" do
-      # Genuinely exercises blocklist_recipient/1's `rescue` clause (as
-      # opposed to the graceful `{:error, reason}` branch the previous test
-      # covers): the email column is VARCHAR(255) with no changeset
-      # validate_length, so a value past that satisfies validate_format but
-      # still overflows the column — Postgrex raises rather than returning
-      # a changeset error, since there's no unique_constraint/check_constraint
-      # mapping for this failure mode.
+      # Exercises blocklist_recipient/1's `rescue` clause, as opposed to the
+      # `{:error, reason}` branch the previous test covers: the blocklist's
+      # own write raises.
+      depth = :erlang.system_flag(:backtrace_depth, 60)
+
+      on_exit(fn ->
+        :erlang.system_flag(:backtrace_depth, depth)
+        Repo.run_on(nil, nil)
+      end)
+
+      Repo.run_on(:insert, fn ->
+        {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
+
+        if Enum.any?(stack, &match?({RateLimiter, :add_to_blocklist, _, _}, &1)),
+          do: raise("the blocklist is away")
+      end)
+
       message_id = unique_message_id()
-      oversized_email = String.duplicate("a", 300) <> "@example.com"
-      recipients = [%{"emailAddress" => oversized_email, "status" => "5.1.1"}]
+      recipients = [%{"emailAddress" => "away@example.com", "status" => "5.1.1"}]
 
-      assert {:error, :email_log_not_found} =
-               SQSProcessor.process_email_event(bounce_event("Permanent", recipients, message_id))
+      lines =
+        capture_log(fn ->
+          assert {:error, :email_log_not_found} =
+                   SQSProcessor.process_email_event(
+                     bounce_event("Permanent", recipients, message_id)
+                   )
+        end)
 
-      refute RateLimiter.is_blocked?(oversized_email)
+      assert lines =~ "Error adding recipient to blocklist"
+      refute RateLimiter.is_blocked?("away@example.com")
     end
   end
 

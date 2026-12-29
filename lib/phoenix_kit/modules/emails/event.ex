@@ -151,16 +151,16 @@ defmodule PhoenixKit.Modules.Emails.Event do
     # event would be lost. `Interceptor.update_after_failure/2` masks before this
     # (so the cut cannot leave half of a credential unrecognised) and keeps the
     # whole text in `event_data`; other writers pass their text as it came.
-    |> update_change(:failure_reason, &cut_to_column/1)
+    |> update_change(:failure_reason, &Utils.cut_to_column/1)
     # A mail client names itself at any length; `event_data` keeps what SES sent.
-    |> update_change(:user_agent, &cut_to_column/1)
+    |> update_change(:user_agent, &Utils.cut_to_column/1)
     # SES words the reason; `event_data` keeps it whole.
-    |> update_change(:reject_reason, &cut_to_column/1)
+    |> update_change(:reject_reason, &Utils.cut_to_column/1)
     # The rest of the provider's text in `varchar` columns, at any length too.
-    |> update_change(:complaint_type, &cut_to_column/1)
-    |> update_change(:delay_type, &cut_to_column/1)
-    |> update_change(:subscription_type, &cut_to_column/1)
-    |> update_change(:ip_address, &cut_to_column/1)
+    |> update_change(:complaint_type, &Utils.cut_to_column/1)
+    |> update_change(:delay_type, &Utils.cut_to_column/1)
+    |> update_change(:subscription_type, &Utils.cut_to_column/1)
+    |> update_change(:ip_address, &Utils.cut_to_column/1)
     # A link is not lost by the cut: see `with_full_link_urls/1`.
     |> cut_link_url()
     # Named as core creates it; the default name is not in any database.
@@ -186,17 +186,12 @@ defmodule PhoenixKit.Modules.Emails.Event do
   # characters, that is in code points.
   @column_width 255
 
-  defp cut_to_column(text) when is_binary(text),
-    do: text |> String.codepoints() |> Enum.take(@column_width) |> Enum.join()
-
-  defp cut_to_column(other), do: other
-
   # A tracked link is often longer than the column. The column takes its
   # beginning and `event_data["link_url"]` the whole address, unless the
   # provider's data has a key of that name already.
   defp cut_link_url(changeset) do
     url = get_change(changeset, :link_url)
-    cut = cut_to_column(url)
+    cut = Utils.cut_to_column(url)
 
     if cut == url do
       changeset

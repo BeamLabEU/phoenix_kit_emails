@@ -2659,17 +2659,21 @@ defmodule PhoenixKit.Modules.Emails do
       iex> PhoenixKit.Modules.Emails.process_webhook_event(webhook_data)
       {:ok, %Event{}}
   """
-  def process_webhook_event(webhook_data) when is_map(webhook_data) do
+  def process_webhook_event(webhook_data, opts \\ []) when is_map(webhook_data) do
     if enabled?() and ses_events_enabled?() do
       # Hard bounces and spam complaints blocklist the recipient here too, the
       # same as on the SQS and Brevo paths.
-      SQSProcessor.with_blocklisting(webhook_data, fn -> record_webhook_event(webhook_data) end)
+      verified? = Keyword.get(opts, :signature_verified, false)
+
+      SQSProcessor.with_blocklisting(webhook_data, fn ->
+        record_webhook_event(webhook_data, verified?)
+      end)
     else
       {:ok, :skipped}
     end
   end
 
-  defp record_webhook_event(webhook_data) do
+  defp record_webhook_event(webhook_data, verified?) do
     case extract_message_id(webhook_data) do
       nil ->
         {:error, :message_id_not_found}
@@ -2677,7 +2681,7 @@ defmodule PhoenixKit.Modules.Emails do
       message_id ->
         case get_log_by_message_id(message_id) do
           {:error, :not_found} ->
-            {:error, :email_log_not_found}
+            record_by_header(webhook_data, message_id, verified?)
 
           {:ok, email_log} ->
             process_event_for_log(email_log, webhook_data)
@@ -2687,6 +2691,73 @@ defmodule PhoenixKit.Modules.Emails do
         end
     end
   end
+
+  # How long after a mail was sent its notice may still be ahead of the id.
+  @early_notice_seconds 5 * 60
+
+  # A notice can arrive before the id it names is stored on the email: the
+  # after-send update has not run yet, or never did. Every tracked email carries
+  # a header naming its log, which SES may repeat in the notice. It is taken at
+  # its word only from a notice whose signature was verified. Without it a young
+  # mail's notice is asked for again (`:too_early`).
+  defp record_by_header(webhook_data, message_id, verified?) do
+    case verified? && log_id_header(webhook_data) do
+      id when is_binary(id) ->
+        case Ecto.UUID.cast(id) do
+          {:ok, uuid} -> record_on(Log.get_log(uuid), webhook_data, message_id)
+          :error -> {:error, :email_log_not_found}
+        end
+
+      _ ->
+        if young_mail?(webhook_data),
+          do: {:error, :too_early},
+          else: {:error, :email_log_not_found}
+    end
+  end
+
+  defp record_on(nil, _webhook_data, _message_id), do: {:error, :email_log_not_found}
+
+  defp record_on(%Log{} = log, webhook_data, message_id),
+    do: log |> with_message_id(message_id) |> process_event_for_log(webhook_data)
+
+  # An id already stored stays: the same email can be handed to SES twice.
+  defp with_message_id(%Log{aws_message_id: id} = log, message_id) when id in [nil, ""] do
+    case Log.update_log(log, %{aws_message_id: message_id}) do
+      {:ok, updated} ->
+        updated
+
+      {:error, reason} ->
+        Logger.warning("Could not store the message id on the email", %{
+          log_uuid: log.uuid,
+          reason: SendErrorMessage.log_reason(reason)
+        })
+
+        log
+    end
+  end
+
+  defp with_message_id(log, _message_id), do: log
+
+  defp log_id_header(%{"mail" => %{"headers" => headers}}) when is_list(headers) do
+    Enum.find_value(headers, fn
+      %{"name" => name, "value" => value} when is_binary(name) and is_binary(value) ->
+        if String.downcase(name) == "x-phoenixkit-log-id", do: value
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp log_id_header(_webhook_data), do: nil
+
+  defp young_mail?(%{"mail" => %{"timestamp" => sent}}) when is_binary(sent) do
+    case DateTime.from_iso8601(sent) do
+      {:ok, at, _offset} -> DateTime.diff(DateTime.utc_now(), at) < @early_notice_seconds
+      _ -> false
+    end
+  end
+
+  defp young_mail?(_webhook_data), do: false
 
   ## --- Analytics & Metrics ---
 

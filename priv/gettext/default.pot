@@ -1506,6 +1506,11 @@ msgstr ""
 msgid "Failed to block email: %{reason}"
 msgstr ""
 
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex
+#, elixir-autogen, elixir-format
+msgid "the address or the reason is longer than 255 characters"
+msgstr ""
+
 #: lib/phoenix_kit/modules/emails/web/details.ex:255
 #, elixir-autogen, elixir-format
 msgid "Failed to load email data"
@@ -2631,7 +2636,7 @@ msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.ex:361
 #, elixir-autogen, elixir-format
-msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address or an expiry that is not a date)"
+msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address, an expiry that is not a date or a value longer than 255 characters)"
 msgstr ""
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:244

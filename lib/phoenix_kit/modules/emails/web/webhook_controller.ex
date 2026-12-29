@@ -17,8 +17,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     its delivery retries, which run for up to an hour. A timestamp more than
     5 minutes in the future is refused either way.
   - **Retries**: a transient failure while recording the event (a database
-    error) is answered 503 so SNS delivers the notice again; a bad signature,
-    a foreign topic or a malformed body stay 4xx.
+    error, settings that cannot be read) is answered 503 so SNS delivers the
+    notice again, as is a notice for an unknown email sent less than 5 minutes
+    ago: its id may not be stored yet. A bad signature, a foreign topic or a
+    malformed body stay 4xx.
+  - **Early notices**: a verified notice whose `mail.headers` carry
+    `X-PhoenixKit-Log-Id` is recorded on that email even before the id is.
   - **Request Size Limits**: Prevents oversized payloads
   - **Automatic Subscription Confirmation**: Handles SNS subscription setup
 
@@ -154,7 +158,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
          # After the signature: how old a notice may be depends on whether it
          # was verified (see @max_verified_age_seconds).
          :ok <- verify_request_age(params, verified?),
-         {:ok, result} <- process_sns_message(sns_message) do
+         {:ok, result} <- process_sns_message(sns_message, verified?) do
       # Log successful processing
       processing_time = System.monotonic_time(:microsecond) - start_time
 
@@ -421,12 +425,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   ## --- Message Processing ---
 
   # Process different types of SNS messages
-  defp process_sns_message(%{"Type" => "SubscriptionConfirmation"} = message) do
+  defp process_sns_message(%{"Type" => "SubscriptionConfirmation"} = message, _verified?) do
     # Automatically confirm SNS subscription
     confirm_subscription(message)
   end
 
-  defp process_sns_message(%{"Type" => "UnsubscribeConfirmation"} = message) do
+  defp process_sns_message(%{"Type" => "UnsubscribeConfirmation"} = message, _verified?) do
     # Log unsubscription
     Logger.info("SNS topic unsubscribed", %{
       topic_arn: message["TopicArn"],
@@ -436,12 +440,12 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     {:ok, :unsubscribed}
   end
 
-  defp process_sns_message(%{"Type" => "Notification"} = message) do
+  defp process_sns_message(%{"Type" => "Notification"} = message, verified?) do
     # Process email event notification
-    process_email_event_notification(message)
+    process_email_event_notification(message, verified?)
   end
 
-  defp process_sns_message(%{"Type" => type}) do
+  defp process_sns_message(%{"Type" => type}, _verified?) do
     Logger.warning("Unknown SNS message type", %{type: type})
     {:ok, :unknown_type}
   end
@@ -480,11 +484,11 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   end
 
   # Process email event notification
-  defp process_email_event_notification(%{"Message" => message_json} = notification)
+  defp process_email_event_notification(%{"Message" => message_json} = notification, verified?)
        when is_binary(message_json) do
     case JSON.decode(message_json) do
       {:ok, event_data} when is_map(event_data) ->
-        process_email_event(event_data)
+        process_email_event(event_data, verified?)
 
       # A Message that decodes to a list/scalar is not an SES event payload.
       {:ok, other} ->
@@ -505,7 +509,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     end
   end
 
-  defp process_email_event_notification(_message) do
+  defp process_email_event_notification(_message, _verified?) do
     {:error, :missing_message}
   end
 
@@ -571,8 +575,8 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   # (connection lost, timeout, the table briefly unavailable) is transient:
   # answered 503 so SNS delivers the notice again rather than losing it. A
   # value the database cannot take is not: it would fail the same way each time.
-  defp process_email_event(event_data) do
-    do_process_email_event(event_data)
+  defp process_email_event(event_data, verified?) do
+    do_process_email_event(event_data, verified?)
   rescue
     error in [DBConnection.ConnectionError, Postgrex.Error] ->
       record_failure(error, event_data)
@@ -599,9 +603,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
     {:error, :transient_failure}
   end
 
-  defp do_process_email_event(event_data) do
+  defp do_process_email_event(event_data, verified?) do
     if Emails.enabled?() and Emails.ses_events_enabled?() do
-      case Emails.process_webhook_event(event_data) do
+      case Emails.process_webhook_event(event_data, signature_verified: verified?) do
         {:ok, :skipped} ->
           {:ok, :event_skipped}
 
@@ -638,6 +642,23 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
           })
 
           {:ok, :log_not_found}
+
+        # The mail is young and its id may not be stored yet: ask again.
+        {:error, :too_early} ->
+          Logger.info("Email log not found yet, asking SNS to send the notice again", %{
+            event_type: event_data["eventType"],
+            message_id: get_in(event_data, ["mail", "messageId"])
+          })
+
+          {:error, :transient_failure}
+
+        # The system was on a moment ago: the setting cannot be read now.
+        {:error, :system_disabled} ->
+          Logger.warning("Email settings could not be read, asking SNS to retry", %{
+            event_type: event_data["eventType"]
+          })
+
+          {:error, :transient_failure}
 
         {:error, reason} ->
           Logger.error("Failed to process email event", %{

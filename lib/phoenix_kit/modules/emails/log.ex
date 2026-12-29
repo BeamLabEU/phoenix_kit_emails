@@ -314,8 +314,6 @@ defmodule PhoenixKit.Modules.Emails.Log do
     |> validate_required([:message_id, :to, :from, :provider])
     |> validate_email_format(:to)
     |> validate_email_format(:from)
-    # RFC 2822 limit
-    |> validate_length(:subject, max: 998)
     |> validate_inclusion(:template_source, @template_sources)
     |> validate_number(:attachments_count, greater_than_or_equal_to: 0)
     |> validate_number(:size_bytes, greater_than_or_equal_to: 0)
@@ -334,6 +332,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
       "delayed",
       "complaint"
     ])
+    |> fit_columns()
     |> unique_constraint(:message_id)
     |> unique_constraint(:aws_message_id)
     |> maybe_set_queued_at()
@@ -1448,6 +1447,32 @@ defmodule PhoenixKit.Modules.Emails.Log do
     case get_field(changeset, :queued_at) do
       nil -> put_change(changeset, :queued_at, UtilsDate.utc_now())
       _ -> changeset
+    end
+  end
+
+  # The write of a value longer than its column raises, and the email then went
+  # out unlogged and untracked. Texts and names are cut, after the checks of
+  # their whole value. An id is refused instead: cut short it would never be
+  # found again.
+  defp fit_columns(changeset) do
+    changeset =
+      Enum.reduce([:to, :from, :template_name, :campaign_id, :provider], changeset, fn field,
+                                                                                       cs ->
+        update_change(cs, field, &Utils.cut_to_column/1)
+      end)
+
+    changeset
+    |> update_change(:subject, &ellipsize/1)
+    |> update_change(:locale, &Utils.cut_to_column(&1, 10))
+    |> validate_length(:message_id, max: 255, count: :codepoints)
+    |> validate_length(:aws_message_id, max: 255, count: :codepoints)
+    |> validate_length(:configuration_set, max: 255, count: :codepoints)
+  end
+
+  defp ellipsize(subject) do
+    case Utils.cut_to_column(subject) do
+      ^subject -> subject
+      _cut -> Utils.cut_to_column(subject, 254) <> "…"
     end
   end
 

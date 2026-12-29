@@ -1506,6 +1506,11 @@ msgstr "Viga testkirja saatmisel: %{message}"
 msgid "Failed to block email: %{reason}"
 msgstr "E-posti blokeerimine ebaõnnestus: %{reason}"
 
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex
+#, elixir-autogen, elixir-format
+msgid "the address or the reason is longer than 255 characters"
+msgstr "aadress või põhjus on pikem kui 255 märki"
+
 #: lib/phoenix_kit/modules/emails/web/details.ex:255
 #, elixir-autogen, elixir-format
 msgid "Failed to load email data"
@@ -2633,8 +2638,8 @@ msgstr "Ilmub teie kirjade hulka malliga „test_email“"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.ex:361
 #, elixir-autogen, elixir-format
-msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address or an expiry that is not a date)"
-msgstr "Imporditi %{count} blokeeritud aadressi; vahele jäeti %{skipped} rida, mida ei saanud lugeda (vale veergude arv, vigane aadress või aegumine, mis ei ole kuupäev)"
+msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address, an expiry that is not a date or a value longer than 255 characters)"
+msgstr "Imporditi %{count} blokeeritud aadressi; vahele jäeti %{skipped} rida, mida ei saanud lugeda (vale veergude arv, vigane aadress, aegumine, mis ei ole kuupäev, või üle 255 märgi pikkune väärtus)"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:244
 #, elixir-autogen, elixir-format
