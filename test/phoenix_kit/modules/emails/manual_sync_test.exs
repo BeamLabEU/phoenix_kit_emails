@@ -19,8 +19,8 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.Web.Details, as: DetailsLive
   alias PhoenixKit.Modules.Emails.Web.Emails, as: EmailsLive
-  alias PhoenixKitEmails.Test.Repo
   alias PhoenixKitEmails.Test.AwsHttpRecorder
+  alias PhoenixKitEmails.Test.Repo
 
   @known "known-message-id"
 

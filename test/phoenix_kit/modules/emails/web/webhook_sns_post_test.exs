@@ -248,7 +248,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
   # What a notice for a known email logs, once per `to`. Each has an email of its
   # own: a second delivery of the same one is a duplicate and logs no such line.
-  defp processed_lines(key, tos) do
+  defp processed_lines(key, tos, delivery \\ &ses_delivery/2) do
     {:ok, _} = Emails.enable_system()
     {:ok, _} = Emails.set_ses_events(true)
     {:ok, _} = Emails.set_sns_topic_arn(@topic)
@@ -271,7 +271,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
         })
 
       key
-      |> post_logged([message: ses_delivery(id, to)], 200)
+      |> post_logged([message: delivery.(id, to)], 200)
       |> String.split("\n")
       |> Enum.find(&(&1 =~ "Email webhook event processed successfully"))
     end
@@ -300,14 +300,25 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     end
   end
 
+  # The recipient once, in the header the line is made from: `ses_delivery/2`
+  # names it three times, which is past the webhook's body limit for a long one.
+  defp delivery_to_header(message_id, to) do
+    message_id
+    |> ses_delivery()
+    |> JSON.decode!()
+    |> put_in(["mail", "commonHeaders", "to"], [to])
+    |> JSON.encode!()
+  end
+
   # A pattern tried from every character of a word this long takes tens of
   # seconds. The word is as long as fits under the webhook's body limit.
   test "a long word beside the address does not stall the masking", %{key: key} do
-    to = String.duplicate("a", 40_000) <> " <zz9local@example.com>"
+    to = String.duplicate("a", 40_000) <> " <zz9local@example.org>"
 
-    {microseconds, [line]} = :timer.tc(fn -> processed_lines(key, [to]) end)
+    {microseconds, [line]} =
+      :timer.tc(fn -> processed_lines(key, [to], &delivery_to_header/2) end)
 
-    assert line =~ "z***@example.com"
+    assert line =~ "z***@example.org"
     assert microseconds < 10_000_000
   end
 

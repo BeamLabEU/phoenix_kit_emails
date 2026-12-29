@@ -511,8 +511,10 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
     end
 
     test "a compression run that raised does not print the row" do
-      # Long enough, and repetitive enough, for the run to store it compressed.
-      old_log(120, %{body_full: String.duplicate("zz9SECRET body ", 20)})
+      # Written straight to the row: `create_log/1` drops a body while saving
+      # bodies is off. Long and repetitive enough to be stored compressed.
+      body = String.duplicate("zz9SECRET body ", 20)
+      Repo.update!(Ecto.Changeset.change(old_log(120), body_full: body))
 
       Repo.run_on(:update, fn -> raise ArgumentError, "cannot store zz9SECRET body" end)
 
