@@ -19,6 +19,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
+  alias PhoenixKit.Modules.Emails.Interceptor
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Web.WebhookController
@@ -476,6 +477,62 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
 
     assert Repo.get!(Log, log.uuid).aws_message_id == nil
     assert events_of(log) == []
+  end
+
+  test "a row closed as failed is delivered once a notice proves SES took the mail", %{key: key} do
+    log =
+      unmarked_log(%{
+        status: "failed",
+        failed_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        error_message: "the connection broke off"
+      })
+
+    {:ok, _} =
+      Event.create_event(%{
+        email_log_uuid: log.uuid,
+        event_type: "failed",
+        event_data: %{reason: "the connection broke off"}
+      })
+
+    post_logged(key, [message: early_delivery(log_header(log.uuid))], 200)
+
+    assert %{status: "delivered", failed_at: nil, error_message: nil, sent_at: %DateTime{}} =
+             Repo.get!(Log, log.uuid)
+
+    refute Event.event_exists?(log.uuid, "failed")
+
+    # The retry of the send goes through, and its own notice arrives.
+    capture_log(fn ->
+      {:ok, _} =
+        Interceptor.update_after_send(Repo.get!(Log, log.uuid), %{"MessageId" => "ses-retry"})
+    end)
+
+    post_logged(key, [message: ses_delivery("ses-retry")], 200)
+
+    assert Repo.get!(Log, log.uuid).status == "delivered"
+  end
+
+  defp other_headers(truncated) do
+    early_delivery([%{"name" => "Subject", "value" => "zz9"}])
+    |> JSON.decode!()
+    |> put_in(["mail", "headersTruncated"], truncated)
+    |> JSON.encode!()
+  end
+
+  test "a complete list of headers without ours is not this package's mail", %{key: key} do
+    _log = unmarked_log()
+
+    for truncated <- [false, "false"] do
+      post_logged(key, [message: other_headers(truncated)], 200)
+    end
+  end
+
+  test "a cut list of headers does not say whose mail it is", %{key: key} do
+    _log = unmarked_log()
+
+    for truncated <- [true, "true"] do
+      post_logged(key, [message: other_headers(truncated)], 503)
+    end
   end
 
   test "a lookup that finds the system off asks for the notice again", %{key: key} do

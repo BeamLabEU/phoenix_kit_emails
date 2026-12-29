@@ -358,7 +358,8 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
 
     update_attrs = maybe_extract_provider_data(log, provider_response, update_attrs)
 
-    case Log.update_log(log, update_attrs) do
+    # The message has left: an id the row cannot take must not leave it "queued".
+    case Log.update_log_sparing_id(log, update_attrs) do
       {:ok, updated_log} ->
         Logger.info("EmailInterceptor: Successfully updated email log", %{
           log_uuid: updated_log.uuid,
@@ -367,10 +368,10 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
           status: updated_log.status
         })
 
-        # Create send event (only on the first transition to "sent")
-        if past_send?,
-          do: :ok,
-          else: Event.create_send_event(updated_log.uuid, updated_log.provider)
+        # One "send" event per log. A notice that came first has moved the row
+        # past "sent" already, so the status does not say whether there is one.
+        unless Event.event_exists?(updated_log.uuid, "send"),
+          do: Event.create_send_event(updated_log.uuid, updated_log.provider)
 
         clear_failure_trail(updated_log)
 
@@ -504,7 +505,8 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   #
   # `retry_count` is deliberately kept: it is the honest record that this send
   # took more than one attempt, and nothing renders it as a failure.
-  defp clear_failure_trail(%Log{} = log) do
+  @doc false
+  def clear_failure_trail(%Log{} = log) do
     log.uuid
     |> Event.for_email_log_by_type("failed")
     |> Enum.each(&Event.delete_event/1)

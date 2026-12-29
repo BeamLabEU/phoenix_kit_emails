@@ -19,8 +19,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   - **Retries**: a transient failure while recording the event (a database
     error, settings that cannot be read) is answered 503 so SNS delivers the
     notice again, as is a notice for an unknown email sent less than 5 minutes
-    ago: its id may not be stored yet. A bad signature, a foreign topic or a
-    malformed body stay 4xx.
+    ago: its id may not be stored yet. A notice whose complete `mail.headers`
+    have no `X-PhoenixKit-Log-Id` is not asked for again. A bad signature, a
+    foreign topic or a malformed body stay 4xx.
   - **Early notices**: a verified notice whose `mail.headers` carry
     `X-PhoenixKit-Log-Id` is recorded on that email even before the id is.
   - **Request Size Limits**: Prevents oversized payloads

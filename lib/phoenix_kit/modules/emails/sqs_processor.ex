@@ -492,7 +492,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update delivery status", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -522,7 +522,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason} ->
               Logger.error("Failed to update placeholder log for delivery", %{
                 log_uuid: log.uuid,
-                reason: inspect(reason)
+                reason: SendErrorMessage.log_reason(reason)
               })
 
               {:error, reason}
@@ -814,7 +814,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update open status", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -894,7 +894,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update click status", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -925,7 +925,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason} ->
               Logger.error("Failed to update placeholder log for click", %{
                 log_uuid: log.uuid,
-                reason: inspect(reason)
+                reason: SendErrorMessage.log_reason(reason)
               })
 
               {:error, reason}
@@ -1025,7 +1025,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
             {:error, reason} ->
               Logger.error("Failed to update delay status", %{
                 log_uuid: log.uuid,
-                reason: inspect(reason)
+                reason: SendErrorMessage.log_reason(reason)
               })
 
               {:error, reason}
@@ -1257,7 +1257,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
           {:error, reason} ->
             Logger.error("Failed to update placeholder log for #{event_type}", %{
               log_uuid: log.uuid,
-              reason: inspect(reason)
+              reason: SendErrorMessage.log_reason(reason)
             })
 
             {:error, reason}
@@ -1346,7 +1346,7 @@ defmodule PhoenixKit.Modules.Emails.SQSProcessor do
         {:error, reason} ->
           Logger.error("Failed to update #{event_type} status", %{
             log_uuid: log.uuid,
-            reason: inspect(reason)
+            reason: SendErrorMessage.log_reason(reason)
           })
 
           {:error, reason}

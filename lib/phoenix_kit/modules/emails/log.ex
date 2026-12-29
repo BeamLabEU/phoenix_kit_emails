@@ -166,11 +166,14 @@ defmodule PhoenixKit.Modules.Emails.Log do
   import Ecto.Changeset
   import Ecto.Query
 
+  require Logger
+
   @derive {JSON.Encoder, except: [:__meta__, :user, :events]}
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @template_sources ~w(db file module)
@@ -335,6 +338,8 @@ defmodule PhoenixKit.Modules.Emails.Log do
     |> fit_columns()
     |> unique_constraint(:message_id)
     |> unique_constraint(:aws_message_id)
+    # Core creates a second unique index on the column; either can refuse first.
+    |> unique_constraint(:aws_message_id, name: :phoenix_kit_email_logs_aws_message_id_uidx)
     |> maybe_set_queued_at()
     |> validate_body_size()
   end
@@ -629,6 +634,34 @@ defmodule PhoenixKit.Modules.Emails.Log do
         error
     end
   end
+
+  # `update_log/2`, except that a provider message id the row cannot take
+  # (longer than its column, or held by another row, such as one made for an
+  # early notice) costs the id only: the rest of the change is written.
+  @doc false
+  def update_log_sparing_id(%__MODULE__{} = email_log, attrs) do
+    case update_log(email_log, attrs) do
+      {:error, %Ecto.Changeset{errors: [_ | _] = errors} = refused} = error ->
+        if Enum.all?(errors, &refused_message_id?/1) do
+          Logger.warning("Message id not stored on the email log", %{
+            log_uuid: email_log.uuid,
+            reason: SendErrorMessage.log_reason(refused)
+          })
+
+          update_log(email_log, Map.delete(attrs, :aws_message_id))
+        else
+          error
+        end
+
+      other ->
+        other
+    end
+  end
+
+  defp refused_message_id?({:aws_message_id, {_message, options}}),
+    do: options[:validation] == :length or options[:constraint] == :unique
+
+  defp refused_message_id?(_error), do: false
 
   # Broadcast a lightweight status-change event so admin LiveViews (the emails
   # list) can refresh the affected row. update_log/2 is the chokepoint for ALL

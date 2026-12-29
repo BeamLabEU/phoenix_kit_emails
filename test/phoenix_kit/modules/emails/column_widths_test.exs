@@ -6,9 +6,11 @@ defmodule PhoenixKit.Modules.Emails.ColumnWidthsTest do
   """
   use PhoenixKitEmails.DataCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import ExUnit.CaptureLog
 
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Interceptor
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
@@ -82,6 +84,96 @@ defmodule PhoenixKit.Modules.Emails.ColumnWidthsTest do
     assert tracked.subject == @long
     assert log_uuid = tracked.headers["X-PhoenixKit-Log-Id"]
     assert String.length(Repo.get!(Log, log_uuid).subject) == 255
+  end
+
+  test "an id the log cannot take after a send costs the id, not the status" do
+    {:ok, _holder} = Log.create_log(log_attrs(%{aws_message_id: "0100-held"}))
+
+    # Longer than the column, and held by another row already.
+    for id <- [@long, "0100-held"] do
+      {:ok, log} = Log.create_log(log_attrs(%{status: "queued"}))
+
+      lines =
+        capture_log([metadata: :all], fn ->
+          assert {:ok, _} = Interceptor.update_after_send(log, %{"MessageId" => id})
+        end)
+
+      assert %{status: "sent", aws_message_id: nil, sent_at: %DateTime{}} =
+               Repo.get!(Log, log.uuid)
+
+      assert lines =~ "Message id not stored"
+      refute lines =~ id
+      assert Event.event_exists?(log.uuid, "send")
+    end
+  end
+
+  # The column has two unique indexes and Postgres names whichever it checks
+  # first: one the changeset does not declare raises instead of answering.
+  test "every unique index on the provider message id is declared" do
+    %{rows: rows} =
+      Repo.query!("""
+      SELECT indexname FROM pg_indexes
+      WHERE tablename = 'phoenix_kit_email_logs'
+        AND indexdef LIKE 'CREATE UNIQUE INDEX%(aws_message_id)%'
+      """)
+
+    declared =
+      for %{field: :aws_message_id, constraint: name} <-
+            Log.changeset(%Log{}, log_attrs(%{aws_message_id: "0100-any"})).constraints,
+          do: name
+
+    assert rows != []
+    assert Enum.sort(declared) == Enum.sort(List.flatten(rows))
+  end
+
+  test "a send whose notice came first still gets its send event, once" do
+    {:ok, log} = Log.create_log(log_attrs(%{status: "delivered"}))
+
+    lines =
+      capture_log([metadata: :all], fn ->
+        assert {:ok, %{status: "delivered"}} = Interceptor.update_after_send(log, %{})
+        assert {:ok, _} = Interceptor.update_after_send(Repo.get!(Log, log.uuid), %{})
+      end)
+
+    assert [_] = Event.for_email_log_by_type(log.uuid, "send")
+    refute lines =~ "Event not recorded"
+  end
+
+  test "an update the queue path is refused is logged by its checks, not its values" do
+    {:ok, _} = Emails.enable_system()
+    at = "2026-07-12T12:00:00.000Z"
+
+    notices = [
+      {"Delivery", "delivery", %{"timestamp" => at, "smtpResponse" => "250 zz9SECRET"}},
+      {"Open", "open", %{"timestamp" => at, "userAgent" => "zz9SECRET"}},
+      {"Click", "click", %{"timestamp" => at, "link" => "https://example.com/zz9SECRET"}},
+      {"DeliveryDelay", "deliveryDelay", %{"timestamp" => at, "delayType" => "zz9SECRET"}},
+      {"Bounce", "bounce",
+       %{
+         "bounceType" => "Permanent",
+         "bouncedRecipients" => [
+           %{"emailAddress" => "ann@example.com", "diagnosticCode" => "zz9SECRET"}
+         ]
+       }}
+    ]
+
+    for {type, section, data} <- notices do
+      {:ok, log} = Log.create_log(log_attrs(%{}))
+      # A row every update of which is refused: a required field is blank.
+      Repo.update_all(from(l in Log, where: l.uuid == ^log.uuid), set: [from: ""])
+
+      notice = %{
+        "eventType" => type,
+        "mail" => %{"messageId" => log.message_id, "destination" => ["ann@example.com"]},
+        section => data
+      }
+
+      lines = capture_log([metadata: :all], fn -> SQSProcessor.process_email_event(notice) end)
+
+      assert lines =~ "Failed to update", type
+      refute lines =~ "#Ecto.Changeset", type
+      refute lines =~ "zz9SECRET", type
+    end
   end
 
   test "the blocklist refuses an address or a reason longer than its column" do
