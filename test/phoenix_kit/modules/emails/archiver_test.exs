@@ -485,6 +485,17 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
 
     setup do
       {:ok, _} = Emails.set_s3_archival(true)
+
+      # A connection of its own: without one the upload asks the machine for
+      # instance credentials, and the run fails before it gets to the point.
+      uuid =
+        seed_object_storage_stand_in(%{
+          "region" => "us-west-002",
+          "endpoint" => "s3.us-west-002.backblazeb2.com"
+        })
+
+      Emails.invalidate_aws_credentials_cache()
+      {:ok, _} = Emails.set_s3_integration(uuid)
       on_exit(fn -> Repo.run_on(nil, nil) end)
       :ok
     end
@@ -500,7 +511,8 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
     end
 
     test "a compression run that raised does not print the row" do
-      old_log(120, %{body_full: "zz9SECRET body"})
+      # Long enough, and repetitive enough, for the run to store it compressed.
+      old_log(120, %{body_full: String.duplicate("zz9SECRET body ", 20)})
 
       Repo.run_on(:update, fn -> raise ArgumentError, "cannot store zz9SECRET body" end)
 
@@ -533,9 +545,8 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
 
       {reason, lines} = archive_failing()
 
-      assert reason =~ "S3 upload exception"
-      assert reason =~ "ArgumentError"
-      refute reason =~ "zz9"
+      assert reason == :upload_failed
+      assert lines =~ "S3 upload exception: ArgumentError"
       refute lines =~ "zz9"
     end
 
@@ -549,9 +560,9 @@ defmodule PhoenixKit.Modules.Emails.ArchiverTest do
 
       {reason, lines} = archive_failing()
 
-      assert reason =~ "S3 upload failed"
-      assert reason =~ "400"
-      refute reason =~ "AKIA0123"
+      assert reason == :upload_failed
+      assert lines =~ "Failed to upload to S3"
+      assert lines =~ "400"
       refute lines =~ "AKIA0123"
     end
   end

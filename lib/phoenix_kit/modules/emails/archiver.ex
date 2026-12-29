@@ -662,6 +662,14 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
     |> Enum.group_by(& &1.email_log_uuid)
   end
 
+  # The package's own fixed text, so it is safe to print, and it is what tells
+  # the admin which setting to fix.
+  @unusable_endpoint "the endpoint of the S3 archival connection is not a usable URL"
+
+  # Any other exception's message can quote the batch being sent.
+  defp upload_error_detail(%ArgumentError{message: @unusable_endpoint}), do: @unusable_endpoint
+  defp upload_error_detail(error), do: SendErrorMessage.log_reason(error)
+
   @spec upload_to_s3(String.t(), String.t(), binary(), :json | :csv) ::
           {:ok, String.t()} | {:error, String.t()}
   defp upload_to_s3(bucket, key, data, format) do
@@ -704,7 +712,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
     end
   rescue
     error ->
-      detail = SendErrorMessage.log_reason(error)
+      detail = upload_error_detail(error)
       Logger.error("S3 upload exception: #{detail}")
       {:error, "S3 upload exception: #{detail}"}
   end
@@ -811,7 +819,7 @@ defmodule PhoenixKit.Modules.Emails.Archiver do
         base ++ [host: host, scheme: scheme <> "://", port: port]
 
       {:error, :invalid_endpoint} ->
-        raise ArgumentError, "the endpoint of the S3 archival connection is not a usable URL"
+        raise ArgumentError, @unusable_endpoint
     end
   end
 

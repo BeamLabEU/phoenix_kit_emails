@@ -246,29 +246,32 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     refute lines =~ String.duplicate("a", 101)
   end
 
-  # What a notice for a known email logs, once per `to`.
+  # What a notice for a known email logs, once per `to`. Each has an email of its
+  # own: a second delivery of the same one is a duplicate and logs no such line.
   defp processed_lines(key, tos) do
     {:ok, _} = Emails.enable_system()
     {:ok, _} = Emails.set_ses_events(true)
     {:ok, _} = Emails.set_sns_topic_arn(@topic)
 
-    {:ok, _} =
-      Log.create_log(%{
-        message_id: "ses-seen",
-        aws_message_id: "ses-seen",
-        to: "zz9local@example.com",
-        from: "sender@example.com",
-        provider: "aws_ses",
-        status: "sent"
-      })
-
     level = Logger.level()
     Logger.configure(level: :info)
     on_exit(fn -> Logger.configure(level: level) end)
 
-    for to <- tos do
+    for {to, n} <- Enum.with_index(tos) do
+      id = "ses-seen-#{n}"
+
+      {:ok, _} =
+        Log.create_log(%{
+          message_id: id,
+          aws_message_id: id,
+          to: "zz9local@example.com",
+          from: "sender@example.com",
+          provider: "aws_ses",
+          status: "sent"
+        })
+
       key
-      |> post_logged([message: ses_delivery("ses-seen", to)], 200)
+      |> post_logged([message: ses_delivery(id, to)], 200)
       |> String.split("\n")
       |> Enum.find(&(&1 =~ "Email webhook event processed successfully"))
     end
@@ -297,13 +300,15 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     end
   end
 
-  # A pattern tried from every character of a word this long takes minutes, and
-  # the test runner's own timeout ends the test.
+  # A pattern tried from every character of a word this long takes tens of
+  # seconds. The word is as long as fits under the webhook's body limit.
   test "a long word beside the address does not stall the masking", %{key: key} do
-    to = String.duplicate("a", 100_000) <> " <zz9local@example.com>"
+    to = String.duplicate("a", 40_000) <> " <zz9local@example.com>"
 
-    assert [line] = processed_lines(key, [to])
+    {microseconds, [line]} = :timer.tc(fn -> processed_lines(key, [to]) end)
+
     assert line =~ "z***@example.com"
+    assert microseconds < 10_000_000
   end
 
   test "an event the database refuses is logged without what was in it", %{key: key} do
@@ -311,10 +316,10 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     {:ok, _} = Emails.set_ses_events(true)
     {:ok, _} = Emails.set_sns_topic_arn(@topic)
 
-    {:ok, log} =
+    {:ok, _} =
       Log.create_log(%{
-        message_id: "ses-gone",
-        aws_message_id: "ses-gone",
+        message_id: "ses-bad",
+        aws_message_id: "ses-bad",
         to: "zz9@example.com",
         from: "sender@example.com",
         subject: "zz9 subject",
@@ -322,18 +327,22 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
         status: "sent"
       })
 
-    on_exit(fn -> Repo.run_on(nil, nil) end)
+    # An open from an address that is not one: the event's changeset refuses it.
+    message =
+      JSON.encode!(%{
+        "eventType" => "Open",
+        "mail" => %{"messageId" => "ses-bad", "destination" => ["zz9@example.com"]},
+        "open" => %{
+          "timestamp" => "2026-07-12T12:00:00.000Z",
+          "ipAddress" => "zz9 not an address",
+          "userAgent" => "zz9 client"
+        }
+      })
 
-    # The row goes between the lookup and the event's insert, as the retention
-    # cleanup can do: the insert answers a changeset.
-    Repo.run_on(:insert, fn ->
-      Repo.query!("DELETE FROM phoenix_kit_email_logs WHERE uuid::text = $1", [log.uuid])
-    end)
-
-    lines = post_logged(key, [message: ses_delivery("ses-gone")], 400)
+    lines = post_logged(key, [message: message], 400)
 
     assert lines =~ "Failed to process email event"
-    assert lines =~ "email_log_uuid"
+    assert lines =~ "ip_address"
     refute lines =~ "zz9"
   end
 

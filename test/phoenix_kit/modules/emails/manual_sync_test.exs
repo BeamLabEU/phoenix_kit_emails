@@ -201,7 +201,7 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
 
     Repo.run_on(:all, fn ->
       {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
-      if Enum.any?(stack, &match?({Emails, :handle_unknown_format_search, _, _}, &1)), do: fun.()
+      if Enum.any?(stack, &match?({Log, :get_log_by_message_id, _, _}, &1)), do: fun.()
     end)
   end
 
