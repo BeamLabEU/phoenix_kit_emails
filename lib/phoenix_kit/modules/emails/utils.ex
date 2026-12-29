@@ -236,4 +236,26 @@ defmodule PhoenixKit.Modules.Emails.Utils do
   def clamp_page(page, total_pages) when is_integer(page) and is_integer(total_pages) do
     page |> max(1) |> min(max(total_pages, 1))
   end
+
+  @doc """
+  Replaces each NUL byte in the changeset's changes with "?", map keys and
+  list items included.
+
+  A NUL is valid UTF-8, but Postgres refuses it in `text` and `jsonb`: the
+  write would raise. A provider's notice can carry one, and the webhook
+  answers "try again" to a database error, so the same notice would be sent
+  for ever.
+  """
+  @spec replace_nuls(Ecto.Changeset.t()) :: Ecto.Changeset.t()
+  def replace_nuls(%Ecto.Changeset{changes: changes} = changeset),
+    do: %{changeset | changes: Map.new(changes, fn {k, v} -> {k, without_nul(v)} end)}
+
+  defp without_nul(text) when is_binary(text), do: String.replace(text, <<0>>, "?")
+  defp without_nul(%{__struct__: _} = struct), do: struct
+
+  defp without_nul(%{} = map),
+    do: Map.new(map, fn {k, v} -> {without_nul(k), without_nul(v)} end)
+
+  defp without_nul(list) when is_list(list), do: Enum.map(list, &without_nul/1)
+  defp without_nul(other), do: other
 end

@@ -201,7 +201,7 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
 
     Repo.run_on(:all, fn ->
       {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
-      if Enum.any?(stack, &match?({Log, :get_log_by_message_id, _, _}, &1)), do: fun.()
+      if Enum.any?(stack, &match?({Log, :lookup_by_message_id, _, _}, &1)), do: fun.()
     end)
   end
 
@@ -224,6 +224,31 @@ defmodule PhoenixKit.Modules.Emails.ManualSyncTest do
       assert lines =~ name
       refute lines =~ "zz9SECRET"
       refute lines =~ "ann@"
+    end
+  end
+
+  # A setting that cannot be read answers "off", so the lookup the sync starts
+  # with can be refused after the sync was not.
+  test "a sync whose lookup finds the system off says so" do
+    depth = :erlang.system_flag(:backtrace_depth, 60)
+
+    on_exit(fn ->
+      :erlang.system_flag(:backtrace_depth, depth)
+      Repo.run_on(nil, nil)
+    end)
+
+    Repo.run_on(:all, fn ->
+      {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
+
+      if Enum.any?(stack, &match?({Emails, :get_log_by_message_id, _, _}, &1)),
+        do: raise("settings are away")
+    end)
+
+    # An id of neither known shape, and one of the package's own.
+    for id <- [@known, "pk_0123456789abcdef"] do
+      capture_log(fn ->
+        assert Emails.sync_email_status(id) == {:error, :email_system_disabled}, id
+      end)
     end
   end
 

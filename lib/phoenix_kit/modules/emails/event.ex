@@ -62,9 +62,13 @@ defmodule PhoenixKit.Modules.Emails.Event do
   import Ecto.Changeset
   import Ecto.Query, warn: false
 
+  require Logger
+
   @derive {JSON.Encoder, except: [:__meta__, :email_log]}
 
   alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @primary_key {:uuid, UUIDv7, autogenerate: true}
@@ -116,6 +120,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
       :subscription_type,
       :failure_reason
     ])
+    |> Utils.replace_nuls()
     |> validate_required([:event_type])
     |> validate_email_log_reference()
     |> validate_inclusion(:event_type, [
@@ -151,9 +156,15 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> update_change(:user_agent, &cut_to_column/1)
     # SES words the reason; `event_data` keeps it whole.
     |> update_change(:reject_reason, &cut_to_column/1)
+    # The rest of the provider's text in `varchar` columns, at any length too.
+    |> update_change(:complaint_type, &cut_to_column/1)
+    |> update_change(:delay_type, &cut_to_column/1)
+    |> update_change(:subscription_type, &cut_to_column/1)
+    |> update_change(:ip_address, &cut_to_column/1)
     # A link is not lost by the cut: see `with_full_link_urls/1`.
     |> cut_link_url()
-    |> foreign_key_constraint(:email_log_uuid)
+    # Named as core creates it; the default name is not in any database.
+    |> foreign_key_constraint(:email_log_uuid, name: :fk_email_events_email_log_uuid)
     # Two partial unique indexes back these constraints (core migration V137):
     #   - single-occurrence types (delivery/bounce/complaint/send/...): one row
     #     per (email_log_uuid, event_type).
@@ -244,6 +255,39 @@ defmodule PhoenixKit.Modules.Emails.Event do
       {:error, %Ecto.Changeset{}}
   """
   def create_event(attrs \\ %{}) do
+    case insert_event(attrs) do
+      {:error, %Ecto.Changeset{} = refused} = error ->
+        log_refusal(refused)
+        error
+
+      other ->
+        other
+    end
+  end
+
+  # Whether the database refused the event because its email log is not there.
+  @doc false
+  def email_gone?(%Ecto.Changeset{errors: errors}) do
+    Enum.any?(errors, fn
+      {:email_log_uuid, {_message, options}} -> options[:constraint] == :foreign
+      _ -> false
+    end)
+  end
+
+  # The one line about an event that was not stored: most writers drop the
+  # answer. An email removed while its event was written is ordinary, anything
+  # else is not.
+  defp log_refusal(%Ecto.Changeset{} = refused) do
+    level = if email_gone?(refused), do: :info, else: :warning
+
+    Logger.log(level, "Event not recorded", %{
+      event_type: get_field(refused, :event_type),
+      email_log_uuid: get_field(refused, :email_log_uuid),
+      reason: SendErrorMessage.log_reason(refused)
+    })
+  end
+
+  defp insert_event(attrs) do
     attrs = maybe_resolve_email_log_uuid(attrs)
 
     changeset = changeset(%__MODULE__{}, attrs)
@@ -489,6 +533,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
 
         event
         |> Ecto.Changeset.change(event_data: Map.put(data, @later_notices_key, notices))
+        |> Utils.replace_nuls()
         |> repo().update!()
 
         :ok
@@ -590,7 +635,8 @@ defmodule PhoenixKit.Modules.Emails.Event do
   def create_from_ses_webhook(%Log{} = email_log, webhook_data) when is_map(webhook_data) do
     event_attrs = parse_ses_webhook_data(webhook_data)
 
-    create_event(Map.merge(event_attrs, %{email_log_uuid: email_log.uuid}))
+    # No line here about a refusal: the webhook, the one caller, writes its own.
+    insert_event(Map.merge(event_attrs, %{email_log_uuid: email_log.uuid}))
   end
 
   @doc """
