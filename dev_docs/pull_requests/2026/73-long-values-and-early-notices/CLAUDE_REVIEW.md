@@ -10,7 +10,7 @@ is recorded or asked for again. The header is trusted only on a notice with a ve
 
 ## Findings
 
-### 1. BUG - MEDIUM: an early notice could take a delivered email back to "sent" - FIXED in `83a8766`
+### 1. BUG - MEDIUM: an early notice could take a delivered email back to "sent" - FIXED in `c93e1cb`
 
 `as_sent/1` wrote "sent" from the row as it was read at the start. SES sends the Send and the Delivery
 notice of a mail close together. When both arrive before the id is stored, the Delivery notice can move
