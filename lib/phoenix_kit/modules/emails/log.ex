@@ -170,6 +170,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
 
   alias PhoenixKit.Modules.Emails
   alias PhoenixKit.Modules.Emails.Event
+  alias PhoenixKit.Modules.Emails.Utils
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @template_sources ~w(db file module)
@@ -309,6 +310,7 @@ defmodule PhoenixKit.Modules.Emails.Log do
       :s3_key,
       :user_uuid
     ])
+    |> Utils.replace_nuls()
     |> validate_required([:message_id, :to, :from, :provider])
     |> validate_email_format(:to)
     |> validate_email_format(:from)

@@ -65,6 +65,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
   @derive {JSON.Encoder, except: [:__meta__, :email_log]}
 
   alias PhoenixKit.Modules.Emails.Log
+  alias PhoenixKit.Modules.Emails.Utils
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
   @primary_key {:uuid, UUIDv7, autogenerate: true}
@@ -116,7 +117,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
       :subscription_type,
       :failure_reason
     ])
-    |> replace_nuls()
+    |> Utils.replace_nuls()
     |> validate_required([:event_type])
     |> validate_email_log_reference()
     |> validate_inclusion(:event_type, [
@@ -172,21 +173,6 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> maybe_set_occurred_at()
     |> validate_ip_address_format()
   end
-
-  # A NUL is valid UTF-8, but Postgres refuses it in `text` and `jsonb`: the
-  # insert would raise, and a webhook that answers "try again" to a database
-  # error would have the same notice sent for ever.
-  defp replace_nuls(%Ecto.Changeset{changes: changes} = changeset),
-    do: %{changeset | changes: Map.new(changes, fn {k, v} -> {k, without_nul(v)} end)}
-
-  defp without_nul(text) when is_binary(text), do: String.replace(text, <<0>>, "?")
-  defp without_nul(%{__struct__: _} = struct), do: struct
-
-  defp without_nul(%{} = map),
-    do: Map.new(map, fn {k, v} -> {without_nul(k), without_nul(v)} end)
-
-  defp without_nul(list) when is_list(list), do: Enum.map(list, &without_nul/1)
-  defp without_nul(other), do: other
 
   # The width of the table's `varchar` columns. Postgres counts them in
   # characters, that is in code points.
