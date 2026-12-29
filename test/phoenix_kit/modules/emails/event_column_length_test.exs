@@ -83,6 +83,8 @@ defmodule PhoenixKit.Modules.Emails.EventColumnLengthTest do
     assert [%{link_url: @first}] = Event.for_period_by_type(at(0), at(10), "click")
     assert Event.get_latest_event_by_type(log.uuid, "click").link_url == @first
     assert [%{link_url: @first}] = Log.get_log(log.uuid).events
+    # Archival lists only what was sent before its cutoff.
+    Repo.update_all(from(l in Log, where: l.uuid == ^log.uuid), set: [sent_at: at(0)])
     assert [%{events: [%{link_url: @first}]}] = Log.get_logs_for_archival(1)
 
     archive = Archiver.prepare_archive_data([log], :json, true) |> JSON.decode!()
