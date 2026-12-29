@@ -493,8 +493,9 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
       {:error, reason} ->
         # Never the message itself: it names the recipients and the subject.
+        # Of the error its kind only: the rest of it can quote the text.
         Logger.error("Failed to parse SNS message JSON", %{
-          reason: decode_error(reason),
+          reason: elem(reason, 0),
           type: envelope_label(notification["Type"]),
           sns_message_id: envelope_label(notification["MessageId"]),
           bytes: byte_size(message_json)
@@ -507,11 +508,6 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
   defp process_email_event_notification(_message) do
     {:error, :missing_message}
   end
-
-  # The kind only: the rest of a decode error can quote the text.
-  defp decode_error(reason) when is_tuple(reason), do: elem(reason, 0)
-  defp decode_error(reason) when is_atom(reason), do: reason
-  defp decode_error(_reason), do: :unreadable
 
   # A label of the envelope, which comes from outside: short, one line, no
   # control characters.
