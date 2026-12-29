@@ -475,7 +475,7 @@
       <.icon name="hero-clock" class="w-5 h-5" />
       <p class="text-sm">
         {gettext(
-          "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
+          "Archiving runs every hour from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker); mix phoenix_kit.update adds that entry. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
         )}
       </p>
     </div>
