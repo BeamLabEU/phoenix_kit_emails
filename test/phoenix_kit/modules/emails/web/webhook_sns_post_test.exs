@@ -18,6 +18,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
   require Logger
 
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Modules.Emails.Event
   alias PhoenixKit.Modules.Emails.Log
   alias PhoenixKit.Modules.Emails.RateLimiter
   alias PhoenixKit.Modules.Emails.Web.WebhookController
@@ -355,6 +356,63 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     assert lines =~ "Failed to process email event"
     assert lines =~ "ip_address"
     refute lines =~ "zz9"
+  end
+
+  # The notice is recorded or answered for good: a 503 would have SNS send it
+  # again, and it would fail the same way every time.
+  defp sent_log(id) do
+    {:ok, _} = Emails.enable_system()
+    {:ok, _} = Emails.set_ses_events(true)
+    {:ok, _} = Emails.set_sns_topic_arn(@topic)
+
+    {:ok, log} =
+      Log.create_log(%{
+        message_id: id,
+        aws_message_id: id,
+        to: "zz9@example.com",
+        from: "sender@example.com",
+        provider: "aws_ses",
+        status: "sent"
+      })
+
+    log
+  end
+
+  test "a NUL byte in a notice does not have SNS send it again", %{key: key} do
+    log = sent_log("ses-nul")
+
+    message =
+      JSON.encode!(%{
+        "eventType" => "Reject",
+        "mail" => %{"messageId" => "ses-nul", "destination" => ["zz9@example.com"]},
+        "reject" => %{"reason" => "Bad" <> <<0>> <> "content"}
+      })
+
+    post_logged(key, [message: message], 200)
+
+    assert %{status: "rejected", error_message: "Email rejected by SES: Bad?content"} =
+             Repo.get!(Log, log.uuid)
+  end
+
+  test "an email removed while its notice is recorded is answered like a missing one",
+       %{key: key} do
+    log = sent_log("ses-gone")
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    # The row goes between the lookup and the event's insert, as the retention
+    # cleanup can do.
+    Repo.run_on(:insert, fn ->
+      {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
+
+      if Enum.any?(stack, &match?({Event, :create_event, _, _}, &1)),
+        do: Repo.query!("DELETE FROM phoenix_kit_email_logs WHERE uuid::text = $1", [log.uuid])
+    end)
+
+    lines = post_logged(key, [message: ses_delivery("ses-gone")], 200)
+
+    assert lines =~ "Email log not found in database for webhook event"
+    refute lines =~ "zz9"
+    assert Repo.get(Log, log.uuid) == nil
   end
 
   test "a topic configured on an SES account's tracking row is accepted", %{key: key} do

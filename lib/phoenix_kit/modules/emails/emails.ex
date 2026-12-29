@@ -170,6 +170,9 @@ defmodule PhoenixKit.Modules.Emails do
       {:error, :not_found} ->
         log_message(search_type, false, nil, message_id, message_id)
         {nil, message_id, search_type}
+
+      {:error, :system_disabled} = refusal ->
+        refusal
     end
   end
 
@@ -251,6 +254,9 @@ defmodule PhoenixKit.Modules.Emails do
             log_message(:unknown_format, false, nil, message_id, message_id)
             {nil, message_id, :unknown_format}
         end
+
+      {:error, :system_disabled} = refusal ->
+        refusal
     end
   end
 
@@ -304,8 +310,24 @@ defmodule PhoenixKit.Modules.Emails do
 
   defp do_sync_email_status(message_id) do
     # Determine the search strategy based on message ID type
-    {existing_log, aws_message_id, search_strategy} = determine_search_strategy(message_id)
+    case determine_search_strategy(message_id) do
+      # The setting was on when the sync was accepted and reads off now.
+      {:error, :system_disabled} -> {:error, :email_system_disabled}
+      found -> sync_found(message_id, found)
+    end
+  rescue
+    error ->
+      Logger.error("Error during email status sync", %{
+        message_id: message_id,
+        error: SendErrorMessage.log_reason(error),
+        stacktrace:
+          __STACKTRACE__ |> SendErrorMessage.without_arguments() |> Exception.format_stacktrace()
+      })
 
+      {:error, :sync_failed}
+  end
+
+  defp sync_found(message_id, {existing_log, aws_message_id, search_strategy}) do
     # Get events from SQS and DLQ using the appropriate message ID
     Logger.debug("Fetching events from SQS and DLQ queues", %{
       search_strategy: search_strategy,
@@ -402,16 +424,6 @@ defmodule PhoenixKit.Modules.Emails do
            "Successfully processed #{length(successful_results)}/#{length(all_events)} events"
        }}
     end
-  rescue
-    error ->
-      Logger.error("Error during email status sync", %{
-        message_id: message_id,
-        error: SendErrorMessage.log_reason(error),
-        stacktrace:
-          __STACKTRACE__ |> SendErrorMessage.without_arguments() |> Exception.format_stacktrace()
-      })
-
-      {:error, :sync_failed}
   end
 
   # One event of a manual sync. A main-queue message is deleted only once its
@@ -3047,6 +3059,19 @@ defmodule PhoenixKit.Modules.Emails do
         case update_log_status_from_event(email_log, event) do
           {:error, reason} -> repo().rollback(reason)
           _other -> {:ok, event}
+        end
+
+      # The email was removed between the lookup and this insert, as the
+      # retention cleanup can do: the same answer as a moment later.
+      {:error, %Ecto.Changeset{errors: errors}} = error ->
+        case errors[:email_log_uuid] do
+          {_message, options} ->
+            if options[:constraint] == :foreign,
+              do: {:error, :email_log_not_found},
+              else: error
+
+          nil ->
+            error
         end
 
       error ->

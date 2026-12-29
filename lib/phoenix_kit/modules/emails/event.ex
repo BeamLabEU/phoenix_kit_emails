@@ -116,6 +116,7 @@ defmodule PhoenixKit.Modules.Emails.Event do
       :subscription_type,
       :failure_reason
     ])
+    |> replace_nuls()
     |> validate_required([:event_type])
     |> validate_email_log_reference()
     |> validate_inclusion(:event_type, [
@@ -153,7 +154,8 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> update_change(:reject_reason, &cut_to_column/1)
     # A link is not lost by the cut: see `with_full_link_urls/1`.
     |> cut_link_url()
-    |> foreign_key_constraint(:email_log_uuid)
+    # Named as core creates it; the default name is not in any database.
+    |> foreign_key_constraint(:email_log_uuid, name: :fk_email_events_email_log_uuid)
     # Two partial unique indexes back these constraints (core migration V137):
     #   - single-occurrence types (delivery/bounce/complaint/send/...): one row
     #     per (email_log_uuid, event_type).
@@ -170,6 +172,21 @@ defmodule PhoenixKit.Modules.Emails.Event do
     |> maybe_set_occurred_at()
     |> validate_ip_address_format()
   end
+
+  # A NUL is valid UTF-8, but Postgres refuses it in `text` and `jsonb`: the
+  # insert would raise, and a webhook that answers "try again" to a database
+  # error would have the same notice sent for ever.
+  defp replace_nuls(%Ecto.Changeset{changes: changes} = changeset),
+    do: %{changeset | changes: Map.new(changes, fn {k, v} -> {k, without_nul(v)} end)}
+
+  defp without_nul(text) when is_binary(text), do: String.replace(text, <<0>>, "?")
+  defp without_nul(%{__struct__: _} = struct), do: struct
+
+  defp without_nul(%{} = map),
+    do: Map.new(map, fn {k, v} -> {without_nul(k), without_nul(v)} end)
+
+  defp without_nul(list) when is_list(list), do: Enum.map(list, &without_nul/1)
+  defp without_nul(other), do: other
 
   # The width of the table's `varchar` columns. Postgres counts them in
   # characters, that is in code points.
