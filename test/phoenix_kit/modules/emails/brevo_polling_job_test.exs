@@ -115,6 +115,25 @@ defmodule PhoenixKit.Modules.Emails.BrevoPollingJobTest do
     end
   end
 
+  describe "an event the database cannot hold" do
+    test "an id with a NUL byte does not stop the page: the next event is recorded" do
+      create_brevo_profile()
+      message_id = "<after-nul-#{System.unique_integer([:positive])}@example.com>"
+      log = create_sent_log(message_id)
+
+      bad = brevo_event(%{"messageId" => "<bad" <> <<0>> <> "@example.com>"})
+      good = brevo_event(%{"messageId" => message_id})
+
+      Req.Test.stub(@stub, fn conn ->
+        Req.Test.json(conn, %{"events" => [bad, good]})
+      end)
+
+      assert :ok = BrevoPollingJob.perform(%Oban.Job{})
+
+      assert Repo.aggregate(where(Event, email_log_uuid: ^log.uuid), :count) == 1
+    end
+  end
+
   describe "foreign mail on a shared Brevo account" do
     test "an event whose message id matches no sent email is skipped — no placeholder, no log" do
       create_brevo_profile()

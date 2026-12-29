@@ -354,6 +354,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     lines = post_logged(key, [message: message], 400)
 
     assert lines =~ "Failed to process email event"
+    refute lines =~ "Event not recorded"
     assert lines =~ "ip_address"
     refute lines =~ "zz9"
   end
@@ -394,6 +395,42 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
              Repo.get!(Log, log.uuid)
   end
 
+  test "a NUL byte in a notice's message id is answered like an unknown id", %{key: key} do
+    sent_log("ses-nul-id")
+
+    message =
+      JSON.encode!(%{
+        "eventType" => "Delivery",
+        "mail" => %{"messageId" => "ses" <> <<0>> <> "id", "destination" => ["zz9@example.com"]},
+        "delivery" => %{}
+      })
+
+    lines = post_logged(key, [message: message], 200)
+
+    assert lines =~ "Email log not found in database for webhook event"
+  end
+
+  test "a notice the database cannot hold is refused for good", %{key: key} do
+    sent_log("ses-data")
+    on_exit(fn -> Repo.run_on(nil, nil) end)
+
+    # A data error (SQLSTATE class 22) that quotes the value it could not take.
+    Repo.run_on(:insert, fn ->
+      {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
+
+      if Enum.any?(stack, &match?({Event, :insert_event, _, _}, &1)) do
+        Repo.run_on(nil, nil)
+        Repo.query!("SELECT 'zz9 value'::text::int")
+      end
+    end)
+
+    lines = post_logged(key, [message: ses_delivery("ses-data")], 400)
+
+    assert lines =~ "Webhook event refused by the database"
+    assert lines =~ "invalid_text_representation"
+    refute lines =~ "zz9"
+  end
+
   test "an email removed while its notice is recorded is answered like a missing one",
        %{key: key} do
     log = sent_log("ses-gone")
@@ -404,7 +441,7 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     Repo.run_on(:insert, fn ->
       {:current_stacktrace, stack} = Process.info(self(), :current_stacktrace)
 
-      if Enum.any?(stack, &match?({Event, :create_event, _, _}, &1)),
+      if Enum.any?(stack, &match?({Event, :insert_event, _, _}, &1)),
         do: Repo.query!("DELETE FROM phoenix_kit_email_logs WHERE uuid::text = $1", [log.uuid])
     end)
 

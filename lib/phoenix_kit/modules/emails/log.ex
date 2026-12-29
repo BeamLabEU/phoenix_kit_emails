@@ -510,6 +510,14 @@ defmodule PhoenixKit.Modules.Emails.Log do
       nil
   """
   def get_log_by_message_id(message_id) when is_binary(message_id) do
+    if askable?(message_id), do: lookup_by_message_id(message_id)
+  end
+
+  # No stored id holds a NUL, and Postgres refuses one even as a value to
+  # compare with: a lookup by such an id would raise, every time it is tried.
+  defp askable?(id), do: not String.contains?(id, <<0>>)
+
+  defp lookup_by_message_id(message_id) do
     # First try to find by internal message_id (pk_ prefix)
     log =
       __MODULE__
@@ -547,7 +555,9 @@ defmodule PhoenixKit.Modules.Emails.Log do
     # message_id column for internal pk_ ids). The legacy unindexed JSONB
     # headers fallback was removed: it caused a sequential scan on the hot SQS
     # lookup path now that aws_message_id is a first-class indexed column.
-    find_by_direct_aws_id(aws_message_id)
+    if askable?(aws_message_id),
+      do: find_by_direct_aws_id(aws_message_id),
+      else: {:error, :not_found}
   end
 
   # Direct search using dedicated aws_message_id field
@@ -574,9 +584,10 @@ defmodule PhoenixKit.Modules.Emails.Log do
   preloading queries the not-found path would otherwise run per event.
   """
   def exists_by_any_message_id?(message_id) when is_binary(message_id) do
-    __MODULE__
-    |> where([l], l.aws_message_id == ^message_id or l.message_id == ^message_id)
-    |> repo().exists?()
+    query =
+      where(__MODULE__, [l], l.aws_message_id == ^message_id or l.message_id == ^message_id)
+
+    askable?(message_id) and repo().exists?(query)
   end
 
   def exists_by_any_message_id?(_), do: false

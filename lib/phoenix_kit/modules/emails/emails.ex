@@ -3063,16 +3063,8 @@ defmodule PhoenixKit.Modules.Emails do
 
       # The email was removed between the lookup and this insert, as the
       # retention cleanup can do: the same answer as a moment later.
-      {:error, %Ecto.Changeset{errors: errors}} = error ->
-        case errors[:email_log_uuid] do
-          {_message, options} ->
-            if options[:constraint] == :foreign,
-              do: {:error, :email_log_not_found},
-              else: error
-
-          nil ->
-            error
-        end
+      {:error, %Ecto.Changeset{} = refused} = error ->
+        if Event.email_gone?(refused), do: {:error, :email_log_not_found}, else: error
 
       error ->
         error

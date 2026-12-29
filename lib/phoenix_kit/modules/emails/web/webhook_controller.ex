@@ -569,18 +569,34 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookController do
 
   # Process individual email event. A database error while recording it
   # (connection lost, timeout, the table briefly unavailable) is transient:
-  # answered 503 so SNS delivers the notice again rather than losing it.
+  # answered 503 so SNS delivers the notice again rather than losing it. A
+  # value the database cannot take is not: it would fail the same way each time.
   defp process_email_event(event_data) do
     do_process_email_event(event_data)
   rescue
     error in [DBConnection.ConnectionError, Postgrex.Error] ->
-      Logger.error("Webhook event not recorded, asking SNS to retry", %{
-        # A database error can quote the row, recipient and all.
-        error: SendErrorMessage.log_reason(error),
-        event_type: event_data["eventType"]
-      })
+      record_failure(error, event_data)
+  end
 
-      {:error, :transient_failure}
+  # SQLSTATE class 22 is "data exception".
+  defp record_failure(%Postgrex.Error{postgres: %{pg_code: "22" <> _, code: code}}, event_data) do
+    # The code only: the error's own text quotes the value.
+    Logger.error("Webhook event refused by the database", %{
+      code: code,
+      event_type: event_data["eventType"]
+    })
+
+    {:error, :processing_failed}
+  end
+
+  defp record_failure(error, event_data) do
+    Logger.error("Webhook event not recorded, asking SNS to retry", %{
+      # A database error can quote the row, recipient and all.
+      error: SendErrorMessage.log_reason(error),
+      event_type: event_data["eventType"]
+    })
+
+    {:error, :transient_failure}
   end
 
   defp do_process_email_event(event_data) do
