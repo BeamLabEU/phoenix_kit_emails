@@ -89,6 +89,7 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorkerTest do
   end
 
   test "body removal is its own switch: bodies go, logs and error bodies stay" do
+    {:ok, _} = Emails.set_save_body(true)
     {:ok, _} = Emails.set_auto_body_removal_enabled(true)
     old = log_sent(200)
     mid = log_sent(60)
@@ -103,6 +104,19 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorkerTest do
     assert body(mid) == nil
     assert body(bounced) == "the body"
     assert body(young) == "the body"
+  end
+
+  test "with Save Email Bodies off, a body-removal switch ticked earlier removes nothing" do
+    # The page hides the switch while bodies are not saved; a deletion the
+    # admin cannot see or untick must not run.
+    {:ok, _} = Emails.set_save_body(true)
+    {:ok, _} = Emails.set_auto_body_removal_enabled(true)
+    {:ok, _} = Emails.set_save_body(false)
+    old = log_sent(200)
+
+    assert :ok = RetentionWorker.perform(%Oban.Job{})
+
+    assert body(old) == "the body"
   end
 
   test "with the emails system off, a ticked switch does nothing" do
