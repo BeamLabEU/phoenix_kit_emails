@@ -479,6 +479,29 @@ defmodule PhoenixKit.Modules.Emails.Web.WebhookSNSPostTest do
     assert events_of(log) == []
   end
 
+  test "an early notice does not take back what another one wrote meanwhile", %{key: key} do
+    log = unmarked_log(%{status: "queued"})
+
+    # The delivery's notice is recorded while this one is at work.
+    Repo.run_on(:update, fn ->
+      Repo.run_on(nil, nil)
+      Repo.query!("UPDATE phoenix_kit_email_logs SET status = 'delivered'")
+    end)
+
+    send_notice =
+      log_header(log.uuid)
+      |> early_delivery()
+      |> JSON.decode!()
+      |> Map.delete("delivery")
+      |> Map.merge(%{"eventType" => "Send", "send" => %{}})
+      |> JSON.encode!()
+
+    post_logged(key, [message: send_notice], 200)
+
+    assert Repo.get!(Log, log.uuid).status == "delivered"
+    assert Event.event_exists?(log.uuid, "send")
+  end
+
   test "a row closed as failed is delivered once a notice proves SES took the mail", %{key: key} do
     log =
       unmarked_log(%{

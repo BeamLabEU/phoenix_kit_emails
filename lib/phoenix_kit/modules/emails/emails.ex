@@ -120,7 +120,7 @@ defmodule PhoenixKit.Modules.Emails do
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.Date, as: UtilsDate
 
-  import Ecto.Query, only: [where: 3, group_by: 3, select: 3]
+  import Ecto.Query, only: [where: 3, group_by: 3, select: 3, lock: 2]
 
   require Logger
 
@@ -2748,7 +2748,32 @@ defmodule PhoenixKit.Modules.Emails do
   # after-send update has not run, or the send ended without SES's answer and
   # was closed as failed. From "sent" the notice moves the row on as usual.
   # Written apart from the id, so that a refused id does not hold the row back.
+  # Decided on the stored row, under its lock: notices of one mail arrive together,
+  # and another one may have moved the row on since it was read.
   defp as_sent(%Log{status: status} = log) when status in ["queued", "failed"] do
+    case repo().transaction(fn -> mark_sent_locked(log) end) do
+      {:ok, stored} -> stored
+      {:error, _reason} -> log
+    end
+  end
+
+  defp as_sent(log), do: log
+
+  defp mark_sent_locked(%Log{uuid: uuid} = log) do
+    Log
+    |> where([l], l.uuid == ^uuid)
+    |> select([l], l.uuid)
+    |> lock("FOR NO KEY UPDATE")
+    |> repo().one()
+
+    case Log.get_log(uuid) do
+      %Log{status: status} = stored when status in ["queued", "failed"] -> mark_sent(stored)
+      %Log{} = moved_on -> moved_on
+      nil -> log
+    end
+  end
+
+  defp mark_sent(%Log{} = log) do
     changes = %{
       status: "sent",
       sent_at: log.sent_at || UtilsDate.utc_now(),
@@ -2771,8 +2796,6 @@ defmodule PhoenixKit.Modules.Emails do
         log
     end
   end
-
-  defp as_sent(log), do: log
 
   defp log_id_header(%{"mail" => %{"headers" => headers}}) when is_list(headers) do
     Enum.find_value(headers, fn
