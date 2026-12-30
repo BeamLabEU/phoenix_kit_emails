@@ -96,7 +96,7 @@ All stored via PhoenixKit Settings with module `"email_system"`:
 - `aws_ses_configuration_set` — AWS SES configuration set name
 - `email_compress_body` — remove the stored body after N days
 - `email_auto_cleanup_enabled` — nightly retention cleanup by `RetentionWorker` (default: **false**)
-- `email_auto_body_removal_enabled` — nightly stored-body removal by `RetentionWorker` (default: **false**)
+- `email_auto_body_removal_enabled` — nightly stored-body removal by `RetentionWorker`, only while `email_save_body` is on (default: **false**)
 - `email_archive_to_s3` — enable S3 archival
 - `email_s3_bucket` — S3 bucket archives are written to
 - `email_s3_integration` — Integrations connection that signs archive uploads (unset = ExAws env/instance-role chain)

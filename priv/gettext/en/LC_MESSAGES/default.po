@@ -101,7 +101,7 @@ msgid "days"
 msgstr "days"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:98
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:487
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:502
 #, elixir-autogen, elixir-format
 msgid "Data Privacy Notice"
 msgstr "Data Privacy Notice"
@@ -582,7 +582,7 @@ msgstr "Email system is operational"
 msgid "Emails Sampling Rate"
 msgstr "Emails Sampling Rate"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:421
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:436
 #, elixir-autogen, elixir-format
 msgid "Enable S3 Archival"
 msgstr "Enable S3 Archival"
@@ -876,7 +876,7 @@ msgstr "Message Tags"
 msgid "Monitor and track all outgoing emails"
 msgstr "Monitor and track all outgoing emails"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:424
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:439
 #, elixir-autogen, elixir-format
 msgid "Move old email data to AWS S3 for long-term cold storage"
 msgstr "Move old email data to AWS S3 for long-term cold storage"
@@ -2435,18 +2435,18 @@ msgstr ""
 msgid "Archive uploads will use the selected connection"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:443
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:458
 #, elixir-autogen, elixir-format
 msgid "Archives are written under the email-logs/ prefix. Leave empty to unset."
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:448
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:454
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:463
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:469
 #, elixir-autogen, elixir-format
 msgid "Credentials for uploads"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:459
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:474
 #, elixir-autogen, elixir-format
 msgid "Environment or instance role"
 msgstr ""
@@ -2466,8 +2466,8 @@ msgstr ""
 msgid "Failed to update the archive connection"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:431
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:437
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:446
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:452
 #, elixir-autogen, elixir-format
 msgid "S3 Bucket"
 msgstr ""
@@ -2492,7 +2492,7 @@ msgstr ""
 msgid "S3 bucket set to %{bucket}"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:468
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:483
 #, elixir-autogen, elixir-format
 msgid "Which AWS connection signs the upload. Leave on the default to use environment keys or an instance role."
 msgstr ""
@@ -2744,7 +2744,7 @@ msgstr ""
 msgid "Delete old email logs automatically"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:489
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:504
 #, elixir-autogen, elixir-format
 msgid "Email data is not deleted automatically unless you tick a box above. Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used, or every night when automatic deletion is ticked."
 msgstr ""
@@ -3015,7 +3015,7 @@ msgstr "The message was not sent: the request could not be built. Check the API 
 msgid "The mail server sent an unexpected response before taking the message. It was not sent."
 msgstr "The mail server sent an unexpected response before taking the message. It was not sent."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:477
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:492
 #, elixir-autogen, elixir-format
 msgid "Archiving runs every hour from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker); mix phoenix_kit.update adds that entry. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
 msgstr ""
@@ -3030,12 +3030,17 @@ msgstr ""
 msgid "Export holds only the newest %{limit} of %{count} emails"
 msgstr ""
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:651
-#, elixir-autogen, elixir-format
-msgid "Go out through the same provider and settings as every other email from this site"
-msgstr ""
-
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:656
 #, elixir-autogen, elixir-format
 msgid "Show here whether it was sent; if not, the reason, so you can fix the sending setup"
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:414
+#, elixir-autogen, elixir-format
+msgid "Automatic removal of old stored bodies is paused while Save Email Bodies is off. Bodies stored earlier stay until it is on again or their logs are deleted."
+msgstr ""
+
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:651
+#, elixir-autogen, elixir-format
+msgid "Go out through this site's default sending setup; mail sent through a connection of its own is not tested"
 msgstr ""

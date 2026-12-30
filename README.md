@@ -297,7 +297,7 @@ Settings are managed through the PhoenixKit Settings API and can be configured v
 | `aws_ses_configuration_set` | string | — | AWS SES configuration set name |
 | `email_compress_body` | integer | — | Remove the stored full body after N days ("Remove Old Bodies Now"; not compression) |
 | `email_auto_cleanup_enabled` | boolean | `false` | Delete logs (and their events) older than `email_retention_days` every night (`RetentionWorker`). Paused while S3 archival is on without a bucket |
-| `email_auto_body_removal_enabled` | boolean | `false` | Remove stored bodies older than `email_compress_body` days every night (`RetentionWorker`); failed, rejected, bounced and complaint bodies are kept |
+| `email_auto_body_removal_enabled` | boolean | `false` | Remove stored bodies older than `email_compress_body` days every night (`RetentionWorker`); failed, rejected, bounced and complaint bodies are kept. Paused while `email_save_body` is off |
 | `email_archive_to_s3` | boolean | `false` | Enable S3 archival |
 | `email_s3_bucket` | string | — | S3 bucket archives are written to |
 | `email_s3_integration` | string | — | Integrations UUID that signs uploads (unset = ExAws chain) |
