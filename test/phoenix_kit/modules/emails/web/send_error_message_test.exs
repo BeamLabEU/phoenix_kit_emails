@@ -312,6 +312,10 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, "et", fn ->
         refute SendErrorMessage.message(:not_configured) =~ "not configured"
       end)
+
+      Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, "uk", fn ->
+        assert SendErrorMessage.message(:not_configured) =~ "не налаштовано"
+      end)
     end
   end
 
@@ -418,7 +422,8 @@ defmodule PhoenixKit.Modules.Emails.Web.SendErrorMessageTest do
       for {locale, sentence} <- [
             {"en", @omitted},
             {"et", "liiga pikk"},
-            {"ru", "слишком длинный"}
+            {"ru", "слишком длинный"},
+            {"uk", "задовга"}
           ] do
         Gettext.with_locale(PhoenixKit.Modules.Emails.Gettext, locale, fn ->
           assert SendErrorMessage.message(reply) =~ sentence
