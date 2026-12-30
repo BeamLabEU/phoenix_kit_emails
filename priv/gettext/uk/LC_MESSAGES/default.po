@@ -292,12 +292,12 @@ msgstr "Додати блокування"
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "Add Email to Blocklist"
-msgstr "Додати адресу в блок-лист"
+msgstr "Додати адресу до блок-листа"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:98
 #, elixir-autogen, elixir-format
 msgid "Add to Blocklist"
-msgstr "Додати в блок-лист"
+msgstr "Додати до блок-листа"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:233
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:420
@@ -425,7 +425,7 @@ msgstr "Очистити"
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:290
 #, elixir-autogen, elixir-format
 msgid "Clicked"
-msgstr "Перехід за посиланням"
+msgstr "Перейшли за посиланням"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:313
 #, elixir-autogen, elixir-format
@@ -1066,7 +1066,7 @@ msgstr "Повторні спроби"
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:288
 #, elixir-autogen, elixir-format
 msgid "Run Cleanup Now"
-msgstr "Запустити очищення"
+msgstr "Запустити очищення зараз"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:286
 #, elixir-autogen, elixir-format
@@ -1657,12 +1657,12 @@ msgstr "Облікові записи"
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:760
 #, elixir-autogen, elixir-format
 msgid "Add columns from the options below"
-msgstr "Додайте стовпці з варіантів нижче"
+msgstr "Додайте стовпці зі списку нижче"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "Add this to your config/config.exs to start sending via Amazon SES:"
-msgstr "Додайте це у свій config/config.exs, щоб почати надсилати через Amazon SES:"
+msgstr "Додайте це до свого config/config.exs, щоб почати надсилати через Amazon SES:"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:793
 #, elixir-autogen, elixir-format
@@ -1750,7 +1750,7 @@ msgstr "Перетягніть, щоб змінити порядок"
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:700
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder selected columns, or add new columns from the options below. The Actions column is always included."
-msgstr "Перетягуйте, щоб змінити порядок вибраних стовпців, або додавайте нові з варіантів нижче. Стовпець «Дії» присутній завжди."
+msgstr "Перетягуйте, щоб змінити порядок вибраних стовпців, або додавайте нові зі списку нижче. Стовпець дій (Actions) присутній завжди."
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:241
 #, elixir-autogen, elixir-format
@@ -2023,7 +2023,7 @@ msgstr "Налаштування воркера SQS"
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:356
 #, elixir-autogen, elixir-format
 msgid "Connect a matching integration and make sure any provider-specific event-tracking option (e.g. AWS SES Events) is turned on."
-msgstr "Підключіть відповідну інтеграцію та переконайтеся, що увімкнено параметр відстеження подій, специфічний для провайдера (наприклад, AWS SES Events)."
+msgstr "Підключіть відповідну інтеграцію та переконайтеся, що увімкнено параметр відстеження подій, специфічний для провайдера (наприклад, «Обробляти події Amazon SES»)."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:112
 #, elixir-autogen, elixir-format
@@ -2033,7 +2033,7 @@ msgstr "Записано: %{logged} · Надіслано: %{sent} · З пом�
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:536
 #, elixir-autogen, elixir-format
 msgid "AWS setup failed at step %{step}: %{reason}"
-msgstr "Налаштування AWS зупинилося на кроці %{step}: %{reason}"
+msgstr "Не вдалося налаштувати AWS на кроці %{step}: %{reason}"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.ex:147
 #, elixir-autogen, elixir-format
@@ -2119,7 +2119,7 @@ msgstr "Типова інтеграція"
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:135
 #, elixir-autogen, elixir-format
 msgid "Each Amazon SES account polls its own SQS queue with its own credentials. Add an account here, then run Setup Infrastructure to create its queue, topic and configuration set."
-msgstr "Кожен обліковий запис Amazon SES опитує власну чергу SQS зі своїми обліковими даними. Додайте обліковий запис тут, а потім натисніть «Створити інфраструктуру», щоб створити для нього чергу, SNS topic і configuration set."
+msgstr "Кожен обліковий запис Amazon SES опитує власну чергу SQS зі своїми обліковими даними. Додайте обліковий запис тут, а потім натисніть «Створити інфраструктуру», щоб створити для нього чергу, топік SNS і configuration set."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.html.heex:225
 #, elixir-autogen, elixir-format
@@ -2219,7 +2219,7 @@ msgstr "Вимкнено — надсилання напряму"
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:91
 #, elixir-autogen, elixir-format
 msgid "On — %{pending} waiting, %{executing} sending, %{retryable} retrying"
-msgstr "Увімкнено — очікують: %{pending}, надсилаються: %{executing}, повторюються: %{retryable}"
+msgstr "Увімкнено — очікують: %{pending}, надсилаються: %{executing}, чекають повторної спроби: %{retryable}"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:131
 #, elixir-autogen, elixir-format
@@ -2533,7 +2533,7 @@ msgstr "Обробляти події Amazon SES"
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:176
 #, elixir-autogen, elixir-format
 msgid "Process delivery, bounce, complaint, open and click events from Amazon SES, through SQS or the SNS webhook. Turning this off stops both. Enabling SES in Delivery event tracking turns this on again."
-msgstr "Обробляти події доставки, повернень, скарг, відкриттів і переходів від Amazon SES — через SQS або вебхук SNS. Вимкнення зупиняє обидва способи. Увімкнення SES у розділі відстеження подій доставки знову вмикає цю обробку."
+msgstr "Обробляти події доставки, повернень, скарг, відкриттів і переходів від Amazon SES — через SQS або вебхук SNS. Вимкнення зупиняє обидва способи. Увімкнення SES у розділі «Відстеження подій доставки» знову вмикає цю обробку."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:83
 #, elixir-autogen, elixir-format
@@ -2578,7 +2578,7 @@ msgstr "Відстежувати відкриття та переходи"
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:342
 #, elixir-autogen, elixir-format
 msgid "With this on, Amazon SES adds a tracking pixel to every message and rewrites every link through its own redirect address, the links of sign-in and password-reset mail included. Saving records the choice; Setup Infrastructure applies it in AWS, so run it after changing this. An account set up before this option existed tracks opens and clicks until the setup is run again."
-msgstr "Коли це увімкнено, Amazon SES додає в кожен лист піксель відстеження та переписує кожне посилання через власну адресу перенаправлення, зокрема й посилання в листах для входу та скидання пароля. Збереження лише фіксує вибір; в AWS його застосовує «Створити інфраструктуру», тож запустіть її після зміни. Обліковий запис, налаштований до появи цього параметра, відстежує відкриття та переходи, доки налаштування не запустять знову."
+msgstr "Коли це увімкнено, Amazon SES додає в кожен лист піксель відстеження та переписує кожне посилання через власну адресу перенаправлення, зокрема й посилання в листах для входу та скидання пароля. Збереження лише фіксує вибір; в AWS його застосовує «Створити інфраструктуру», тож після зміни натисніть цю кнопку. Обліковий запис, налаштований до появи цього параметра, відстежує відкриття та переходи, доки налаштування не запустять знову."
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.ex:382
 #, elixir-autogen, elixir-format
@@ -2624,7 +2624,7 @@ msgstr "Яке підключення з «Інтеграцій» підпису
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:660
 #, elixir-autogen, elixir-format
 msgid "Appear in your emails with the template \"test_email\""
-msgstr "З'явиться у ваших листах із шаблоном «test_email»"
+msgstr "З'явиться в розділі «Листи» з шаблоном «test_email»"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.ex:365
 #, elixir-autogen, elixir-format
@@ -2664,7 +2664,7 @@ msgstr "Не вдалося оновити термін, після якого �
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:148
 #, elixir-autogen, elixir-format
 msgid "No SNS topic is configured"
-msgstr "SNS topic не налаштовано"
+msgstr "Топік SNS не налаштовано"
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:277
 #, elixir-autogen, elixir-format
@@ -2715,12 +2715,12 @@ msgstr "Збережені тексти видалятимуться через 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:150
 #, elixir-autogen, elixir-format
 msgid "The SNS webhook refuses every notification until an account below has its SNS Topic ARN set. Events collected from the SQS queue are not affected."
-msgstr "Вебхук SNS відхиляє всі сповіщення, доки для одного з облікових записів нижче не задано SNS Topic ARN. На події, зібрані з черги SQS, це не впливає."
+msgstr "Доки в жодному обліковому записі нижче не задано SNS Topic ARN, вебхук SNS відхиляє всі сповіщення. На події, зібрані з черги SQS, це не впливає."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:363
 #, elixir-autogen, elixir-format
 msgid "Permanently remove the stored full body of every email older than %{days} days? Previews are kept, and so are the bodies of failed, rejected, bounced and complaint emails (Run Cleanup Now still removes those logs at the end of the retention period). This cannot be undone."
-msgstr "Безповоротно видалити збережений повний текст усіх листів, старших за %{days} дн.? Прев'ю залишаться, як і тексти листів з помилкою, відхилених, повернутих і тих, на які поскаржилися («Запустити очищення» все одно видалить ці записи після завершення терміну зберігання). Цю дію не можна скасувати."
+msgstr "Безповоротно видалити збережений повний текст усіх листів, старших за %{days} дн.? Прев'ю залишаться, як і тексти листів з помилкою, відхилених, повернутих і тих, на які поскаржилися («Запустити очищення зараз» все одно видалить ці записи після завершення терміну зберігання). Цю дію не можна скасувати."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:384
 #, elixir-autogen, elixir-format
@@ -2750,12 +2750,12 @@ msgstr "Автоматично видаляти старі записи журн
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:504
 #, elixir-autogen, elixir-format
 msgid "Email data is not deleted automatically unless you tick a box above. Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used, or every night when automatic deletion is ticked."
-msgstr "Дані листів не видаляються автоматично, доки ви не поставите позначку вище. Записи, старші за термін зберігання, видаляються разом з їхніми подіями кнопкою «Запустити очищення» або щоночі, якщо увімкнено автоматичне видалення."
+msgstr "Дані листів не видаляються автоматично, доки ви не поставите позначку вище. Записи, старші за термін зберігання, видаляються разом з їхніми подіями кнопкою «Запустити очищення зараз» або щоночі, якщо увімкнено автоматичне видалення."
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:100
 #, elixir-autogen, elixir-format
 msgid "Email tracking data is not deleted automatically unless automatic deletion is ticked in Settings → Emails Transactional (off by default). Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used there, or every night when that box is ticked."
-msgstr "Дані відстеження листів не видаляються автоматично, якщо в «Налаштування → Транзакційні листи» не позначено автоматичне видалення (за замовчуванням вимкнено). Записи, старші за термін зберігання, видаляються разом з їхніми подіями кнопкою «Запустити очищення» там або щоночі, коли цю позначку встановлено."
+msgstr "Дані відстеження листів не видаляються автоматично, якщо в «Налаштування → Транзакційні листи» не позначено автоматичне видалення (за замовчуванням вимкнено). Записи, старші за термін зберігання, видаляються разом з їхніми подіями кнопкою «Запустити очищення зараз» там або щоночі, коли цю позначку встановлено."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:439
 #, elixir-autogen, elixir-format
@@ -2770,12 +2770,12 @@ msgstr "Не вдалося оновити автоматичне очищенн
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:293
 #, elixir-autogen, elixir-format
 msgid "How long to keep email data (1-365 days). Older logs are deleted when Run Cleanup Now is used, or every night if the box below is ticked."
-msgstr "Скільки зберігати дані листів (1–365 днів). Старіші записи видаляються кнопкою «Запустити очищення» або щоночі, якщо позначено прапорець нижче."
+msgstr "Скільки зберігати дані листів (1–365 днів). Старіші записи видаляються кнопкою «Запустити очищення зараз» або щоночі, якщо позначено прапорець нижче."
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:91
 #, elixir-autogen, elixir-format
 msgid "How long to keep email tracking data (1-365 days). Older logs are deleted when Run Cleanup Now is used in Settings → Emails Transactional, or every night if automatic deletion is ticked there (off by default)."
-msgstr "Скільки зберігати дані відстеження листів (1–365 днів). Старіші записи видаляються кнопкою «Запустити очищення» в «Налаштування → Транзакційні листи» або щоночі, якщо там позначено автоматичне видалення (за замовчуванням вимкнено)."
+msgstr "Скільки зберігати дані відстеження листів (1–365 днів). Старіші записи видаляються кнопкою «Запустити очищення зараз» в «Налаштування → Транзакційні листи» або щоночі, якщо там позначено автоматичне видалення (за замовчуванням вимкнено)."
 
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:306
 #, elixir-autogen, elixir-format
