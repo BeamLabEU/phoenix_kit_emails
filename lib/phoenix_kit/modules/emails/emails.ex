@@ -27,7 +27,7 @@ defmodule PhoenixKit.Modules.Emails do
   - `aws_ses_configuration_set` - AWS SES configuration set name
   - `email_compress_body` - Remove the stored full body after N days
   - `email_auto_cleanup_enabled` - Nightly deletion of logs past the retention period (default: false)
-  - `email_auto_body_removal_enabled` - Nightly removal of bodies past `email_compress_body` (default: false)
+  - `email_auto_body_removal_enabled` - Nightly removal of bodies past `email_compress_body`, only while `email_save_body` is on (default: false)
   - `email_archive_to_s3` - Enable S3 archival
   - `email_s3_bucket` - S3 bucket archives are written to
   - `email_s3_integration` - Integrations connection that signs uploads (unset = ExAws chain)
@@ -1474,6 +1474,9 @@ defmodule PhoenixKit.Modules.Emails do
   `email_compress_body` days — `email_auto_body_removal_enabled`, default
   **false**. Independent of `auto_cleanup_enabled?/0`: agreeing to delete old
   logs is not agreeing to strip younger ones of their bodies.
+
+  This is the switch alone: the worker also skips body removal while
+  `email_save_body` is off.
   """
   @spec auto_body_removal_enabled? :: boolean()
   # Uncached and fail-closed, for the same reason as auto_cleanup_enabled?/0.

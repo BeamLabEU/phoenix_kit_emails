@@ -19,8 +19,10 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   capped at 50,000 rows (newest first; `config :phoenix_kit_emails,
   :logs_export_limit, n` changes it) and reads only the exported columns:
   the stored body and headers are never part of it, in CSV or JSON. When the
-  cap cuts an export, the response carries `x-export-truncated: true` and
-  `x-export-limit`; narrow the filters (date range, status) to get the rest.
+  cap cuts an export, the file is named `email_logs_<date>_newest_<limit>_only`
+  and the response carries `x-export-truncated: true` and `x-export-limit`; the
+  Emails list warns beside its Export button when the filtered list is longer
+  than the cap. Narrow the filters (date range, status) to get the rest.
 
   ## Security
 
@@ -47,7 +49,13 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   # `config :phoenix_kit_emails, :logs_export_limit, 20_000`.
   @export_limit 50_000
 
-  defp export_limit,
+  @doc """
+  The most rows the logs export carries (50,000 unless
+  `config :phoenix_kit_emails, :logs_export_limit, n` says otherwise). The
+  Emails list reads it to warn before a download that would be cut.
+  """
+  @spec logs_export_limit() :: pos_integer()
+  def logs_export_limit,
     do: Application.get_env(:phoenix_kit_emails, :logs_export_limit, @export_limit)
 
   defp require_emails_module(conn, _opts) do
@@ -92,17 +100,24 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
       # Lift the list's default 50-row pagination cap (an export of the first
       # page only is worse than none) up to @export_limit; one row more tells
       # whether the cap cut it.
-      limit = export_limit()
+      limit = logs_export_limit()
       filters = build_export_filters(params) |> Map.put(:limit, limit + 1)
 
       {logs, rest} = filters |> Log.list_logs_for_export() |> Enum.split(limit)
       truncated? = rest != []
 
+      # A browser download shows the file name, never the headers: a cut
+      # export says so in its name too.
+      filename =
+        if truncated?,
+          do: "email_logs_#{Date.utc_today()}_newest_#{limit}_only",
+          else: "email_logs_#{Date.utc_today()}"
+
       conn
       |> maybe_mark_truncated(truncated?, limit)
       |> send_export(
         format,
-        "email_logs_#{Date.utc_today()}",
+        filename,
         fn -> generate_logs_csv(logs) end,
         fn -> logs end
       )
@@ -157,6 +172,10 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
   ## Parameters
 
   - `reason` - Filter by block reason (rate_limit, manual, bounce, etc.)
+  - `q` - Only addresses containing this text: the page's search
+  - `status` - The page's status filter: `expired` includes expired blocks,
+    any other value (`all`, the page's "Active Only") leaves them out. Without
+    it, expired blocks are included.
   - `emails` - Only these addresses (comma-separated): the page's selection
 
   ## Response
@@ -167,12 +186,11 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
     if Emails.enabled?() do
       format = params["format"] || "csv"
 
-      opts = %{include_expired: true}
-
+      # The page's filters, so Export CSV downloads what the page shows.
       opts =
-        if is_binary(params["reason"]) and params["reason"] != "",
-          do: Map.put(opts, :reason, params["reason"]),
-          else: opts
+        %{include_expired: params["status"] in [nil, "expired"]}
+        |> put_filter(:reason, params["reason"])
+        |> put_filter(:search, params["q"])
 
       blocked = opts |> RateLimiter.list_blocklist() |> only_selected(params["emails"])
 
@@ -234,6 +252,11 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportController do
       |> redirect(to: Routes.path("/admin"))
     end
   end
+
+  defp put_filter(opts, key, value) when is_binary(value) and value != "",
+    do: Map.put(opts, key, value)
+
+  defp put_filter(opts, _key, _value), do: opts
 
   defp maybe_mark_truncated(conn, false, _limit), do: conn
 

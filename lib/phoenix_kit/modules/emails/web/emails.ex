@@ -47,6 +47,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
   alias PhoenixKit.Modules.Emails.Paths
   alias PhoenixKit.Modules.Emails.TableColumns
   alias PhoenixKit.Modules.Emails.Utils
+  alias PhoenixKit.Modules.Emails.Web.ExportController
   alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Utils.Routes
@@ -84,6 +85,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Emails do
         |> assign(:page_subtitle, gettext("Monitor and track all outgoing emails"))
         |> assign(:logs, [])
         |> assign(:total_count, 0)
+        |> assign(:export_limit, ExportController.logs_export_limit())
         |> assign(:stats, %{})
         |> assign(:loading, true)
         |> assign(:show_test_email_modal, false)

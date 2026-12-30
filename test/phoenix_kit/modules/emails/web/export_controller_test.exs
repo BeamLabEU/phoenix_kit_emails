@@ -146,6 +146,9 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportControllerTest do
       assert conn.status == 200
       assert Plug.Conn.get_resp_header(conn, "x-export-truncated") == ["true"]
       assert Plug.Conn.get_resp_header(conn, "x-export-limit") == ["1"]
+      # A browser download shows the name, not the headers.
+      assert [disposition] = Plug.Conn.get_resp_header(conn, "content-disposition")
+      assert disposition =~ "_newest_1_only.csv"
       # header line + one row
       assert conn.resp_body |> String.trim() |> String.split("\n") |> length() == 2
     end
@@ -153,6 +156,8 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportControllerTest do
     test "an export under the cap is not marked" do
       conn = ExportController.export_logs(conn(), %{"format" => "csv"})
       assert Plug.Conn.get_resp_header(conn, "x-export-truncated") == []
+      assert [disposition] = Plug.Conn.get_resp_header(conn, "content-disposition")
+      refute disposition =~ "_only"
     end
   end
 
@@ -170,6 +175,39 @@ defmodule PhoenixKit.Modules.Emails.Web.ExportControllerTest do
 
       assert conn.resp_body =~ "one@example.com"
       assert conn.resp_body =~ "two@example.com"
+    end
+
+    test "the Export link carries the page's search, reason and status filters" do
+      :ok = RateLimiter.add_to_blocklist("bounced@example.com", "hard_bounce")
+
+      :ok =
+        RateLimiter.add_to_blocklist(
+          "gone@example.com",
+          "manual_block",
+          expires_at: DateTime.add(DateTime.utc_now(), -3600)
+        )
+
+      export = fn filters ->
+        url = Blocklist.export_url(filters)
+        params = url |> URI.parse() |> Map.get(:query) |> Kernel.||("") |> URI.decode_query()
+        ExportController.export_blocklist(conn(), Map.put(params, "format", "csv")).resp_body
+      end
+
+      by_reason = export.(%{search_term: "", reason_filter: "hard_bounce", status_filter: "all"})
+      assert by_reason =~ "bounced@example.com"
+      refute by_reason =~ "one@example.com"
+
+      searched = export.(%{search_term: "two", reason_filter: "", status_filter: "all"})
+      assert searched =~ "two@example.com"
+      refute searched =~ "one@example.com"
+
+      # "Active Only" (status all) leaves the expired block out; Include
+      # Expired takes it in, as the page does.
+      refute export.(%{search_term: "", reason_filter: "", status_filter: "all"}) =~
+               "gone@example.com"
+
+      assert export.(%{search_term: "", reason_filter: "", status_filter: "expired"}) =~
+               "gone@example.com"
     end
 
     test "the Export Selected link downloads the selection only" do

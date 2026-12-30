@@ -106,6 +106,24 @@ defmodule PhoenixKit.Modules.Emails.Web.EmailsTest do
     assert length(assigns.logs) == 1
   end
 
+  describe "the export note" do
+    setup do
+      Application.put_env(:phoenix_kit_emails, :logs_export_limit, 2)
+      on_exit(fn -> Application.delete_env(:phoenix_kit_emails, :logs_export_limit) end)
+    end
+
+    test "shows when the filtered list is longer than the export cap" do
+      {_assigns, html} = visit(%{})
+      assert html =~ "Export holds only the newest 2 of 3 emails"
+    end
+
+    test "is absent when the filters bring the list under the cap" do
+      {assigns, html} = visit(%{"search" => "to1@example.com"})
+      assert assigns.total_count == 1
+      refute html =~ "export-truncation-note"
+    end
+  end
+
   describe "nested query filters" do
     for field <-
           ~w(search status message_tag campaign_id category source_module from_date to_date)a,

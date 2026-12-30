@@ -263,6 +263,16 @@ defmodule PhoenixKit.Modules.Emails.Web.SettingsSections.EmailTrackingTest do
       assert Emails.auto_body_removal_enabled?()
     end
 
+    test "body removal ticked while bodies are not saved shows the pause" do
+      refute render_section() =~ "body-removal-paused"
+
+      {:ok, _} = Emails.set_auto_body_removal_enabled(true)
+      assert render_section() =~ "body-removal-paused"
+
+      {:ok, _} = Emails.set_save_body(true)
+      refute render_section() =~ "body-removal-paused"
+    end
+
     test "cleanup ticked with archival on and no bucket shows the pause" do
       {:ok, _} = Emails.set_auto_cleanup_enabled(true)
       {:ok, _} = Emails.set_s3_archival(true)

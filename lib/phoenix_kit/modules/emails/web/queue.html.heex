@@ -61,7 +61,12 @@
          is enforced, so none is shown. --%>
     <div class="card bg-base-100 shadow-sm mb-6">
       <div class="card-body">
-        <h2 class="card-title text-lg mb-4">{gettext("Recipient Blocklist")}</h2>
+        <h2 class="card-title text-lg">{gettext("Recipient Blocklist")}</h2>
+        <p class="text-sm text-base-content/70 mb-4">
+          {gettext(
+            "Every outgoing email is checked against the blocklist, also while the Emails module is switched off."
+          )}
+        </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <%!-- Blocklist --%>

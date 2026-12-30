@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:83
+#: lib/phoenix_kit/modules/emails/web/emails.ex:84
 #, elixir-autogen
 msgid "Emails"
 msgstr "Письма"
@@ -31,7 +31,7 @@ msgstr "Детали письма"
 msgid "Queue"
 msgstr "Очередь"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:69
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:74
 #, elixir-autogen
 msgid "Blocklist"
 msgstr "Блок-лист"
@@ -103,7 +103,7 @@ msgid "days"
 msgstr "дней"
 
 #: lib/phoenix_kit/modules/emails/web/email_tracking.html.heex:98
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:484
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:502
 #, elixir-autogen, elixir-format
 msgid "Data Privacy Notice"
 msgstr "Уведомление о конфиденциальности"
@@ -224,7 +224,7 @@ msgstr "Коэффициент %{rate}%"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:87
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:113
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:501
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:509
 #, elixir-autogen, elixir-format
 msgid "(no subject)"
 msgstr "(без темы)"
@@ -254,14 +254,14 @@ msgstr "90 дней"
 msgid "Abuse"
 msgstr "Злоупотребление"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:420
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:430
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr "Действия"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:230
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:482
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:492
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:342
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.ex:342
 #, elixir-autogen, elixir-format
@@ -279,7 +279,7 @@ msgstr "Активные блокировки"
 msgid "Active Only"
 msgstr "Только активные"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:74
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:79
 #, elixir-autogen, elixir-format
 msgid "Active blocks (%{count} expired today)"
 msgstr "Активные блокировки (%{count} истекло сегодня)"
@@ -300,7 +300,7 @@ msgid "Add to Blocklist"
 msgstr "Добавить в блок-лист"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:233
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:410
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:420
 #, elixir-autogen, elixir-format
 msgid "Added"
 msgstr "Добавлено"
@@ -394,7 +394,7 @@ msgid "CSV Format:"
 msgstr "Формат CSV:"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:191
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:441
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:449
 #, elixir-autogen, elixir-format
 msgid "Campaign"
 msgstr "Кампания"
@@ -402,8 +402,8 @@ msgstr "Кампания"
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:95
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:143
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:172
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:655
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:792
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:671
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:808
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:167
 #, elixir-autogen, elixir-format
 msgid "Cancel"
@@ -420,9 +420,9 @@ msgid "Clear"
 msgstr "Очистить"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:69
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:401
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:187
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:285
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:409
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:192
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:290
 #, elixir-autogen, elixir-format
 msgid "Clicked"
 msgstr "Кликнуто"
@@ -468,7 +468,7 @@ msgstr "Произвольно"
 msgid "Custom Range"
 msgstr "Произвольный диапазон"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:682
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:698
 #, elixir-autogen, elixir-format
 msgid "Customize Table Columns"
 msgstr "Настройка столбцов таблицы"
@@ -484,16 +484,16 @@ msgid "Days of data retention"
 msgstr "Дней хранения данных"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:74
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:405
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:413
 #, elixir-autogen, elixir-format
 msgid "Delayed"
 msgstr "Задержано"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:22
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:67
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:393
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:185
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:275
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:401
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:190
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:280
 #, elixir-autogen, elixir-format
 msgid "Delivered"
 msgstr "Доставлено"
@@ -521,12 +521,12 @@ msgstr "Email"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:59
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:65
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:396
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:406
 #, elixir-autogen, elixir-format
 msgid "Email Address"
 msgstr "Email"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:116
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:117
 #, elixir-autogen, elixir-format
 msgid "Email Blocklist"
 msgstr "Блок-лист"
@@ -561,13 +561,13 @@ msgstr "Обзор писем"
 msgid "Email Queue"
 msgstr "Очередь писем"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:340
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:537
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:348
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:545
 #, elixir-autogen, elixir-format
 msgid "Email actions"
 msgstr "Действия с письмом"
 
-#: lib/phoenix_kit/modules/emails/web/details.ex:368
+#: lib/phoenix_kit/modules/emails/web/details.ex:357
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "Email system is disabled"
@@ -584,7 +584,7 @@ msgstr "Система писем работает"
 msgid "Emails Sampling Rate"
 msgstr "Коэффициент выборки писем"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:421
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:436
 #, elixir-autogen, elixir-format
 msgid "Enable S3 Archival"
 msgstr "Включить архивирование в S3"
@@ -620,9 +620,9 @@ msgstr "Введите тайм-аут"
 msgid "Entities"
 msgstr "Сущности"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:409
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:96
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:120
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:417
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:101
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:125
 #, elixir-autogen, elixir-format
 msgid "Error"
 msgstr "Ошибка"
@@ -633,8 +633,8 @@ msgid "Error:"
 msgstr "Ошибка:"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:394
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:202
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:225
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:207
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:230
 #, elixir-autogen, elixir-format
 msgid "Events"
 msgstr "События"
@@ -645,7 +645,7 @@ msgid "Events Timeline"
 msgstr "Хронология событий"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:230
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:480
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:490
 #, elixir-autogen, elixir-format
 msgid "Expired"
 msgstr "Истёк"
@@ -655,7 +655,7 @@ msgstr "Истёк"
 msgid "Expired Today"
 msgstr "Истёкло сегодня"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:417
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:427
 #, elixir-autogen, elixir-format
 msgid "Expires"
 msgstr "Истекает"
@@ -671,7 +671,7 @@ msgstr "Истекает (необязательно)"
 msgid "Export"
 msgstr "Экспорт"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:370
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:380
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:38
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:331
 #, elixir-autogen, elixir-format
@@ -703,7 +703,7 @@ msgstr "Не удалось"
 msgid "Failed (24h)"
 msgstr "Не удалось (24ч)"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:108
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:113
 #, elixir-autogen, elixir-format
 msgid "Failed Emails (Last 24 Hours)"
 msgstr "Неудачные письма (за 24 часа)"
@@ -791,18 +791,18 @@ msgstr "За последние 30 дней"
 msgid "Last Updated"
 msgstr "Последнее обновление"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:212
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:217
 #, elixir-autogen, elixir-format
 msgid "Last updated:"
 msgstr "Последнее обновление:"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:381
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:433
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:389
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:441
 #, elixir-autogen, elixir-format
 msgid "Legend:"
 msgstr "Легенда:"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:172
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:177
 #, elixir-autogen, elixir-format
 msgid "Loading activity..."
 msgstr "Загрузка активности..."
@@ -832,7 +832,7 @@ msgstr "Загрузка писем..."
 msgid "Loading..."
 msgstr "Загрузка..."
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:117
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:118
 #, elixir-autogen, elixir-format
 msgid "Manage blocked email addresses"
 msgstr "Управление заблокированными email-адресами"
@@ -873,17 +873,17 @@ msgstr "ID сообщения (внутренний)"
 msgid "Message Tags"
 msgstr "Теги сообщения"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:84
+#: lib/phoenix_kit/modules/emails/web/emails.ex:85
 #, elixir-autogen, elixir-format
 msgid "Monitor and track all outgoing emails"
 msgstr "Мониторинг и отслеживание всех исходящих писем"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:424
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:439
 #, elixir-autogen, elixir-format
 msgid "Move old email data to AWS S3 for long-term cold storage"
 msgstr "Перемещать старые данные писем в AWS S3 для долгосрочного холодного хранения"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:475
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:485
 #, elixir-autogen, elixir-format
 msgid "Never"
 msgstr "Никогда"
@@ -893,17 +893,17 @@ msgstr "Никогда"
 msgid "Newsletters"
 msgstr "Рассылки"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:431
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:441
 #, elixir-autogen, elixir-format
 msgid "No blocked emails found"
 msgstr "Заблокированных адресов не найдено"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:472
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:480
 #, elixir-autogen, elixir-format
 msgid "No emails found"
 msgstr "Письма не найдены"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:475
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:483
 #, elixir-autogen, elixir-format
 msgid "No emails found matching your criteria"
 msgstr "Письма по вашим критериям не найдены"
@@ -928,7 +928,7 @@ msgstr "Предпросмотр недоступен"
 msgid "No provider data available"
 msgstr "Нет данных по провайдеру"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:238
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:243
 #, elixir-autogen, elixir-format
 msgid "No recent email activity"
 msgstr "Нет недавней активности писем"
@@ -955,9 +955,9 @@ msgstr "Доля открытий"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:46
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:68
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:397
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:186
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:280
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:405
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:191
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:285
 #, elixir-autogen, elixir-format
 msgid "Opened"
 msgstr "Открыто"
@@ -986,7 +986,7 @@ msgid "Publishing"
 msgstr "Публикация"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:65
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:385
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:393
 #: lib/phoenix_kit/modules/emails/web/settings_sections/delivery_event_tracking.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Queued"
@@ -1006,34 +1006,34 @@ msgstr "Мониторинг в реальном времени и управл�
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:73
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:225
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:251
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:403
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:413
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr "Причина"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:208
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:213
 #, elixir-autogen, elixir-format
 msgid "Recent Activity (Last 20 Emails)"
 msgstr "Недавняя активность (последние 20 писем)"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:118
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:222
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:123
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:227
 #, elixir-autogen, elixir-format
 msgid "Recipient"
 msgstr "Получатель"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:613
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:619
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:621
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:627
 #, elixir-autogen, elixir-format
 msgid "Recipient Email Address"
 msgstr "Email получателя"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:374
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:384
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:67
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:336
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:344
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:102
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:113
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:216
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:118
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:221
 #, elixir-autogen, elixir-format
 msgid "Refresh"
 msgstr "Обновить"
@@ -1129,32 +1129,32 @@ msgstr "Выберите произвольный диапазон дат"
 msgid "Send Test"
 msgstr "Тест"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:596
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:668
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:604
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:684
 #, elixir-autogen, elixir-format
 msgid "Send Test Email"
 msgstr "Отправить тестовое письмо"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:598
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:606
 #, elixir-autogen, elixir-format
 msgid "Send a test email to verify that email is working correctly. The test email will include test links."
 msgstr "Отправить тестовое письмо для проверки работоспособности системы. Тестовое письмо будет содержать тестовые ссылки."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:666
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:682
 #, elixir-autogen, elixir-format
 msgid "Sending..."
 msgstr "Отправка..."
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:66
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:389
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:397
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:294
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr "Отправлено"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:372
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:199
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:224
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:204
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:229
 #, elixir-autogen, elixir-format
 msgid "Sent At"
 msgstr "Время отправки"
@@ -1189,7 +1189,7 @@ msgstr "Размер"
 msgid "Soft Bounced"
 msgstr "Мягкое отклонение"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:437
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:445
 #, elixir-autogen, elixir-format
 msgid "Source Module"
 msgstr "Модуль-источник"
@@ -1206,12 +1206,12 @@ msgid "Start Date"
 msgstr "Дата начала"
 
 #: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:229
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:419
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:429
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:131
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:114
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:131
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:194
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:221
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:199
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:226
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr "Статус"
@@ -1228,10 +1228,10 @@ msgstr "Сохранять заголовки писем для отладки �
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:85
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:113
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:94
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:119
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:197
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:223
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:99
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:124
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:202
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:228
 #, elixir-autogen, elixir-format
 msgid "Subject"
 msgstr "Тема"
@@ -1259,28 +1259,23 @@ msgstr "Состояние системы"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:107
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:115
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:446
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:454
 #, elixir-autogen, elixir-format
 msgid "Template"
 msgstr "Шаблон"
-
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:643
-#, elixir-autogen, elixir-format
-msgid "Test email delivery management"
-msgstr "Тестирование управления доставкой писем"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:481
 #, elixir-autogen, elixir-format
 msgid "The email with ID %{uuid} could not be found."
 msgstr "Письмо с ID %{uuid} не найдено."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:640
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:648
 #, elixir-autogen, elixir-format
 msgid "This test email will:"
 msgstr "Это тестовое письмо:"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:100
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:121
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:105
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:126
 #, elixir-autogen, elixir-format
 msgid "Time"
 msgstr "Время"
@@ -1327,20 +1322,20 @@ msgstr "Всего писем, отправленных с полуночи"
 msgid "Transactional"
 msgstr "Транзакционные"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:435
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:445
 #, elixir-autogen, elixir-format
 msgid "Try adjusting your filters"
 msgstr "Попробуйте изменить фильтры"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:383
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:490
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:493
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:393
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:500
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:503
 #, elixir-autogen, elixir-format
 msgid "Unblock"
 msgstr "Разблокировать"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:97
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:156
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:102
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:161
 #, elixir-autogen, elixir-format
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
@@ -1355,13 +1350,8 @@ msgstr "Пользователи"
 msgid "Value"
 msgstr "Значение"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:642
-#, elixir-autogen, elixir-format
-msgid "Verify AWS SES configuration (if enabled)"
-msgstr "Проверить настройки AWS SES (если включено)"
-
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:345
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:543
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:353
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:551
 #, elixir-autogen, elixir-format
 msgid "View"
 msgstr "Просмотр"
@@ -1387,7 +1377,7 @@ msgstr "Связанные письма"
 msgid "Visibility Timeout"
 msgstr "Тайм-аут видимости"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:437
+#: lib/phoenix_kit/modules/emails/web/blocklist.html.heex:447
 #, elixir-autogen, elixir-format
 msgid "Your blocklist is empty"
 msgstr "Ваш блок-лист пуст"
@@ -1407,7 +1397,7 @@ msgstr "сообщений"
 msgid "seconds"
 msgstr "секунд"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:495
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:503
 #, elixir-autogen, elixir-format
 msgid "User"
 msgstr "Пользователь"
@@ -1437,12 +1427,12 @@ msgstr "Очистка успешно завершена! Удалено %{count
 msgid "Cleanup operation timed out. Please try again or run it manually via mix task."
 msgstr "Время операции очистки истекло. Попробуйте снова или запустите вручную через mix task."
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:258
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:259
 #, elixir-autogen, elixir-format
 msgid "Email address blocked successfully"
 msgstr "Email-адрес успешно заблокирован"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:274
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:278
 #, elixir-autogen, elixir-format
 msgid "Email address unblocked successfully"
 msgstr "Email-адрес успешно разблокирован"
@@ -1481,7 +1471,7 @@ msgstr "Email-модуль не включён"
 msgid "Email log not found"
 msgstr "Запись о письме не найдена"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:105
+#: lib/phoenix_kit/modules/emails/web/emails.ex:107
 #, elixir-autogen, elixir-format
 msgid "Email management is not enabled"
 msgstr "Управление письмами не включено"
@@ -1497,17 +1487,17 @@ msgstr "Срок хранения писем обновлён до %{days} дн�
 msgid "Email sampling rate updated to %{rate}%"
 msgstr "Коэффициент выборки писем обновлён до %{rate}%"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:525
+#: lib/phoenix_kit/modules/emails/web/emails.ex:527
 #, elixir-autogen, elixir-format
 msgid "Error sending test email: %{message}"
 msgstr "Ошибка при отправке тестового письма: %{message}"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:264
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:267
 #, elixir-autogen, elixir-format
 msgid "Failed to block email: %{reason}"
 msgstr "Не удалось заблокировать email: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:517
 #, elixir-autogen, elixir-format
 msgid "the address or the reason is longer than 255 characters"
 msgstr "адрес или причина длиннее 255 знаков"
@@ -1522,7 +1512,7 @@ msgstr "Не удалось загрузить данные письма"
 msgid "Failed to run cleanup. Please check logs for details."
 msgstr "Не удалось запустить очистку. Проверьте логи для подробностей."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:499
+#: lib/phoenix_kit/modules/emails/web/emails.ex:501
 #, elixir-autogen, elixir-format
 msgid "Failed to send test email: %{reason}"
 msgstr "Не удалось отправить тестовое письмо: %{reason}"
@@ -1564,12 +1554,12 @@ msgstr "Не удалось обновить срок хранения писе�
 msgid "Failed to update email sampling rate"
 msgstr "Не удалось обновить коэффициент выборки писем"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:372
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:376
 #, elixir-autogen, elixir-format
 msgid "Import failed: %{reason}"
 msgstr "Импорт не удался: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:336
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:340
 #, elixir-autogen, elixir-format
 msgid "Invalid bulk action"
 msgstr "Недопустимое массовое действие"
@@ -1606,7 +1596,7 @@ msgstr "Введите корректное число от 30 до 43200 сек
 msgid "Please enter a valid number between 7 and 365"
 msgstr "Введите корректное число от 7 до 365"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:499
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:503
 #, elixir-autogen, elixir-format
 msgid "Removed %{success} of %{total} emails from blocklist"
 msgstr "Удалено %{success} из %{total} писем из списка блокировки"
@@ -1621,12 +1611,12 @@ msgstr "Максимум сообщений SQS обновлён до %{count}"
 msgid "SQS visibility timeout updated to %{seconds} seconds"
 msgstr "Тайм-аут видимости SQS обновлён до %{seconds} секунд"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:350
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:354
 #, elixir-autogen, elixir-format
 msgid "Successfully imported %{count} blocked emails"
 msgstr "Успешно импортировано %{count} заблокированных писем"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:476
+#: lib/phoenix_kit/modules/emails/web/emails.ex:478
 #, elixir-autogen, elixir-format
 msgid "Test email sent successfully to %{recipient}! Check your emails to see the management data."
 msgstr "Тестовое письмо успешно отправлено на %{recipient}! Проверьте почту для просмотра данных управления."
@@ -1664,7 +1654,7 @@ msgstr "Отслеживание %{label} обновлено"
 msgid "Accounts"
 msgstr "Аккаунты"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:744
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:760
 #, elixir-autogen, elixir-format
 msgid "Add columns from the options below"
 msgstr "Добавьте столбцы из списка ниже"
@@ -1674,7 +1664,7 @@ msgstr "Добавьте столбцы из списка ниже"
 msgid "Add this to your config/config.exs to start sending via Amazon SES:"
 msgstr "Добавьте это в config/config.exs, чтобы начать отправку через Amazon SES:"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:777
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:793
 #, elixir-autogen, elixir-format
 msgid "All fields are already selected"
 msgstr "Все поля уже выбраны"
@@ -1695,12 +1685,12 @@ msgstr "Amazon SES (настройка не завершена)"
 msgid "Amazon SES is not configured yet."
 msgstr "Amazon SES пока не настроен."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:786
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:802
 #, elixir-autogen, elixir-format
 msgid "Apply Changes"
 msgstr "Применить изменения"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:753
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:769
 #, elixir-autogen, elixir-format
 msgid "Available Fields"
 msgstr "Доступные поля"
@@ -1711,7 +1701,7 @@ msgstr "Доступные поля"
 msgid "Clear search"
 msgstr "Очистить поиск"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:755
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:771
 #, elixir-autogen, elixir-format
 msgid "Click to add"
 msgstr "Нажмите, чтобы добавить"
@@ -1737,12 +1727,12 @@ msgstr "Настроено через конфигурацию приложен�
 msgid "Date"
 msgstr "Дата"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:789
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:805
 #, elixir-autogen, elixir-format
 msgid "Default"
 msgstr "Сбросить"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1088
+#: lib/phoenix_kit/modules/emails/emails.ex:1104
 #, elixir-autogen, elixir-format
 msgid "Delivery Event Tracking"
 msgstr "Отслеживание событий доставки"
@@ -1752,12 +1742,12 @@ msgstr "Отслеживание событий доставки"
 msgid "Delivery log, events and tracking for this email"
 msgstr "Журнал доставки, события и отслеживание для этого письма"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:709
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:725
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder"
 msgstr "Перетащите для изменения порядка"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:684
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:700
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder selected columns, or add new columns from the options below. The Actions column is always included."
 msgstr "Перетаскивайте, чтобы изменить порядок выбранных столбцов, или добавляйте новые столбцы из списка ниже. Столбец Действия включён всегда."
@@ -1767,17 +1757,17 @@ msgstr "Перетаскивайте, чтобы изменить порядок
 msgid "Email #%{uuid}"
 msgstr "Письмо #%{uuid}"
 
-#: lib/phoenix_kit/modules/emails/emails.ex:1082
+#: lib/phoenix_kit/modules/emails/emails.ex:1098
 #, elixir-autogen, elixir-format
 msgid "Email Tracking"
 msgstr "Отслеживание писем"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:233
+#: lib/phoenix_kit/modules/emails/web/emails.ex:235
 #, elixir-autogen, elixir-format
 msgid "Email not found"
 msgstr "Письмо не найдено"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:661
+#: lib/phoenix_kit/modules/emails/web/emails.ex:663
 #, elixir-autogen, elixir-format
 msgid "Email status updated"
 msgstr "Статус письма обновлён"
@@ -1802,8 +1792,8 @@ msgstr "Не удалось обновить отслеживание %{label}"
 msgid "Failed to update account polling"
 msgstr "Не удалось обновить настройку опроса аккаунта"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:665
-#: lib/phoenix_kit/modules/emails/web/emails.ex:675
+#: lib/phoenix_kit/modules/emails/web/emails.ex:667
+#: lib/phoenix_kit/modules/emails/web/emails.ex:678
 #, elixir-autogen, elixir-format
 msgid "Failed to update email status"
 msgstr "Не удалось обновить статус письма"
@@ -1813,13 +1803,13 @@ msgstr "Не удалось обновить статус письма"
 msgid "Failed to update interval: %{reason}"
 msgstr "Не удалось обновить интервал: %{reason}"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:718
+#: lib/phoenix_kit/modules/emails/web/emails.ex:721
 #, elixir-autogen, elixir-format
 msgid "Failed to update table columns"
 msgstr "Не удалось обновить столбцы таблицы"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:351
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:549
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:359
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:557
 #, elixir-autogen, elixir-format
 msgid "Get update on this email"
 msgstr "Обновить статус этого письма"
@@ -1885,7 +1875,7 @@ msgstr "Почтовый адаптер ещё не настроен"
 msgid "No accounts yet"
 msgstr "Аккаунтов пока нет"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:743
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:759
 #, elixir-autogen, elixir-format
 msgid "No columns selected yet"
 msgstr "Пока нет выбранных столбцов"
@@ -1895,12 +1885,12 @@ msgstr "Пока нет выбранных столбцов"
 msgid "No cycle is currently queued — this can happen after a lost job. Restart to recover immediately; the automatic check also fixes this within a couple of minutes."
 msgstr "Сейчас в очереди нет ни одного цикла — это может произойти из-за потерянной задачи. Перезапустите для немедленного восстановления; автоматическая проверка также исправит это в течение пары минут."
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:134
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:139
 #, elixir-autogen, elixir-format
 msgid "No failed emails"
 msgstr "Нет неудачных писем"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:137
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:142
 #, elixir-autogen, elixir-format
 msgid "No failed emails in the last 24 hours"
 msgstr "За последние 24 часа неудачных отправок не было"
@@ -1915,13 +1905,13 @@ msgstr "Интеграция не настроена"
 msgid "No mailer adapter configured yet."
 msgstr "Почтовый адаптер пока не настроен."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:243
+#: lib/phoenix_kit/modules/emails/web/emails.ex:245
 #, elixir-autogen, elixir-format
 msgid "No message ID available to sync this email"
 msgstr "Нет ID сообщения для синхронизации этого письма"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:208
-#: lib/phoenix_kit/modules/emails/web/emails.ex:682
+#: lib/phoenix_kit/modules/emails/web/emails.ex:685
 #, elixir-autogen, elixir-format
 msgid "No new events"
 msgstr "Новых событий нет"
@@ -1959,17 +1949,17 @@ msgid "Provider Message ID"
 msgstr "ID сообщения провайдера"
 
 #: lib/phoenix_kit/modules/emails/web/details.ex:214
-#: lib/phoenix_kit/modules/emails/web/emails.ex:688
+#: lib/phoenix_kit/modules/emails/web/emails.ex:691
 #, elixir-autogen, elixir-format
 msgid "Received %{count} new event(s)"
 msgstr "Новых событий получено: %{count}"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:241
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:246
 #, elixir-autogen, elixir-format
 msgid "Recently sent emails will appear here"
 msgstr "Здесь будут отображаться недавно отправленные письма"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:733
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:749
 #, elixir-autogen, elixir-format
 msgid "Remove column"
 msgstr "Удалить столбец"
@@ -1990,7 +1980,7 @@ msgstr "Работает нормально."
 msgid "Search..."
 msgstr "Поиск..."
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:707
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:723
 #, elixir-autogen, elixir-format
 msgid "Selected Columns"
 msgstr "Выбранные столбцы"
@@ -2005,7 +1995,7 @@ msgstr "Зависло"
 msgid "State"
 msgstr "Статус"
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:713
+#: lib/phoenix_kit/modules/emails/web/emails.ex:716
 #, elixir-autogen, elixir-format
 msgid "Table columns updated successfully"
 msgstr "Столбцы таблицы успешно обновлены"
@@ -2401,7 +2391,7 @@ msgstr "Создать подключение Amazon SES в Settings → Integra
 #: lib/phoenix_kit/modules/emails/web/settings_sections/amazon_ses_sqs.html.heex:201
 #, elixir-autogen, elixir-format
 msgid "Every sender shares this one queue. To give each Amazon SES account a queue of its own, add the account below and run Setup Infrastructure."
-msgstr ""
+msgstr "Все отправители используют одну эту очередь. Чтобы у каждого аккаунта Amazon SES была своя очередь, добавьте аккаунт ниже и нажмите «Создать инфраструктуру»."
 "Эту очередь делят между собой все отправители. Чтобы у каждого аккаунта "
 "Amazon SES была своя, добавьте аккаунт ниже и нажмите «Создать "
 "инфраструктуру»."
@@ -2441,28 +2431,28 @@ msgstr "Настроена одна общая очередь, но систем
 msgid "This queue is no longer configured — reload the page to see the current setup: %{url}"
 msgstr "Эта очередь больше не настроена — перезагрузите страницу, чтобы увидеть текущее состояние: %{url}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:507
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:508
 #, elixir-autogen, elixir-format
 msgid "Archive uploads will use the ambient AWS credentials"
 msgstr "Выгрузка архивов будет использовать учётные данные AWS из окружения"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:508
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:509
 #, elixir-autogen, elixir-format
 msgid "Archive uploads will use the selected connection"
 msgstr "Выгрузка архивов будет использовать выбранное подключение"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:443
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:458
 #, elixir-autogen, elixir-format
 msgid "Archives are written under the email-logs/ prefix. Leave empty to unset."
 msgstr "Архивы пишутся с префиксом email-logs/. Оставьте пустым, чтобы сбросить."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:448
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:452
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:463
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:469
 #, elixir-autogen, elixir-format
 msgid "Credentials for uploads"
 msgstr "Учётные данные для выгрузки"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:457
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:474
 #, elixir-autogen, elixir-format
 msgid "Environment or instance role"
 msgstr "Переменные окружения или роль инстанса"
@@ -2477,13 +2467,13 @@ msgstr "Не удалось обновить архивацию в S3"
 msgid "Failed to update S3 bucket"
 msgstr "Не удалось обновить бакет S3"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:515
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.ex:516
 #, elixir-autogen, elixir-format
 msgid "Failed to update the archive connection"
 msgstr "Не удалось обновить подключение архива"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:431
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:437
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:446
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:452
 #, elixir-autogen, elixir-format
 msgid "S3 Bucket"
 msgstr "Бакет S3"
@@ -2508,7 +2498,7 @@ msgstr "Бакет S3 очищен"
 msgid "S3 bucket set to %{bucket}"
 msgstr "Бакет S3: %{bucket}"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:465
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:483
 #, elixir-autogen, elixir-format
 msgid "Which AWS connection signs the upload. Leave on the default to use environment keys or an instance role."
 msgstr "Каким подключением AWS подписывается выгрузка. Оставьте значение по умолчанию, чтобы использовать ключи из окружения или роль инстанса."
@@ -2593,7 +2583,7 @@ msgstr "Отслеживать открытия и клики"
 msgid "With this on, Amazon SES adds a tracking pixel to every message and rewrites every link through its own redirect address, the links of sign-in and password-reset mail included. Saving records the choice; Setup Infrastructure applies it in AWS, so run it after changing this. An account set up before this option existed tracks opens and clicks until the setup is run again."
 msgstr "Когда это включено, Amazon SES добавляет в каждое письмо пиксель отслеживания и переписывает каждую ссылку через свой адрес перенаправления, включая ссылки в письмах для входа и сброса пароля. Сохранение запоминает выбор; в AWS его применяет «Создать инфраструктуру», поэтому запустите её после изменения. Аккаунт, настроенный до появления этой опции, отслеживает открытия и клики, пока настройка не будет запущена снова."
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:378
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:382
 #, elixir-autogen, elixir-format
 msgid "Invalid CSV format"
 msgstr "Неверный формат CSV"
@@ -2634,12 +2624,12 @@ msgstr "Отправка идёт через подключение %{name}"
 msgid "Which Integrations connection signs mail sent by the static Amazon SES mailer configured in your app"
 msgstr "Какое подключение из интеграций подписывает письма, отправляемые статическим почтовым модулем Amazon SES, настроенным в вашем приложении"
 
-#: lib/phoenix_kit/modules/emails/web/emails.html.heex:644
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:660
 #, elixir-autogen, elixir-format
 msgid "Appear in your emails with the template \"test_email\""
 msgstr "Появится в ваших письмах с шаблоном «test_email»"
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:361
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:365
 #, elixir-autogen, elixir-format
 msgid "Imported %{count} blocked emails; skipped %{skipped} lines that could not be read (wrong number of columns, an invalid address, an expiry that is not a date or a value longer than 255 characters)"
 msgstr "Импортировано заблокированных адресов: %{count}; пропущено строк, которые не удалось прочитать: %{skipped} (неверное число столбцов, недопустимый адрес, срок, не являющийся датой, или значение длиннее 255 знаков)"
@@ -2649,7 +2639,7 @@ msgstr "Импортировано заблокированных адресов
 msgid "Always logged whatever the rate: account mail (confirmation, password reset, magic link, login alerts), mail sent as system mail, and mail whose subject mentions an error, bounce, failure, alert, warning or critical."
 msgstr "Записываются всегда, независимо от доли: письма аккаунта (подтверждение, сброс пароля, magic link, оповещения о входе), письма, отправленные как системные, и письма, в теме которых есть error, bounce, failure, alert, warning или critical."
 
-#: lib/phoenix_kit/modules/emails/web/blocklist.ex:128
+#: lib/phoenix_kit/modules/emails/web/blocklist.ex:129
 #, elixir-autogen, elixir-format
 msgid "Email is not enabled. The recipient blocklist still applies to outgoing mail; enable Emails to manage it."
 msgstr "Почта не включена. Список блокировки получателей по-прежнему применяется к исходящим письмам; чтобы управлять им, включите Emails."
@@ -2730,11 +2720,6 @@ msgstr "Сохранённый текст будет удаляться чере
 msgid "The SNS webhook refuses every notification until an account below has its SNS Topic ARN set. Events collected from the SQS queue are not affected."
 msgstr "SNS-вебхук отклоняет все уведомления, пока у одного из аккаунтов ниже не задан SNS Topic ARN. На события из очереди SQS это не влияет."
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:474
-#, elixir-autogen, elixir-format
-msgid "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
-msgstr "Архивация запускается по расписанию Oban в приложении (PhoenixKit.Modules.Emails.ArchiveWorker, ежечасно). Без этой записи в crontab ничего не выгружается. Пока архивация включена и задан бакет S3, очистка не удаляет записи, которые ещё не выгружены."
-
 #: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:363
 #, elixir-autogen, elixir-format
 msgid "Permanently remove the stored full body of every email older than %{days} days? Previews are kept, and so are the bodies of failed, rejected, bounced and complaint emails (Run Cleanup Now still removes those logs at the end of the retention period). This cannot be undone."
@@ -2765,7 +2750,7 @@ msgstr "Автоматическое удаление старого сохра�
 msgid "Delete old email logs automatically"
 msgstr "Удалять старые журналы писем автоматически"
 
-#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:486
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:504
 #, elixir-autogen, elixir-format
 msgid "Email data is not deleted automatically unless you tick a box above. Logs older than the retention period are deleted, with their events, when Run Cleanup Now is used, or every night when automatic deletion is ticked."
 msgstr "Данные писем не удаляются автоматически, пока вы не отметите флажок выше. Журналы старше срока хранения удаляются вместе с их событиями кнопкой «Запустить очистку» или каждую ночь, если отмечено автоматическое удаление."
@@ -2820,217 +2805,248 @@ msgstr "Старый сохранённый текст будет удалять
 msgid "Remove old stored bodies automatically"
 msgstr "Удалять старый сохранённый текст автоматически"
 
-#: lib/phoenix_kit/modules/emails/web/details.ex:361
+#: lib/phoenix_kit/modules/emails/web/details.ex:350
 #, elixir-autogen, elixir-format
 msgid "AWS credentials not configured. Configure via Web UI at %{path} or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables."
 msgstr "Учётные данные AWS не настроены. Настройте их через веб-интерфейс по адресу %{path} или задайте переменные окружения AWS_ACCESS_KEY_ID и AWS_SECRET_ACCESS_KEY."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:446
+#: lib/phoenix_kit/modules/emails/web/emails.ex:448
 #, elixir-autogen, elixir-format
 msgid "Not sent: %{recipient} is not an address mail can be delivered to."
 msgstr "Не отправлено: %{recipient} — адрес, на который нельзя доставить почту."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:435
+#: lib/phoenix_kit/modules/emails/web/emails.ex:437
 #, elixir-autogen, elixir-format
 msgid "Not sent: the local dev mailbox is off, so the message was written to the server log. Pick a default integration, or switch the mailbox on."
 msgstr "Не отправлено: локальный почтовый ящик для разработки выключен, поэтому сообщение записано в журнал сервера. Выберите интеграцию по умолчанию или включите почтовый ящик."
 
-#: lib/phoenix_kit/modules/emails/web/details.ex:371
+#: lib/phoenix_kit/modules/emails/web/details.ex:360
 #, elixir-autogen, elixir-format
 msgid "SES event processing is disabled. Enable Delivery Event Tracking in settings to sync an email's status."
 msgstr "Обработка событий SES отключена. Включите отслеживание событий доставки в настройках, чтобы синхронизировать статус письма."
 
-#: lib/phoenix_kit/modules/emails/web/emails.ex:458
+#: lib/phoenix_kit/modules/emails/web/emails.ex:460
 #, elixir-autogen, elixir-format
 msgid "Test email to %{recipient} handed to the send queue; it goes out when the queue runs."
 msgstr "Тестовое письмо для %{recipient} передано в очередь отправки; оно уйдёт, когда очередь его обработает."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:115
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:119
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred and the message was not sent. Details are in the server log."
 msgstr "Произошла внутренняя ошибка, письмо не отправлено. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:131
+#: lib/phoenix_kit/modules/emails/web/details.ex:366
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:135
 #, elixir-autogen, elixir-format
 msgid "An internal error occurred. Details are in the server log."
 msgstr "Произошла внутренняя ошибка. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:87
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:91
 #, elixir-autogen, elixir-format
 msgid "CA certificate"
 msgstr "сертификат CA"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:277
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:281
 #, elixir-autogen, elixir-format
 msgid "Could not connect to the mail server. Check its address and port."
 msgstr "Не удалось подключиться к почтовому серверу. Проверьте адрес и порт."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:140
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:144
 #, elixir-autogen, elixir-format
 msgid "No sender address is set. Check the sender settings."
 msgstr "Не задан адрес отправителя. Проверьте настройки отправителя."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:102
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:106
 #, elixir-autogen, elixir-format
 msgid "Sending to this recipient is blocked."
 msgstr "Отправка этому получателю заблокирована."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:75
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
 #, elixir-autogen, elixir-format
 msgid "Swoosh has no HTTP client: your config turns the Swoosh API client off (phx.new does this in config/dev.exs). Set it to Swoosh.ApiClient.Finch and restart."
 msgstr "У Swoosh нет HTTP-клиента: в конфигурации API-клиент Swoosh выключен (так делает phx.new в config/dev.exs). Укажите Swoosh.ApiClient.Finch и перезапустите приложение."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:283
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:287
 #, elixir-autogen, elixir-format
 msgid "The SMTP connection has an invalid setting: %{setting}."
 msgstr "В SMTP-подключении неверная настройка: %{setting}."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:230
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:234
 #, elixir-autogen, elixir-format
 msgid "The TLS connection failed. Check the mail server's certificate."
 msgstr "Не удалось установить TLS-соединение. Проверьте сертификат почтового сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:207
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:211
 #, elixir-autogen, elixir-format
 msgid "The TLS connection to the mail server failed."
 msgstr "Не удалось установить TLS-соединение с почтовым сервером."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:250
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:254
 #, elixir-autogen, elixir-format
 msgid "The connection broke off before the mail server confirmed. The message may have been sent; check before trying again."
 msgstr "Соединение оборвалось до подтверждения от почтового сервера. Письмо могло уйти — проверьте, прежде чем пробовать снова."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:109
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:113
 #, elixir-autogen, elixir-format
 msgid "The mail adapter failed. The message may or may not have been sent. Details are in the server log."
 msgstr "Сбой почтового адаптера. Письмо могло уйти, а могло и нет. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:291
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:295
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message."
 msgstr "Почтовый провайдер отклонил письмо."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:294
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:298
 #, elixir-autogen, elixir-format
 msgid "The mail provider refused the message: %{reply}"
 msgstr "Почтовый провайдер отклонил письмо: %{reply}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:289
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:293
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials (%{code})."
 msgstr "Почтовый провайдер отклонил учётные данные (%{code})."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:286
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:290
 #, elixir-autogen, elixir-format
 msgid "The mail provider rejected the credentials."
 msgstr "Почтовый провайдер отклонил учётные данные."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:359
 #, elixir-autogen, elixir-format
 msgid "The provider's reply is too long and was left out."
 msgstr "Ответ провайдера слишком длинный и опущен."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:274
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:278
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time."
 msgstr "Почтовый сервер не ответил вовремя."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:244
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:248
 #, elixir-autogen, elixir-format
 msgid "The mail server did not answer in time. The message may still have been sent; check before trying again."
 msgstr "Почтовый сервер не ответил вовремя. Письмо всё же могло уйти — проверьте, прежде чем пробовать снова."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:221
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:225
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required TLS."
 msgstr "Почтовый сервер не предлагает требуемый TLS."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:218
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:222
 #, elixir-autogen, elixir-format
 msgid "The mail server does not offer the required authentication."
 msgstr "Почтовый сервер не предлагает требуемую аутентификацию."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:280
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:284
 #, elixir-autogen, elixir-format
 msgid "The provider of this send integration is not supported."
 msgstr "Провайдер этой интеграции отправки не поддерживается."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:101
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:105
 #, elixir-autogen, elixir-format
 msgid "The recipient is on the blocklist."
 msgstr "Получатель находится в списке блокировки."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:58
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:62
 #, elixir-autogen, elixir-format
 msgid "The send integration connection no longer exists. Choose another one."
 msgstr "Подключение интеграции отправки больше не существует. Выберите другое."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:62
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:66
 #, elixir-autogen, elixir-format
 msgid "The send integration is missing required field(s): %{fields}"
 msgstr "В интеграции отправки не заполнены обязательные поля: %{fields}"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:55
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:59
 #, elixir-autogen, elixir-format
 msgid "The send integration is not configured. Check the email sending settings."
 msgstr "Интеграция отправки не настроена. Проверьте настройки отправки писем."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:272
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:276
 #, elixir-autogen, elixir-format
 msgid "The sender or recipient address is not valid."
 msgstr "Адрес отправителя или получателя недопустим."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:91
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:95
 #, elixir-autogen, elixir-format
 msgid "The server has no system CA certificates, so the mail server cannot be verified. Install them (for example the ca-certificates package)."
 msgstr "На сервере нет системных сертификатов CA, поэтому проверить почтовый сервер нельзя. Установите их (например, пакет ca-certificates)."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:99
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:103
 #, elixir-autogen, elixir-format
 msgid "This SMTP server is not allowed for this connection."
 msgstr "Этот SMTP-сервер не разрешён для данного подключения."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:176
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:180
 #, elixir-autogen, elixir-format
 msgid "Unknown error. Details are in the server log."
 msgstr "Неизвестная ошибка. Подробности в журнале сервера."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:85
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:89
 #, elixir-autogen, elixir-format
 msgid "authentication"
 msgstr "аутентификация"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:83
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:87
 #, elixir-autogen, elixir-format
 msgid "certificate verification"
 msgstr "проверка сертификата"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:80
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:84
 #, elixir-autogen, elixir-format
 msgid "encryption"
 msgstr "шифрование"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:79
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:83
 #, elixir-autogen, elixir-format
 msgid "port"
 msgstr "порт"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:86
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:90
 #, elixir-autogen, elixir-format
 msgid "timeout"
 msgstr "тайм-аут"
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:256
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:260
 #, elixir-autogen, elixir-format
 msgid "The mail server's answer could not be read. The message may have been sent; check before trying again."
 msgstr "Ответ почтового сервера не удалось прочитать. Письмо могло уйти — проверьте, прежде чем пробовать снова."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:262
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:266
 #, elixir-autogen, elixir-format
 msgid "The message was not sent: the request could not be built. Check the API key and the server address for extra spaces or invisible characters."
 msgstr "Письмо не отправлено: запрос не удалось сформировать. Проверьте, нет ли в ключе API и адресе сервера лишних пробелов и невидимых символов."
 
-#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:268
+#: lib/phoenix_kit/modules/emails/web/send_error_message.ex:272
 #, elixir-autogen, elixir-format
 msgid "The mail server sent an unexpected response before taking the message. It was not sent."
 msgstr "Почтовый сервер прислал неожиданный ответ до приёма письма. Письмо не отправлено."
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:492
+#, elixir-autogen, elixir-format
+msgid "Archiving runs every hour from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker); mix phoenix_kit.update adds that entry. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
+msgstr "Архивация запускается ежечасно по расписанию Oban в приложении (PhoenixKit.Modules.Emails.ArchiveWorker); эту запись добавляет mix phoenix_kit.update. Пока архивация включена и задан бакет S3, очистка не удаляет записи, которые ещё не выгружены."
+
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:66
+#, elixir-autogen, elixir-format
+msgid "Every outgoing email is checked against the blocklist, also while the Emails module is switched off."
+msgstr "Каждое исходящее письмо проверяется по чёрному списку, даже когда модуль Emails выключен."
+
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:335
+#, elixir-autogen, elixir-format
+msgid "Export holds only the newest %{limit} of %{count} emails"
+msgstr "В экспорт попадут только %{limit} самых новых из %{count} писем"
+
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:656
+#, elixir-autogen, elixir-format
+msgid "Show here whether it was sent; if not, the reason, so you can fix the sending setup"
+msgstr "Покажет здесь, отправлено ли письмо, а если нет — причину, чтобы можно было исправить настройки отправки"
+
+#: lib/phoenix_kit/modules/emails/web/settings_sections/email_tracking.html.heex:414
+#, elixir-autogen, elixir-format
+msgid "Automatic removal of old stored bodies is paused while Save Email Bodies is off. Bodies stored earlier stay until it is on again or their logs are deleted."
+msgstr "Автоматическое удаление старого сохранённого текста приостановлено, пока выключено «Сохранять тело письма». Ранее сохранённый текст остаётся, пока настройку не включат снова или пока не удалят записи журнала."
+
+#: lib/phoenix_kit/modules/emails/web/emails.html.heex:651
+#, elixir-autogen, elixir-format
+msgid "Go out through this site's default sending setup; mail sent through a connection of its own is not tested"
+msgstr "Уйдёт с настройками отправки сайта по умолчанию; письма, которые отправляются через отдельное подключение, не проверяются"

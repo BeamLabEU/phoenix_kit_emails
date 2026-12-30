@@ -20,6 +20,11 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorker do
   strip 30-day-old ones of their bodies. With the emails system off, the run does
   nothing.
 
+  Body removal also needs `email_save_body` on. The settings page shows its
+  switch only while bodies are saved, so with saving off a switch ticked
+  earlier would delete where no admin can see or untick it: the run skips the
+  step instead.
+
   ## Archival
 
   While S3 archival is on with a bucket set, cleanup only deletes rows archival
@@ -42,6 +47,7 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorker do
   require Logger
 
   alias PhoenixKit.Modules.Emails
+  alias PhoenixKit.Settings
 
   @batch_size 2_000
   @max_batches 50
@@ -76,7 +82,10 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorker do
   end
 
   defp remove_bodies do
-    if Emails.auto_body_removal_enabled?() do
+    # Only while the switch is on the page: it is shown with "Save Email
+    # Bodies" only, so a hidden switch never deletes. Read uncached, like the
+    # switch itself.
+    if Settings.prune_enabled?("email_save_body") and Emails.auto_body_removal_enabled?() do
       {count, _} = Emails.compress_old_bodies(nil, bounds())
       if count > 0, do: Logger.info("Emails retention: removed #{count} old stored bodies")
       count

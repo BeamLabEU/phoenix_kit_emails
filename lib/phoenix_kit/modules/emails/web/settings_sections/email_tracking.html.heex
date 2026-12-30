@@ -404,6 +404,21 @@
     </fieldset>
 
     <div class="divider"></div>
+  <% else %>
+    <%!-- RetentionWorker skips body removal while bodies are not saved, so a
+         switch ticked earlier must not look as if it still ran. --%>
+    <%= if @email_auto_body_removal do %>
+      <div id="body-removal-paused" class="alert alert-warning">
+        <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+        <p class="text-sm">
+          {gettext(
+            "Automatic removal of old stored bodies is paused while Save Email Bodies is off. Bodies stored earlier stay until it is on again or their logs are deleted."
+          )}
+        </p>
+      </div>
+
+      <div class="divider"></div>
+    <% end %>
   <% end %>
 
   <%!-- S3 Archival. The toggle used to be disabled and badged "In
@@ -475,7 +490,7 @@
       <.icon name="hero-clock" class="w-5 h-5" />
       <p class="text-sm">
         {gettext(
-          "Archiving runs from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker, hourly). Without that crontab entry nothing is uploaded. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
+          "Archiving runs every hour from the host's Oban schedule (PhoenixKit.Modules.Emails.ArchiveWorker); mix phoenix_kit.update adds that entry. While archival is on and an S3 bucket is set, cleanup keeps rows that have not been archived yet."
         )}
       </p>
     </div>
