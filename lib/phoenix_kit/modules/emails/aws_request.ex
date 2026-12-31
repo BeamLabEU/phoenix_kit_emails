@@ -44,8 +44,8 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
       # (`config :ex_aws`), which only core knows how to read.
       region = Request.configured_region(service, aws_config)
 
-      if is_binary(region) and not Region.valid?(region),
-        do: {:error, {:invalid_region, region}},
-        else: reraise(error, __STACKTRACE__)
+      if Region.valid?(region),
+        do: reraise(error, __STACKTRACE__),
+        else: {:error, {:invalid_region, region}}
   end
 end
