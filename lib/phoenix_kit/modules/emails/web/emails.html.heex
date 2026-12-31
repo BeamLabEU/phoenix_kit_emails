@@ -595,90 +595,90 @@
       max_height="80vh"
     >
       <:title>{gettext("Send Test Email")}</:title>
-        <p class="text-sm text-base-content/70 mb-4">
-          {gettext(
-            "Send a test email to verify that email is working correctly. The test email will include test links."
-          )}
-        </p>
+      <p class="text-sm text-base-content/70 mb-4">
+        {gettext(
+          "Send a test email to verify that email is working correctly. The test email will include test links."
+        )}
+      </p>
 
-        <.form
-          for={%{}}
-          phx-submit="send_test_email"
-          phx-change="validate_test_email"
-          class="space-y-4"
-        >
-          <%!-- Error text used to be a second `.label` after the field, tied
-               to it by proximity. Bound through `aria-describedby` /
-               `aria-invalid` so it is announced with the field that failed. --%>
-          <fieldset class="fieldset">
-            <legend class="fieldset-legend">{gettext("Recipient Email Address")}</legend>
-            <input
-              type="email"
-              name="test_email[recipient]"
-              value={@test_email_form[:recipient] || ""}
-              placeholder="admin@example.com"
-              aria-label={gettext("Recipient Email Address")}
-              aria-invalid={@test_email_form[:errors][:recipient] && "true"}
-              aria-describedby={
-                @test_email_form[:errors][:recipient] && "test-email-recipient-error"
-              }
-              class={[
-                "input w-full",
-                @test_email_form[:errors][:recipient] && "input-error"
-              ]}
-              required
-            />
-            <%= if @test_email_form[:errors][:recipient] do %>
-              <p id="test-email-recipient-error" class="text-sm text-error">
-                {@test_email_form[:errors][:recipient]}
-              </p>
+      <.form
+        for={%{}}
+        phx-submit="send_test_email"
+        phx-change="validate_test_email"
+        class="space-y-4"
+      >
+        <%!-- Error text used to be a second `.label` after the field, tied
+             to it by proximity. Bound through `aria-describedby` /
+             `aria-invalid` so it is announced with the field that failed. --%>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">{gettext("Recipient Email Address")}</legend>
+          <input
+            type="email"
+            name="test_email[recipient]"
+            value={@test_email_form[:recipient] || ""}
+            placeholder="admin@example.com"
+            aria-label={gettext("Recipient Email Address")}
+            aria-invalid={@test_email_form[:errors][:recipient] && "true"}
+            aria-describedby={
+              @test_email_form[:errors][:recipient] && "test-email-recipient-error"
+            }
+            class={[
+              "input w-full",
+              @test_email_form[:errors][:recipient] && "input-error"
+            ]}
+            required
+          />
+          <%= if @test_email_form[:errors][:recipient] do %>
+            <p id="test-email-recipient-error" class="text-sm text-error">
+              {@test_email_form[:errors][:recipient]}
+            </p>
+          <% end %>
+        </fieldset>
+
+        <div class="alert alert-info">
+          <.icon name="hero-information-circle" class="w-5 h-5" />
+          <div class="text-sm">
+            <div class="font-semibold">{gettext("This test email will:")}</div>
+            <ul class="mt-1 list-disc list-inside">
+              <li>
+                {gettext(
+                  "Go out through this site's default sending setup; mail sent through a connection of its own is not tested"
+                )}
+              </li>
+              <li>
+                {gettext(
+                  "Show here whether it was sent; if not, the reason, so you can fix the sending setup"
+                )}
+              </li>
+              <li>{gettext("Appear in your emails with the template \"test_email\"")}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="modal-action">
+          <button
+            type="button"
+            phx-click="hide_test_email_modal"
+            class="btn btn-ghost"
+          >
+            {gettext("Cancel")}
+          </button>
+          <button
+            type="submit"
+            class={[
+              "btn btn-primary",
+              @test_email_sending && "loading"
+            ]}
+            disabled={@test_email_sending}
+          >
+            <%= if @test_email_sending do %>
+              {gettext("Sending...")}
+            <% else %>
+              {gettext("Send Test Email")}
             <% end %>
-          </fieldset>
-
-          <div class="alert alert-info">
-            <.icon name="hero-information-circle" class="w-5 h-5" />
-            <div class="text-sm">
-              <div class="font-semibold">{gettext("This test email will:")}</div>
-              <ul class="mt-1 list-disc list-inside">
-                <li>
-                  {gettext(
-                    "Go out through this site's default sending setup; mail sent through a connection of its own is not tested"
-                  )}
-                </li>
-                <li>
-                  {gettext(
-                    "Show here whether it was sent; if not, the reason, so you can fix the sending setup"
-                  )}
-                </li>
-                <li>{gettext("Appear in your emails with the template \"test_email\"")}</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="modal-action">
-            <button
-              type="button"
-              phx-click="hide_test_email_modal"
-              class="btn btn-ghost"
-            >
-              {gettext("Cancel")}
-            </button>
-            <button
-              type="submit"
-              class={[
-                "btn btn-primary",
-                @test_email_sending && "loading"
-              ]}
-              disabled={@test_email_sending}
-            >
-              <%= if @test_email_sending do %>
-                {gettext("Sending...")}
-              <% else %>
-                {gettext("Send Test Email")}
-              <% end %>
-            </button>
-          </div>
-        </.form>
+          </button>
+        </div>
+      </.form>
     </.modal>
 
     <%!-- Column Selection Modal --%>

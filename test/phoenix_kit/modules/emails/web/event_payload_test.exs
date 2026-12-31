@@ -164,6 +164,26 @@ defmodule PhoenixKit.Modules.Emails.Web.EventPayloadTest do
     end
   end
 
+  describe "Metrics custom range dialog" do
+    test "opens as core's dialog, whose close event is not the toggle" do
+      socket = event!(Metrics, metrics_socket(), "toggle_custom_range", %{})
+      html = render!(Metrics, socket)
+
+      assert html =~ ~s(id="custom-range-modal")
+      assert html =~ ~s(data-close-event="close_custom_range")
+    end
+
+    test "a close that arrives after the dialog is closed leaves it closed" do
+      socket = event!(Metrics, metrics_socket(), "toggle_custom_range", %{})
+      socket = event!(Metrics, socket, "close_custom_range", %{})
+      refute socket.assigns.custom_range
+
+      socket = event!(Metrics, socket, "close_custom_range", %{})
+      refute socket.assigns.custom_range
+      refute render!(Metrics, socket) =~ "custom-range-modal"
+    end
+  end
+
   describe "Metrics apply_custom_range" do
     for params <- [
           %{"start_date" => 20_260_101, "end_date" => nil},
@@ -347,6 +367,53 @@ defmodule PhoenixKit.Modules.Emails.Web.EventPayloadTest do
 
         assert patched_to(socket) == nil
         render!(Blocklist, socket)
+      end
+    end
+  end
+
+  describe "Blocklist sort, search and pager" do
+    test "a header click sorts by that column, and a second one flips it" do
+      socket = event!(Blocklist, blocklist_socket(), "toggle_sort", %{"by" => "email"})
+      assert patched_to(socket) =~ "sort=email"
+      assert patched_to(socket) =~ "dir=asc"
+
+      socket =
+        blocklist_socket()
+        |> Phoenix.Component.assign(sort_by: :email, sort_dir: :asc)
+        |> then(&event!(Blocklist, &1, "toggle_sort", %{"by" => "email"}))
+
+      assert patched_to(socket) =~ "sort=email"
+      refute patched_to(socket) =~ "dir=asc"
+    end
+
+    for by <- ["password" | @non_strings] do
+      test "a sort by #{inspect(by)} keeps the current one" do
+        socket =
+          blocklist_socket()
+          |> Phoenix.Component.assign(sort_by: :email, sort_dir: :asc)
+          |> then(&event!(Blocklist, &1, "toggle_sort", %{"by" => unquote(Macro.escape(by))}))
+
+        assert patched_to(socket) =~ "sort=email"
+        assert patched_to(socket) =~ "dir=asc"
+      end
+    end
+
+    test "the search field can be cleared, and only while it holds a term" do
+      socket = blocklist_socket()
+      refute render!(Blocklist, socket) =~ "Clear search"
+
+      socket = Phoenix.Component.assign(socket, :search_term, "someone")
+      html = render!(Blocklist, socket)
+      assert html =~ ~s(id="blocklist-search")
+      assert html =~ "Clear search"
+    end
+
+    test "the pager sends change_page" do
+      socket = Phoenix.Component.assign(blocklist_socket(), page: 2, total_pages: 3)
+      html = render!(Blocklist, socket)
+
+      for page <- 1..3 do
+        assert html =~ ~r/phx-click="change_page"[^>]*phx-value-page="#{page}"/
       end
     end
   end

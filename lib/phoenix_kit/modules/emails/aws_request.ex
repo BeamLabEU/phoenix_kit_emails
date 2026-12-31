@@ -1,33 +1,21 @@
 defmodule PhoenixKit.Modules.Emails.AwsRequest do
   @moduledoc """
   Runs an ExAws operation (SQS here) with the config of
-  `PhoenixKit.AWS.Request` when core has it, and through `ExAws.request/2` when
-  it does not.
+  `PhoenixKit.AWS.Request`.
 
   `ExAws.request/2` resolves the endpoint host from the region in ExAws's own
   table and raises for SES regions it lacks (`ap-southeast-5` for SQS, among
   others). `PhoenixKit.AWS.Request.config/2` builds the regional endpoint itself
-  for those and leaves a region ExAws knows to ExAws. Core added it after the
-  oldest core this package supports, so it is called through a module name held
-  in a variable: no compile warning and no dialyzer unknown-function warning
-  against a core without it.
+  for those and leaves a region ExAws knows to ExAws.
 
-  `config/2`, `configured_region/2` and `PhoenixKit.AWS.Region.valid?/1` are
-  relied on; all three arrived in core together, so a core that has `config/2`
-  has the others. `request` is not used: it has changed shape (`request/2`, and
-  `request/3` with a service). Building the config is the only step that can
-  refuse a region, so it is the only one guarded; signing, the HTTP client and
-  parsing run outside any rescue, and their errors are not touched.
-
-  The fallback is exactly `ExAws.request/2`. It can go once the core
-  requirement of this package is a release that has `PhoenixKit.AWS.Request`.
+  Core's `request/2` is not used, because it raises for a malformed region.
+  Building the config is the only step that can refuse a region, so it is the
+  only one guarded; signing, the HTTP client and parsing run outside any
+  rescue, and their errors are not touched.
   """
 
-  @core_request PhoenixKit.AWS.Request
-  # Built at run time, not written as a literal module: a literal remote call
-  # is an unknown function to the compiler and to dialyzer against a core
-  # without it.
-  @core_region_parts [:PhoenixKit, :AWS, :Region]
+  alias PhoenixKit.AWS.Region
+  alias PhoenixKit.AWS.Request
 
   @doc """
   Performs `operation` with `aws_config` (the keyword list the package builds:
@@ -42,45 +30,22 @@ defmodule PhoenixKit.Modules.Emails.AwsRequest do
   `ArgumentError` is raised as it is.
   """
   @spec request(ExAws.Operation.t(), keyword()) :: {:ok, term()} | {:error, term()}
-  def request(operation, aws_config), do: request(operation, aws_config, @core_request)
-
-  @doc false
-  # The module that provides `config/2` is an argument so that tests can stand
-  # in for a core, with or without it.
-  def request(operation, aws_config, core_request) do
-    if core_config?(core_request) do
-      case core_config(core_request, operation, aws_config) do
-        {:ok, config} -> ExAws.Operation.perform(operation, config)
-        {:error, _reason} = error -> error
-      end
-    else
-      ExAws.request(operation, aws_config)
+  def request(operation, aws_config) do
+    with {:ok, config} <- config(Map.get(operation, :service), aws_config) do
+      ExAws.Operation.perform(operation, config)
     end
   end
 
-  defp core_config(core_request, operation, aws_config) do
-    {:ok, core_request.config(Map.get(operation, :service), aws_config)}
+  defp config(service, aws_config) do
+    {:ok, Request.config(service, aws_config)}
   rescue
     error in ArgumentError ->
       # The region core used: the one `aws_config` names, or else the app's
       # (`config :ex_aws`), which only core knows how to read.
-      region = core_request.configured_region(Map.get(operation, :service), aws_config)
+      region = Request.configured_region(service, aws_config)
 
-      if malformed_region?(region) do
-        {:error, {:invalid_region, region}}
-      else
-        reraise error, __STACKTRACE__
-      end
+      if is_binary(region) and not Region.valid?(region),
+        do: {:error, {:invalid_region, region}},
+        else: reraise(error, __STACKTRACE__)
   end
-
-  # Judged by core's own predicate, which every core with `config/2` has.
-  defp malformed_region?(region) when is_binary(region) do
-    core_region = Module.concat(@core_region_parts)
-    not core_region.valid?(region)
-  end
-
-  defp malformed_region?(_region), do: false
-
-  defp core_config?(core_request),
-    do: Code.ensure_loaded?(core_request) and function_exported?(core_request, :config, 2)
 end

@@ -48,14 +48,15 @@ defmodule PhoenixKit.Modules.Emails.ArchiveWorker do
     max_attempts: 3,
     # A run that outlives its interval must not be joined by the next tick:
     # both would select the same not-yet-stamped rows and upload them twice.
-    # `:incomplete` rather than a hand-listed set — it also covers `:retryable`
-    # and `:suspended`, which a hand-written list silently omits (Oban warns
-    # about exactly this). `period: :infinity` rather than 3600: uniqueness
+    # Listed rather than `:incomplete`, which also names `:suspended`: an Oban
+    # schema below v14 has no such state, so the uniqueness query, and with it
+    # the hourly insert, would fail there (`PhoenixKit.ObanSchema`). Nothing
+    # suspends these jobs. `period: :infinity` rather than 3600: uniqueness
     # expires against `inserted_at`, so a one-hour window would let the next
     # cron tick in the moment a backlog run crossed the hour — the exact
     # overlap this option exists to prevent. Completed/discarded jobs are
-    # not `:incomplete`, so the following hour still inserts normally.
-    unique: [period: :infinity, states: :incomplete]
+    # not in the list, so the following hour still inserts normally.
+    unique: [period: :infinity, states: [:available, :scheduled, :executing, :retryable]]
 
   require Logger
 

@@ -19,10 +19,6 @@ defmodule PhoenixKit.Modules.Emails.SQSPollingMessagesTest do
 
   @known "known-message-id"
 
-  @core_has_request Code.ensure_loaded?(PhoenixKit.AWS.Request) and
-                      function_exported?(PhoenixKit.AWS.Request, :config, 2)
-  @moduletag skip: if(@core_has_request, do: false, else: "core has no PhoenixKit.AWS.Request")
-
   setup do
     Emails.invalidate_aws_credentials_cache()
     {:ok, _} = Emails.enable_system()

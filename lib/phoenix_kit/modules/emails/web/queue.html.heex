@@ -130,18 +130,11 @@
           <%= if @failed_emails == [] do %>
             <.table_default_row hover={false}>
               <.table_default_cell colspan={4}>
-                <div class="text-center py-12">
-                  <.icon
-                    name="hero-check-circle"
-                    class="h-16 w-16 mx-auto text-base-content/40 mb-4"
-                  />
-                  <h3 class="text-lg font-medium text-base-content mb-2">
-                    {gettext("No failed emails")}
-                  </h3>
-                  <p class="text-base-content/70">
-                    {gettext("No failed emails in the last 24 hours")}
-                  </p>
-                </div>
+                <.empty_state
+                  icon="hero-check-circle"
+                  title={gettext("No failed emails")}
+                  description={gettext("No failed emails in the last 24 hours")}
+                />
               </.table_default_cell>
             </.table_default_row>
           <% end %>
@@ -234,18 +227,11 @@
             <%= if @recent_activity == [] do %>
               <.table_default_row hover={false}>
                 <.table_default_cell colspan={5}>
-                  <div class="text-center py-12">
-                    <.icon
-                      name="hero-envelope"
-                      class="h-16 w-16 mx-auto text-base-content/40 mb-4"
-                    />
-                    <h3 class="text-lg font-medium text-base-content mb-2">
-                      {gettext("No recent email activity")}
-                    </h3>
-                    <p class="text-base-content/70">
-                      {gettext("Recently sent emails will appear here")}
-                    </p>
-                  </div>
+                  <.empty_state
+                    icon="hero-envelope"
+                    title={gettext("No recent email activity")}
+                    description={gettext("Recently sent emails will appear here")}
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% end %>

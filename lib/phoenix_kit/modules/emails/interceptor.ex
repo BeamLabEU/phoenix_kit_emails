@@ -900,7 +900,7 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   #
   # An explicit `:integration_uuid` opt always wins: it is the only
   # authoritative answer, and it is what a caller routing a send deliberately
-  # should pass. Core 3.14.1 puts it in opts on the explicit path
+  # should pass. Core puts it in opts on the explicit path
   # (`PhoenixKit.Mailer.deliver_via_integration/3` does
   # `Keyword.put(:integration_uuid, ...)` before interception), so those sends
   # take the first, trusted branch below. The default path is the one that
@@ -935,7 +935,7 @@ defmodule PhoenixKit.Modules.Emails.Interceptor do
   #     account the send could have gone through.
   #
   # Otherwise the global setting is used, exactly as before this feature.
-  # Every send that carries `:integration_uuid` — on core 3.14.1 that is every
+  # Every send that carries `:integration_uuid` — that is every
   # explicit-connection send — takes the first branch and lifts the restriction
   # on its own.
   def enrich_send_opts(opts) do

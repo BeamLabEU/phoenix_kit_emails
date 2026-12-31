@@ -42,7 +42,9 @@ defmodule PhoenixKit.Modules.Emails.RetentionWorker do
   use Oban.Worker,
     queue: :default,
     max_attempts: 3,
-    unique: [period: :infinity, states: :incomplete]
+    # Without `:suspended`, which an Oban schema below v14 does not have: the
+    # insert would fail there (see `PhoenixKit.Modules.Emails.ArchiveWorker`).
+    unique: [period: :infinity, states: [:available, :scheduled, :executing, :retryable]]
 
   require Logger
 

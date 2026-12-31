@@ -127,6 +127,12 @@ defmodule PhoenixKit.Modules.Emails.Web.Metrics do
      |> assign(:custom_range, !socket.assigns.custom_range)}
   end
 
+  # Closing is its own event, not the toggle: Escape or Cancel can arrive after
+  # Apply has already closed the dialog, and a toggle would open it again.
+  @impl true
+  def handle_event("close_custom_range", _params, socket),
+    do: {:noreply, assign(socket, :custom_range, false)}
+
   @impl true
   def handle_event(
         "apply_custom_range",

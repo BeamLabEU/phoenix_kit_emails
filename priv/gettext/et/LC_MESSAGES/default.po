@@ -420,8 +420,8 @@ msgstr "Tühjenda"
 
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:69
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:409
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:192
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:290
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:185
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:276
 #, elixir-autogen, elixir-format
 msgid "Clicked"
 msgstr "Klikitud"
@@ -491,8 +491,8 @@ msgstr "Edasi lükatud"
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:22
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:67
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:401
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:190
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:280
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:183
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:266
 #, elixir-autogen, elixir-format
 msgid "Delivered"
 msgstr "Kohaletoimetatud"
@@ -632,8 +632,8 @@ msgid "Error:"
 msgstr "Viga:"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:394
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:207
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:230
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:200
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:223
 #, elixir-autogen, elixir-format
 msgid "Events"
 msgstr "Sündmused"
@@ -790,7 +790,7 @@ msgstr "Viimased 30 päeva"
 msgid "Last Updated"
 msgstr "Viimati uuendatud"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:217
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:210
 #, elixir-autogen, elixir-format
 msgid "Last updated:"
 msgstr "Viimati uuendatud:"
@@ -801,7 +801,7 @@ msgstr "Viimati uuendatud:"
 msgid "Legend:"
 msgstr "Selgitus:"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:177
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:170
 #, elixir-autogen, elixir-format
 msgid "Loading activity..."
 msgstr "Tegevuse laadimine..."
@@ -927,7 +927,7 @@ msgstr "Eelvaade pole saadaval"
 msgid "No provider data available"
 msgstr "Pakkuja andmeid pole saadaval"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:243
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:232
 #, elixir-autogen, elixir-format
 msgid "No recent email activity"
 msgstr "Hiljutist e-posti tegevust pole"
@@ -955,8 +955,8 @@ msgstr "Avamise määr"
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:46
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:68
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:405
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:191
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:285
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:184
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:271
 #, elixir-autogen, elixir-format
 msgid "Opened"
 msgstr "Avatud"
@@ -1010,13 +1010,13 @@ msgstr "Reaalajas jälgimine ja järjekorra haldus"
 msgid "Reason"
 msgstr "Põhjus"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:213
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:206
 #, elixir-autogen, elixir-format
 msgid "Recent Activity (Last 20 Emails)"
 msgstr "Hiljutine tegevus (viimased 20 kirja)"
 
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:123
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:227
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:220
 #, elixir-autogen, elixir-format
 msgid "Recipient"
 msgstr "Saaja"
@@ -1032,7 +1032,7 @@ msgstr "Saaja e-posti aadress"
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:344
 #: lib/phoenix_kit/modules/emails/web/metrics.html.heex:102
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:118
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:221
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:214
 #, elixir-autogen, elixir-format
 msgid "Refresh"
 msgstr "Värskenda"
@@ -1151,8 +1151,8 @@ msgid "Sent"
 msgstr "Saadetud"
 
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:372
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:204
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:229
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:197
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:222
 #, elixir-autogen, elixir-format
 msgid "Sent At"
 msgstr "Saatmisaeg"
@@ -1208,8 +1208,8 @@ msgstr "Algkuupäev"
 #: lib/phoenix_kit/modules/emails/web/details.html.heex:131
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:114
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:131
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:199
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:226
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:192
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:219
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr "Olek"
@@ -1228,8 +1228,8 @@ msgstr "Salvesta kirjade päised silumiseks ja analüüsiks (suurendab salvestus
 #: lib/phoenix_kit/modules/emails/web/emails.html.heex:113
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:99
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:124
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:202
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:228
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:195
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:221
 #, elixir-autogen, elixir-format
 msgid "Subject"
 msgstr "Teema"
@@ -1333,7 +1333,7 @@ msgid "Unblock"
 msgstr "Eemalda blokeering"
 
 #: lib/phoenix_kit/modules/emails/web/queue.html.heex:102
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:161
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:154
 #, elixir-autogen, elixir-format
 msgid "Unknown error"
 msgstr "Tundmatu viga"
@@ -1562,8 +1562,8 @@ msgstr "Importimine ebaõnnestus: %{reason}"
 msgid "Invalid bulk action"
 msgstr "Sobimatu hulgitegevus"
 
-#: lib/phoenix_kit/modules/emails/web/metrics.ex:151
-#: lib/phoenix_kit/modules/emails/web/metrics.ex:158
+#: lib/phoenix_kit/modules/emails/web/metrics.ex:157
+#: lib/phoenix_kit/modules/emails/web/metrics.ex:164
 #, elixir-autogen, elixir-format
 msgid "Invalid date range"
 msgstr "Sobimatu kuupäevavahemik"
@@ -1881,12 +1881,12 @@ msgstr "Veerge pole veel valitud"
 msgid "No cycle is currently queued — this can happen after a lost job. Restart to recover immediately; the automatic check also fixes this within a couple of minutes."
 msgstr "Ühtegi tsüklit pole hetkel järjekorras — see võib juhtuda kadunud töö tõttu. Taaskäivita kohese taastamiseks; automaatne kontroll parandab selle ka mõne minuti jooksul."
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:139
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:135
 #, elixir-autogen, elixir-format
 msgid "No failed emails"
 msgstr "Ebaõnnestunud kirju pole"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:142
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:136
 #, elixir-autogen, elixir-format
 msgid "No failed emails in the last 24 hours"
 msgstr "Viimase 24 tunni jooksul ebaõnnestunud e-kirju ei ole"
@@ -1950,7 +1950,7 @@ msgstr "Pakkuja sõnumi ID"
 msgid "Received %{count} new event(s)"
 msgstr "Uusi sündmusi saadud: %{count}"
 
-#: lib/phoenix_kit/modules/emails/web/queue.html.heex:246
+#: lib/phoenix_kit/modules/emails/web/queue.html.heex:233
 #, elixir-autogen, elixir-format
 msgid "Recently sent emails will appear here"
 msgstr "Hiljuti saadetud kirjad kuvatakse siin"

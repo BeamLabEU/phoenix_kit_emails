@@ -49,7 +49,8 @@ defmodule PhoenixKit.Modules.Emails.ArchiveWorkerTest do
              "period: 3600 expires against inserted_at, so a backlog run " <>
                "crossing the hour would be joined by the next cron tick"
 
-      assert unique[:states] == :incomplete
+      # `:suspended` is left out on purpose: see oban_unique_states_test.exs.
+      assert Enum.sort(unique[:states]) == [:available, :executing, :retryable, :scheduled]
     end
   end
 

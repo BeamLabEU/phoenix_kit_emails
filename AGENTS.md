@@ -66,7 +66,7 @@ Core offers every outgoing message to `Provider.maybe_enqueue/2` (optional `Phoe
 2. **SendJob** — Oban worker (`queue: :emails`, `max_attempts: 5`) that rebuilds the email and re-sends it with `skip_queue: true` + `already_intercepted: true`, so tracking is not duplicated and the job is not offered back to its own queue. Delivery is at-least-once
 3. **Status** — one snapshot (`summary/0`) of what the module is actually doing, rendered as the system-status card in the Email Tracking settings section
 
-A message queued from `Mailer.deliver_via_integration/3` keeps its connection: `Queue` keeps the `:integration_uuid` core passes, and `SendJob` re-sends through `deliver_via_integration/3` on that uuid with no fallback to the default (a deleted connection cancels the job and fails the log row). `Provider.queues_integration_sends?/0` tells core this package does so. Every core this package accepts (3.14.1 and later) passes the uuid and checks that function first; a caller that must send inline passes `queue: false`. An `Oban.insert/1` that raised or exited is answered `:continue` (inline send) only when the job is certainly not written (looked up by the `"ref"` in its args).
+A message queued from `Mailer.deliver_via_integration/3` keeps its connection: `Queue` keeps the `:integration_uuid` core passes, and `SendJob` re-sends through `deliver_via_integration/3` on that uuid with no fallback to the default (a deleted connection cancels the job and fails the log row). `Provider.queues_integration_sends?/0` tells core this package does so. Every core this package accepts (3.15.0 and later) passes the uuid and checks that function first; a caller that must send inline passes `queue: false`. An `Oban.insert/1` that raised or exited is answered `:continue` (inline send) only when the job is certainly not written (looked up by the `"ref"` in its args).
 
 ### How It Works
 
@@ -116,7 +116,7 @@ lib/
     ├── emails.ex                    # Main module (PhoenixKit.Module behaviour)
     ├── application_integration.ex   # Provider registration on startup
     ├── aws_integrations.ex          # Shared active-AWS-account resolution
-    ├── aws_request.ex               # SQS requests via core's AWS.Request when core has it
+    ├── aws_request.ex               # SQS requests with core's AWS.Request config
     ├── provider.ex                  # PhoenixKit.Email.Provider implementation
     ├── log.ex                       # Log Ecto schema
     ├── event.ex                     # Event Ecto schema
@@ -172,8 +172,8 @@ lib/
 
 The admin pages must work under a host policy that allows inline code by nonce only (core: `guides/content-security-policy.md`). `test/csp_inline_tags_test.exs` enforces it.
 
-- **No inline event handlers** (`onclick=` …): no nonce covers an attribute. Use a `phx-` binding or a `Phoenix.LiveView.JS` command. A daisyUI dropdown that closes after a choice takes core's `data-pk-blur` on its `<ul>` (a listener in `phoenix_kit.js` since core 3.10.0, below this package's floor). A wrapper that keeps a click away from a clickable row takes `phx-click={%Phoenix.LiveView.JS{}}`: never `event.stopPropagation()`, which also hides the click from LiveView.
-- **An inline `<script>` / `<style>` on a page needs the nonce** from `PhoenixKitWeb.CSP.nonce/1` (in core since 3.10.0, below this package's floor). There is none today, and the module ships no JavaScript.
+- **No inline event handlers** (`onclick=` …): no nonce covers an attribute. Use a `phx-` binding or a `Phoenix.LiveView.JS` command. A daisyUI dropdown that closes after a choice takes core's `data-pk-blur` on its `<ul>` (a listener in core's `phoenix_kit.js`). A wrapper that keeps a click away from a clickable row takes `phx-click={%Phoenix.LiveView.JS{}}`: never `event.stopPropagation()`, which also hides the click from LiveView.
+- **An inline `<script>` / `<style>` on a page needs the nonce** from `PhoenixKitWeb.CSP.nonce/1` (core). There is none today, and the module ships no JavaScript.
 - **E-mail bodies are exempt** (`templates.ex`): a message is not a page. Never put a nonce into one.
 
 ## Tailwind CSS Scanning
@@ -292,7 +292,7 @@ Additional files per PR directory:
 
 ## External Dependencies
 
-- **PhoenixKit** (`>= 3.14.1 and < 4.0.0`) — Module behaviour, Settings API, shared components, RepoHelper, Utils (Date, UUID, Routes), Users.Auth.User, Users.Roles
+- **PhoenixKit** (`>= 3.15.0 and < 4.0.0`) — Module behaviour, Settings API, shared components, RepoHelper, Utils (Date, UUID, Routes), Users.Auth.User, Users.Roles
 - **Phoenix LiveView** (`~> 1.1`) — Admin LiveViews
 - **Oban** (`~> 2.20`) — Background job processing (SQS polling)
 - **ExAws** (`~> 2.4`) + SQS/SNS/STS/S3 — AWS integration
