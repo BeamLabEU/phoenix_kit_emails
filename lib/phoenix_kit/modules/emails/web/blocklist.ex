@@ -41,7 +41,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   # Whitelist of fields that may be passed to RateLimiter.list_blocklist/1
   # :order_by. Anything outside this set falls back to the default inserted_at.
   # Declared before the UrlState spec below so both the URL decoder and
-  # validate_sort_by/1 read the same list — a sort column added to one but not
+  # the header click read the same list — a sort column added to one but not
   # the other is accepted by the header click and then silently dropped by the
   # URL, which is exactly how the reason filter broke.
   @sort_fields [:email, :reason, :inserted_at, :expires_at]
@@ -78,6 +78,7 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   alias PhoenixKit.Modules.Emails.Web.SendErrorMessage
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.Routes
+  alias PhoenixKitWeb.SortParams
 
   # Auto-refresh every 30 seconds
   @refresh_interval 30_000
@@ -190,15 +191,14 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   def handle_event("toggle_sort", %{"by" => by}, socket) do
     # Clicking a sortable column header: validate the field, then toggle the
     # direction if it's already the active sort, otherwise switch to that field
-    # ascending. Page resets to 1 automatically (UrlState page_param).
-    field = validate_sort_by(by)
-
-    sort_dir =
-      if field == socket.assigns.sort_by do
-        if socket.assigns.sort_dir == :asc, do: :desc, else: :asc
-      else
-        :asc
-      end
+    # ascending. Page resets to 1 automatically (UrlState page_param). An
+    # unknown field keeps the sort.
+    %{by: field, dir: sort_dir} =
+      SortParams.toggle(
+        %{by: socket.assigns.sort_by, dir: socket.assigns.sort_dir},
+        by,
+        @sort_fields
+      )
 
     {:noreply, push_url_state(socket, sort_by: field, sort_dir: sort_dir)}
   end
@@ -460,19 +460,6 @@ defmodule PhoenixKit.Modules.Emails.Web.Blocklist do
   # the pagination-window regression can be pinned by a test without a database.
   @doc false
   defdelegate clamp_page(page, total_pages), to: Utils
-
-  defp validate_sort_by(value) when is_atom(value) do
-    if value in @sort_fields, do: value, else: :inserted_at
-  end
-
-  defp validate_sort_by(value) when is_binary(value) do
-    case Enum.find(@sort_fields, fn field -> Atom.to_string(field) == value end) do
-      nil -> :inserted_at
-      field -> field
-    end
-  end
-
-  defp validate_sort_by(_), do: :inserted_at
 
   defp load_blocked_emails(filters) do
     RateLimiter.list_blocklist(filters)
