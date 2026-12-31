@@ -288,9 +288,13 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
 
   use Ecto.Migration
 
+  alias PhoenixKit.Migrations.ModuleChain
+
   @current_version 6
   @marker_prefix "pke_schema:"
   @version_table "phoenix_kit_email_logs"
+  # A namespaced marker; a table without one (or with a foreign comment) reads 0.
+  @marker [marker_prefix: @marker_prefix]
 
   # Core's own convention for schema-anchored SQL (see
   # `PhoenixKit.Migrations.ExpectedSchema`'s "Conventions"): statements are
@@ -571,29 +575,13 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
   migration (the protocol shape core's update task calls — `opts` with
   `:prefix`): the `pke_schema:<N>` marker when present; a marker-less or
   foreign-comment table reads as `0`.
+
+  Read through core's `PhoenixKit.Migrations.ModuleChain`: a catalog that
+  cannot be read raises, never answers `0`.
   """
   @spec migrated_version_runtime(keyword() | map()) :: non_neg_integer()
-  def migrated_version_runtime(opts \\ []) do
-    prefix = validated_prefix(opts)
-
-    # classoid anchors the description join to pg_class (the convention the
-    # legal chain inherited from the projects chain).
-    query = """
-    SELECT d.description
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    LEFT JOIN pg_description d
-      ON d.objoid = c.oid AND d.objsubid = 0 AND d.classoid = 'pg_class'::regclass
-    WHERE n.nspname = $1 AND c.relname = '#{@version_table}' AND c.relkind = 'r'
-    """
-
-    case PhoenixKit.RepoHelper.repo().query(query, [prefix]) do
-      {:ok, %{rows: [[@marker_prefix <> n]]}} -> parse_version(n)
-      _ -> 0
-    end
-  rescue
-    _ -> 0
-  end
+  def migrated_version_runtime(opts \\ []),
+    do: ModuleChain.migrated_version_runtime(@version_table, opts, @marker)
 
   @doc """
   Applies every chain version up to `:version` in `opts` (default:
@@ -609,7 +597,7 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
 
     if target >= 1 do
       opts
-      |> validated_prefix()
+      |> ModuleChain.prefix!()
       |> up_statements(target)
       |> Enum.each(&execute/1)
     end
@@ -622,7 +610,7 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
   column — see the moduledoc.
   """
   def down(opts \\ []) do
-    prefix = validated_prefix(opts)
+    prefix = ModuleChain.prefix!(opts)
     target = if is_list(opts), do: Keyword.get(opts, :version, 0), else: 0
 
     prefix
@@ -641,7 +629,7 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
   """
   @spec up_statements(String.t(), pos_integer()) :: [String.t()]
   def up_statements(prefix \\ "public", version \\ @current_version) do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     version = min(version, @current_version)
 
     # Indexes BEFORE constraints, deliberately. A foreign key requires a unique
@@ -673,7 +661,7 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
   """
   @spec down_statements(String.t(), non_neg_integer()) :: [String.t()]
   def down_statements(prefix \\ "public", target \\ 0) do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
 
     statement =
       if target > 0 do
@@ -1104,27 +1092,4 @@ defmodule PhoenixKit.Modules.Emails.Migrations do
     do: Keyword.get(opts, :version, @current_version)
 
   defp target_version(_opts), do: @current_version
-
-  defp parse_version(n) do
-    case Integer.parse(n) do
-      {v, ""} when v >= 0 -> v
-      _ -> 0
-    end
-  end
-
-  defp validated_prefix(opts) do
-    prefix =
-      case opts do
-        opts when is_list(opts) -> Keyword.get(opts, :prefix) || "public"
-        %{prefix: prefix} when is_binary(prefix) -> prefix
-        _ -> "public"
-      end
-
-    # Interpolated into DDL — same guard the legal chain uses.
-    unless prefix =~ ~r/^[a-zA-Z_][a-zA-Z0-9_]*$/ do
-      raise ArgumentError, "invalid schema prefix: #{inspect(prefix)}"
-    end
-
-    prefix
-  end
 end

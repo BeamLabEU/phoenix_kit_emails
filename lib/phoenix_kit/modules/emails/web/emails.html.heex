@@ -471,18 +471,11 @@
               <%= if @logs == [] do %>
                 <.table_default_row hover={false}>
                   <.table_default_cell colspan={length(@selected_columns)}>
-                    <div class="text-center py-12">
-                      <.icon
-                        name="hero-envelope"
-                        class="h-16 w-16 mx-auto text-base-content/40 mb-4"
-                      />
-                      <h3 class="text-lg font-medium text-base-content mb-2">
-                        {gettext("No emails found")}
-                      </h3>
-                      <p class="text-base-content/70">
-                        {gettext("No emails found matching your criteria")}
-                      </p>
-                    </div>
+                    <.empty_state
+                      icon="hero-envelope"
+                      title={gettext("No emails found")}
+                      description={gettext("No emails found matching your criteria")}
+                    />
                   </.table_default_cell>
                 </.table_default_row>
               <% end %>
@@ -595,13 +588,13 @@
     </div>
 
     <%!-- Test Email Modal --%>
-    <div
-      :if={@show_test_email_modal}
-      class="modal modal-open"
-      phx-click-away="hide_test_email_modal"
+    <.modal
+      id="test-email-modal"
+      show={@show_test_email_modal}
+      on_close="hide_test_email_modal"
+      max_height="80vh"
     >
-      <div class="modal-box">
-        <h3 class="font-bold text-lg mb-4">{gettext("Send Test Email")}</h3>
+      <:title>{gettext("Send Test Email")}</:title>
         <p class="text-sm text-base-content/70 mb-4">
           {gettext(
             "Send a test email to verify that email is working correctly. The test email will include test links."
@@ -686,8 +679,7 @@
             </button>
           </div>
         </.form>
-      </div>
-    </div>
+    </.modal>
 
     <%!-- Column Selection Modal --%>
     <%= if @show_column_modal do %>

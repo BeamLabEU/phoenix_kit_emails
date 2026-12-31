@@ -325,30 +325,14 @@
             </div>
           </:toolbar_title>
           <:toolbar_actions>
-            <.form for={%{}} phx-change="filter_search">
-              <label class="input input-sm flex items-center gap-2 w-44 sm:w-56">
-                <.icon name="hero-magnifying-glass" class="w-4 h-4 opacity-60" />
-                <input
-                  type="text"
-                  name="search"
-                  value={@search_term}
-                  class="grow"
-                  placeholder={gettext("Search email...")}
-                  aria-label={gettext("Search email...")}
-                  phx-debounce="300"
-                />
-                <button
-                  :if={@search_term != ""}
-                  type="button"
-                  phx-click="filter_search"
-                  phx-value-search=""
-                  class="btn btn-ghost btn-xs btn-circle"
-                  aria-label={gettext("Clear search")}
-                >
-                  <.icon name="hero-x-mark" class="w-4 h-4" />
-                </button>
-              </label>
-            </.form>
+            <.search_toolbar
+              id="blocklist-search"
+              value={@search_term}
+              on_change="filter_search"
+              placeholder={gettext("Search email...")}
+              clearable
+              class="w-44 sm:w-56"
+            />
 
             <%= if length(@blocked_emails) > 0 do %>
               <button phx-click="select_all_visible" class="btn btn-sm btn-outline">
@@ -435,19 +419,15 @@
             <%= if @blocked_emails == [] do %>
               <.table_default_row hover={false}>
                 <.table_default_cell colspan={7}>
-                  <div class="text-center py-12">
-                    <.icon name="hero-shield-check" class="w-16 h-16 mx-auto mb-4 opacity-30" />
-                    <h3 class="text-lg font-medium text-base-content mb-2">
-                      {gettext("No blocked emails found")}
-                    </h3>
-                    <p class="text-base-content/70">
-                      <%= if @search_term != "" || @reason_filter != "" do %>
-                        {gettext("Try adjusting your filters")}
-                      <% else %>
-                        {gettext("Your blocklist is empty")}
-                      <% end %>
-                    </p>
-                  </div>
+                  <.empty_state
+                    icon="hero-shield-check"
+                    title={gettext("No blocked emails found")}
+                    description={
+                      if @search_term != "" || @reason_filter != "",
+                        do: gettext("Try adjusting your filters"),
+                        else: gettext("Your blocklist is empty")
+                    }
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% end %>
@@ -509,47 +489,9 @@
         </.table_default>
 
         <%!-- Pagination --%>
-        <%= if @total_pages > 1 do %>
-          <div class="flex justify-center p-4 border-t border-base-300">
-            <div class="join">
-              <%= if @page > 1 do %>
-                <button
-                  phx-click="change_page"
-                  phx-value-page={@page - 1}
-                  class="join-item btn btn-sm"
-                >
-                  «
-                </button>
-              <% end %>
-
-              <%!-- //1 so the window can never invert into a descending range,
-                    which would render one button per skipped page. @page is
-                    clamped to @total_pages before this renders. --%>
-              <%= for page_num <- max(1, @page - 2)..min(@total_pages, @page + 2)//1 do %>
-                <button
-                  phx-click="change_page"
-                  phx-value-page={page_num}
-                  class={[
-                    "join-item btn btn-sm",
-                    page_num == @page && "btn-active"
-                  ]}
-                >
-                  {page_num}
-                </button>
-              <% end %>
-
-              <%= if @page < @total_pages do %>
-                <button
-                  phx-click="change_page"
-                  phx-value-page={@page + 1}
-                  class="join-item btn btn-sm"
-                >
-                  »
-                </button>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
+        <div :if={@total_pages > 1} class="flex justify-center p-4 border-t border-base-300">
+          <.pagination_controls page={@page} total_pages={@total_pages} on_page="change_page" />
+        </div>
       <% end %>
     </div>
   </div>
