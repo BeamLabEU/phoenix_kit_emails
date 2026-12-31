@@ -18,7 +18,9 @@ defmodule PhoenixKit.Modules.Emails.MigrationRemovedTablesTest do
   alias PhoenixKit.Modules.Emails.Migrations
   alias PhoenixKitEmails.Test.Repo
 
-  @schema "removed_tables_scratch"
+  # At most 20 bytes: core's prefix rules (`Helpers.validate_prefix!/1`) cap
+  # the length, and the version reader goes through them.
+  @schema "rm_tables_scratch"
 
   @adopted ~w(
     phoenix_kit_email_logs
