@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.12.0 - 2027-01-01
+
+No migration.
+
+### Upgrade notes
+
+- **Requires `phoenix_kit >= 3.15.0 and < 4.0.0`** (was `>= 3.14.1`). Update core together with this release (`mix deps.update phoenix_kit`); a host on an older core stays on the previous version.
+- **Nightly body removal pauses while Save Email Bodies is off** (#74). A switch ticked earlier kept deleting where no admin could see it. The settings page says when it is paused.
+- **The blocklist's Export CSV holds the rows the page shows**, with its search and filters (#74). A bare export address still holds everything.
+
+### Added
+
+- **Ukrainian translation** (#75).
+
+### Changed
+
+- **A failed test email says what went wrong in words** (#66), and tells a message that was not sent from one that may have been. A suppressed one is no longer reported as sent.
+- A logs export that was cut says so in its file name, and the Emails list warns beside the button (#74).
+- The Queue, archival and Send Test texts say what those do (#74).
+- Dialogs, empty states, search, pagers and sorting use core's components (#76).
+
+### Fixed
+
+- **A message whose outcome is unknown is no longer sent again** (#67).
+- **The S3 connection chosen for archival is used**; the choice never reached the server (#68).
+- **Credentials and message contents stay out of the email log, job errors and the server log** when a send, sync, webhook, import or archive fails (#69, #70, #71).
+- **Long values no longer lose an event or an email** (#70, #73). An email with a subject over 255 characters went out unlogged. Texts are cut to fit; a provider id that is too long is left out with a warning.
+- **A notice that arrives before its email was fully logged is kept** (#73). It was answered 200 and lost.
+- **A notice the database can never store is no longer asked for again and again** (#72), for example one with a NUL byte.
+- **The archival and retention jobs are queued on a host whose Oban tables are older than Oban's schema version 14.** The insert named a job state such a schema does not have and was refused.
+- The metrics date range dialog no longer closes by itself.
+- **`mix phoenix_kit.update` no longer takes an unreadable database for a missing installation.** The migration version is read through core's `ModuleChain`, which raises when it cannot read it. A failed read used to count as "not installed", which could produce a migration whose rollback drops the module's tables. (#76)
+
 ## 0.11.0 - 2026-12-28
 
 No migration. **Requires PhoenixKit 3.14.1 or later** (was 3.10.0).
